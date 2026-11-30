@@ -1,7 +1,7 @@
 package cloud.changlu.agentforge.desktop.modules.chat.governance;
 
-import cloud.changlu.agentforge.agent.governance.permission.domain.PermissionDecision;
-import cloud.changlu.agentforge.agent.governance.permission.domain.PermissionRule;
+import cloud.changlu.agentforge.agent.component.governance.permission.domain.PermissionDecision;
+import cloud.changlu.agentforge.agent.component.governance.permission.domain.PermissionRule;
 
 import java.util.ArrayList;
 import java.util.Arrays;

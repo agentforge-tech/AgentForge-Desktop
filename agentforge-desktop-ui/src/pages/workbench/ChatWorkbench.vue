@@ -41,7 +41,7 @@
           <div v-show="pinnedTasksOpen" class="session-panel-body">
             <div v-for="item in pinnedTaskSessions" :key="'pinned-task-' + item.id" class="session-item" :data-session-id="item.id" :class="{ active: item.id === activeSessionId }" @click="openSession(item)">
               <div class="session-body">
-                <span class="session-text" :title="item.title">{{ item.title }}</span>
+                <span :key="'session-title-' + item.id + '-' + (titleAnimation[item.id] || 0)" class="session-text" :class="{ 'session-title-updated': titleAnimation[item.id] }" :title="item.title">{{ item.title }}</span>
                 <i v-if="isSessionRunning(item)" class="el-icon-loading session-running-icon" title="任务运行中" aria-label="任务运行中"></i>
                 <span class="session-time">{{ formatSessionTime(item) }}</span>
               </div>
@@ -68,7 +68,7 @@
               <div :key="'normal-task-group-' + group.key" class="session-date-group-title">{{ group.label }}</div>
               <div v-for="item in group.items" :key="'normal-task-' + item.id" class="session-item" :data-session-id="item.id" :class="{ active: item.id === activeSessionId }" @click="openSession(item)">
               <div class="session-body">
-                <span class="session-text" :title="item.title">{{ item.title }}</span>
+                <span :key="'session-title-' + item.id + '-' + (titleAnimation[item.id] || 0)" class="session-text" :class="{ 'session-title-updated': titleAnimation[item.id] }" :title="item.title">{{ item.title }}</span>
                 <i v-if="isSessionRunning(item)" class="el-icon-loading session-running-icon" title="任务运行中" aria-label="任务运行中"></i>
                 <span class="session-time">{{ formatSessionTime(item) }}</span>
               </div>
@@ -163,7 +163,7 @@
                 @click="openSession(item)"
               >
                 <div class="session-body">
-                  <span class="session-text" :title="item.title">{{ item.title }}</span>
+                  <span :key="'session-title-' + item.id + '-' + (titleAnimation[item.id] || 0)" class="session-text" :class="{ 'session-title-updated': titleAnimation[item.id] }" :title="item.title">{{ item.title }}</span>
                   <i v-if="isSessionRunning(item)" class="el-icon-loading session-running-icon" title="任务运行中" aria-label="任务运行中"></i>
                   <span class="session-time">{{ formatSessionTime(item) }}</span>
                 </div>
@@ -218,7 +218,7 @@
               <rect x="7.8" y="3.2" width="4.4" height="8.8" rx="1.4" />
               <rect x="13.2" y="3.2" width="4.4" height="11.2" rx="1.4" />
             </svg>
-            <!-- 角标优先显示"等我"的数量，没有才显示"在跑"的数量 -->
+            <!-- 角标统计"活动任务"：运行中 + 等待审批；存在等待审批时高亮提醒 -->
             <span
               v-if="boardBadgeCount"
               class="task-board-badge"
@@ -489,10 +489,15 @@
       :running="boardRunning"
       :waiting="boardWaiting"
       :done="boardDone"
+      :done-total="boardCounts ? boardCounts.done : boardDone.length"
+      :done-has-more="boardDoneHasMore"
+      :done-loading="boardLoadingMore"
       :workspaces="workspaces"
       :loading="boardLoading"
       :agent-name="currentAgent ? currentAgent.name : appName"
       @enter="enterFromBoard"
+      @refresh="onBoardRefresh"
+      @load-more="loadMoreDone"
       @update:visible="onBoardVisibleChange"
     />
   </div>
@@ -515,6 +520,7 @@ import TaskBoardDialog from '../../components/TaskBoardDialog.vue'
 import chatAutoScroll from '../../utils/chatAutoScroll'
 import chatAnchorNav from '../../utils/chatAnchorNav'
 import { groupSessions, formatRelativeActivity } from '../../utils/taskBoardGroup'
+import { createBoardRefreshScheduler } from '../../utils/taskBoardRefresh'
 import { fetchAgents, upsertAgent } from '../../api/agent'
 import { fetchModels } from '../../api/model'
 import {
@@ -535,8 +541,12 @@ import {
   shouldAppendResponseSegment
 } from '../../utils/responseSegmentReducer'
 import {
+  fetchBoardCount,
+  fetchDoneSessions,
+  fetchRunningSessions,
   fetchSessionList,
   fetchTopSessionList,
+  fetchWaitingSessions,
   setSessionTop,
   changeSessionTitle,
   deleteSession,
@@ -599,6 +609,7 @@ export default {
     activeSessionId: null,
     sessionId: '',
     sessionTitle: '',
+    titleAnimation: {},
     messages: [],
     draft: '',
     composerResources: [],
@@ -636,9 +647,16 @@ export default {
     contextSyncPaused: false,
     // 任务看板：独立维护自己的列表与轮询，避免与左栏 loadSessions 互相干扰
     boardOpen: false,
-    boardTopSessions: [],
-    boardNormalSessions: [],
+    // 前两栏各自按状态独立全量查询，不在前端从同一份混合列表拆分。
+    boardRunningSessions: [],
+    boardWaitingSessions: [],
+    // 已完成：分页加载
+    boardDoneSessions: [],
+    boardDoneOffset: 0,
+    boardDoneHasMore: false,
     boardLoading: false,
+    boardLoadingMore: false,
+    boardCounts: null,
     boardTimer: null
   }),
   computed: {
@@ -791,37 +809,32 @@ export default {
     // ---- 任务看板 ----
     // 分类依据是会话级 status（见 utils/taskBoardGroup），不能用 SessionVo.running：
     // 后者只在 status==1 时为 true，等待审批(5)/取消中(4) 都会被判成非运行态。
-    boardSourceList() {
-      const seen = new Set()
-      const merged = []
-      const push = (list) => {
-        (list || []).forEach((item) => {
-          if (!item || seen.has(item.id)) return
-          seen.add(item.id)
-          merged.push(item)
-        })
-      }
-      push(this.boardTopSessions)
-      push(this.boardNormalSessions)
-      return merged
-    },
-    boardGroups() {
-      return groupSessions(this.boardSourceList)
+    boardWaiting() {
+      return groupSessions(this.boardWaitingSessions).waiting
     },
     boardRunning() {
-      return this.boardGroups.running
-    },
-    boardWaiting() {
-      return this.boardGroups.waiting
+      // 四个看板接口是独立 HTTP 请求；会话若恰好在两次 SQL 之间从
+      // RUNNING 切到 WAITING_HITL，两份快照可能同时含它。最终展示必须互斥，
+      // 所以「等待用户处理」优先于「运行中」。
+      const waitingIds = new Set(this.boardWaiting.map((item) => item.id))
+      return groupSessions(this.boardRunningSessions).running
+        .filter((item) => !waitingIds.has(item.id))
     },
     boardDone() {
-      return this.boardGroups.done
+      // 已完成栏同样不能与前两栏重复，用会话 id 做最后一道互斥保障。
+      const activeIds = new Set([
+        ...this.boardWaiting.map((item) => item.id),
+        ...this.boardRunning.map((item) => item.id)
+      ])
+      return groupSessions(this.boardDoneSessions).done
+        .filter((item) => !activeIds.has(item.id))
     },
-    // 角标优先显示"等我"的数量：等待审批是唯一需要用户动手的一栏
+    // 角标统计"活动任务"：运行中 + 等待审批，优先用后端真实计数（不受分页影响）
+    // （等待审批仍单独用 has-attention / is-urgent 高亮，不改变角标口径）
     boardBadgeCount() {
       if (!this.backendConnected) return 0
-      if (this.boardWaiting.length) return this.boardWaiting.length
-      return this.boardRunning.length
+      if (this.boardCounts) return this.boardCounts.running + this.boardCounts.waiting
+      return this.boardRunning.length + this.boardWaiting.length
     }
   },
   watch: {
@@ -863,10 +876,16 @@ export default {
     this.scheduleSessionRefresh()
     // 看板数据常驻低频轮询：顶栏角标在未打开看板时也要准确
     this.scheduleBoardRefresh()
+    // 动作/事件驱动的即时刷新调度器：合并同一批操作触发的刷新，避免请求风暴
+    this.boardRefresher = createBoardRefreshScheduler(() => {
+      if (!this.selectedAid || !this.backendConnected) return undefined
+      return this.refreshBoard({ silent: true })
+    })
   },
   beforeDestroy() {
     if (this.sessionRefreshTimer) clearTimeout(this.sessionRefreshTimer)
     if (this.boardTimer) clearTimeout(this.boardTimer)
+    if (this.boardRefresher) this.boardRefresher.cancel()
     this.flushSessionContextUpdate()
     if (this.controller) this.controller.abort()
   },
@@ -921,8 +940,10 @@ export default {
       this.selectedAid = aid
       localStorage.setItem('agentforge.selectedAid', aid)
       // 看板只覆盖当前 Agent，切换时必须清空并关闭，否则会短暂串台到上一个 Agent 的任务
-      this.boardTopSessions = []
-      this.boardNormalSessions = []
+      this.boardRunningSessions = []
+      this.boardWaitingSessions = []
+      this.boardDoneSessions = []
+      this.boardCounts = null
       this.closeBoard()
       this.newChat()
       await this.applyAgent(found)
@@ -967,6 +988,11 @@ export default {
       const aid = this.selectedAid
       this.sessionsLoading = true
       try {
+        const previousTitles = new Map()
+        const previousSessions = [...this.topSessions, ...this.normalSessions]
+        previousSessions.forEach((item) => {
+          if (item && item.id != null) previousTitles.set(item.id, item.title)
+        })
         const [top, normal] = await Promise.all([
           fetchTopSessionList(aid),
           fetchSessionList(aid)
@@ -974,10 +1000,46 @@ export default {
         if (aid !== this.selectedAid) return
         this.topSessions = top || []
         this.normalSessions = normal || []
+        this.markSessionTitleChanges(previousTitles)
       } catch (error) {
         if (!silent && aid === this.selectedAid) this.$message.error(error.message || '会话列表加载失败')
       } finally {
         this.sessionsLoading = false
+      }
+    },
+    markSessionTitleChanges(previousTitles) {
+      const sessions = [...this.topSessions, ...this.normalSessions]
+      sessions.forEach((item) => {
+        if (!item || item.id == null) return
+        if (previousTitles.has(item.id) && previousTitles.get(item.id) !== item.title) {
+          this.bumpSessionTitleAnimation(item.id)
+        }
+        if (item.id === this.activeSessionId && item.title && this.sessionTitle !== item.title) {
+          this.sessionTitle = item.title
+        }
+      })
+    },
+    bumpSessionTitleAnimation(sessionId) {
+      if (sessionId == null) return
+      const next = Number(this.titleAnimation[sessionId] || 0) + 1
+      this.$set(this.titleAnimation, sessionId, next)
+    },
+    applyGeneratedSessionTitle(sessionId, title) {
+      if (!sessionId || !title) return
+      const normalizedSessionId = String(sessionId)
+      const normalizedTitle = String(title).trim()
+      if (!normalizedTitle) return
+      let matched = false
+      const sessions = [...this.topSessions, ...this.normalSessions]
+      sessions.forEach((item) => {
+        if (!item || String(item.sessionId) !== normalizedSessionId) return
+        matched = true
+        const changed = item.title !== normalizedTitle
+        item.title = normalizedTitle
+        if (changed) this.bumpSessionTitleAnimation(item.id)
+      })
+      if (String(this.sessionId) === normalizedSessionId || matched) {
+        this.sessionTitle = normalizedTitle
       }
     },
     async loadWorkspaces() {
@@ -1128,14 +1190,24 @@ export default {
         return
       }
       this.boardOpen = true
+      // 打开期间停止自动轮询，改由看板右上角刷新按钮手动触发，避免打断浏览
+      if (this.boardTimer) {
+        clearTimeout(this.boardTimer)
+        this.boardTimer = null
+      }
       // 打开瞬间强制拉一次，避免"刚提交却看不到"的空窗
       await this.refreshBoard({ silent: true })
-      this.scheduleBoardRefresh()
     },
     closeBoard() {
       this.boardOpen = false
-      // 不停轮询：顶栏角标要在未打开看板时也保持准确，只降频（见 scheduleBoardRefresh）
+      // 关闭时补一次即时刷新，保证角标准确；随后恢复低频轮询
+      this.requestBoardRefresh()
       this.scheduleBoardRefresh()
+    },
+    /** 看板右上角手动刷新。 */
+    onBoardRefresh() {
+      if (!this.backendConnected) return
+      this.refreshBoard({ silent: false })
     },
     onBoardVisibleChange(visible) {
       if (visible) {
@@ -1145,46 +1217,94 @@ export default {
       this.closeBoard()
     },
     /**
-     * 看板数据常驻低频轮询：角标的意义是"在我没打开看板时提示我"，
-     * 因此不能只在弹窗打开时才更新数据。打开时 5s（跟左栏节奏一致），
-     * 关闭时降到 15s，兼顾实时性与空转成本。
+     * 看板数据常驻低频轮询：角标的意义是"在我没打开看板时提示我"。
+     * 关闭看板时每 15s 自动刷新；**打开看板后停止自动刷新**，改由右上角刷新按钮手动触发，
+     * 避免用户在浏览/操作时数据被自动重排打断。
      */
     scheduleBoardRefresh() {
-      if (this.boardTimer) clearTimeout(this.boardTimer)
+      if (this.boardTimer) {
+        clearTimeout(this.boardTimer)
+        this.boardTimer = null
+      }
       if (this._isBeingDestroyed || this._isDestroyed) return
-      const interval = this.boardOpen ? 5000 : 15000
+      if (this.boardOpen) return
       this.boardTimer = setTimeout(async () => {
         if (this.selectedAid && this.backendConnected && !this.boardLoading) {
           await this.refreshBoard({ silent: true })
         }
         if (this._isBeingDestroyed || this._isDestroyed) return
         this.scheduleBoardRefresh()
-      }, interval)
+      }, 15000)
+    },
+    /** 请求一次看板即时刷新（合并窗口内的重复请求）；看板打开时禁用，避免打断浏览。 */
+    requestBoardRefresh() {
+      if (this.boardOpen) return
+      if (this.boardRefresher) this.boardRefresher.schedule()
     },
     /**
-     * 拉取看板数据。
+     * 拉取看板首屏数据（重置分页）。
      *
      * 不复用 loadSessions：后者有 sessionsLoading 门禁会吞掉左栏刷新，
      * 且会覆盖 topSessions/normalSessions，污染左栏口径。
-     * 看板只需最近活跃的任务，这里显式取接口上限 50 条，
-     * 只写自己的 boardTopSessions/boardNormalSessions。
+     * 看板首屏只取 20 条非置顶会话，往下滚动由 loadMoreDone 增量补齐；
+     * 另取一次真实状态计数，供角标与「已完成」栏右侧展示真实总数。
      */
     async refreshBoard({ silent = false } = {}) {
       if (!this.selectedAid || this.boardLoading) return
       const aid = this.selectedAid
+      const pageSize = 20
       this.boardLoading = true
       try {
-        const [top, normal] = await Promise.all([
-          fetchTopSessionList(aid),
-          fetchSessionList(aid, 50)
+        const [running, waiting, done, counts] = await Promise.all([
+          fetchRunningSessions(aid),
+          fetchWaitingSessions(aid),
+          fetchDoneSessions(aid, pageSize, 0),
+          fetchBoardCount(aid).catch(() => null)
         ])
         if (aid !== this.selectedAid) return
-        this.boardTopSessions = top || []
-        this.boardNormalSessions = normal || []
+        this.boardRunningSessions = running || []
+        this.boardWaitingSessions = waiting || []
+        this.boardDoneSessions = done || []
+        this.boardDoneOffset = (done || []).length
+        this.boardDoneHasMore = counts
+          ? this.boardDoneOffset < counts.done
+          : (done || []).length >= pageSize
+        this.boardLoadingMore = false
+        if (counts) this.boardCounts = counts
       } catch (error) {
         if (!silent) this.$message.error(error.message || '任务看板加载失败')
       } finally {
         this.boardLoading = false
+      }
+    },
+    /** 「已完成」栏滚动到底时增量加载更多（每次 20 条）。 */
+    async loadMoreDone() {
+      if (!this.selectedAid || this.boardLoading || this.boardLoadingMore) return
+      if (!this.boardDoneHasMore) return
+      const aid = this.selectedAid
+      const pageSize = 20
+      this.boardLoadingMore = true
+      try {
+        const page = await fetchDoneSessions(aid, pageSize, this.boardDoneOffset)
+        if (aid !== this.selectedAid) return
+        const list = page || []
+        const seen = new Set(this.boardDoneSessions.map((item) => item.id))
+        const merged = this.boardDoneSessions.slice()
+        list.forEach((item) => {
+          if (item && !seen.has(item.id)) {
+            seen.add(item.id)
+            merged.push(item)
+          }
+        })
+        this.boardDoneSessions = merged
+        this.boardDoneOffset += list.length
+        this.boardDoneHasMore = this.boardCounts
+          ? this.boardDoneOffset < this.boardCounts.done
+          : list.length >= pageSize
+      } catch (error) {
+        this.$message.error(error.message || '加载更多失败')
+      } finally {
+        this.boardLoadingMore = false
       }
     },
     enterFromBoard(item) {
@@ -1872,6 +1992,8 @@ export default {
           await this.loadSessions({ silent: true })
           this.scheduleSessionContextUpdate()
         }
+        // 提交成功即进入 RUNNING，立即刷新角标，避免等下一轮常驻轮询
+        this.requestBoardRefresh()
         await this.consumeTask(answer, visibleText || '本地资源', controller)
       } catch (error) {
         if (error.name !== 'AbortError' && answer.status === 'running') {
@@ -1890,6 +2012,8 @@ export default {
           if (!waiting) this.settleAnswer(answer)
           this.scroll()
           if (!waiting) this.loadSessions()
+          // 本轮结束或进入等待审批，立即刷新角标
+          this.requestBoardRefresh()
           // 兜底：网络中断等场景可能收不到 error 事件，但仍应给出任务结束信号
           if (!waiting) this.notifyTaskDone(answer)
         }
@@ -1909,6 +2033,12 @@ export default {
       this.finishParts(answer)
     },
     handleEvent(answer, event, questionText) {
+      if (event && event.type === 'title' && event.content && event.title) {
+        this.applyGeneratedSessionTitle(event.content, event.title)
+        this.loadSessions({ silent: true })
+        this.requestBoardRefresh()
+        return
+      }
       switch (event.event) {
         case 'session':
           if (event.content) {
@@ -1981,6 +2111,8 @@ export default {
         answer.status = 'cancelled'
         this.finishParts(answer)
       }
+      // 审批/恢复任何状态变化都让角标即时跟上（合并窗口内只真正拉一次）
+      this.requestBoardRefresh()
       return part
     },
     applyThink(answer, event) {
@@ -2077,6 +2209,8 @@ export default {
           responses: payload.responses
         })
         if (resumed && resumed.messageId) answer.messageId = resumed.messageId
+        // 恢复即转 RUNNING，立即刷新角标
+        this.requestBoardRefresh()
         await this.consumeTask(answer, undefined, controller)
       } catch (error) {
         if (error.name !== 'AbortError') {
@@ -2095,6 +2229,8 @@ export default {
           if (!waiting) this.settleAnswer(answer)
           this.scroll()
           if (!waiting) this.loadSessions()
+          // 恢复后的结束/再次等待审批，立即刷新角标
+          this.requestBoardRefresh()
           if (!waiting) this.notifyTaskDone(answer)
         }
       }
@@ -2231,6 +2367,8 @@ export default {
         await keepFeedbackVisible(startedAt)
         this.stopping = false
         this.commitAnchors()
+        // 停止后会话状态已变化，立即刷新角标
+        this.requestBoardRefresh()
       }
     },
     onModeChange(value) {

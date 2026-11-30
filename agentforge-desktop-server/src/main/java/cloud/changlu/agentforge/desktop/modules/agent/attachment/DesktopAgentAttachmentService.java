@@ -1,8 +1,8 @@
 package cloud.changlu.agentforge.desktop.modules.agent.attachment;
 
-import cloud.changlu.agentforge.agent.domain.AgentAttachment;
-import cloud.changlu.agentforge.agent.domain.AgentAttachmentType;
-import cloud.changlu.agentforge.agent.domain.AttachmentPayloadType;
+import cloud.changlu.agentforge.agent.domain.pojo.AgentAttachment;
+import cloud.changlu.agentforge.agent.enums.AgentAttachmentType;
+import cloud.changlu.agentforge.agent.enums.AttachmentPayloadType;
 import cloud.changlu.agentforge.desktop.modules.chat.domain.ChatStreamRequest;
 import cloud.changlu.agentforge.desktop.modules.resource.domain.ResolvedResource;
 import cloud.changlu.agentforge.desktop.modules.resource.service.DesktopResourceService;

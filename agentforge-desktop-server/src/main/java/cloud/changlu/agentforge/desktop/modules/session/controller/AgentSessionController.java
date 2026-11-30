@@ -27,7 +27,7 @@ public class AgentSessionController {
     @PostMapping("/sessionList")
     public List<SessionVo> sessionList(@RequestBody(required = false) SessionListReq req) {
         SessionListReq query = req == null ? new SessionListReq() : req;
-        return service.listNormal(query.getAid(), query.getLimit());
+        return service.listNormal(query.getAid(), query.getLimit(), query.getOffset());
     }
 
     @PostMapping("/topList")

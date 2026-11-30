@@ -1,6 +1,6 @@
 package cloud.changlu.agentforge.desktop.modules.chat.context;
 
-import cloud.changlu.agentforge.agent.governance.permission.domain.PermissionMode;
+import cloud.changlu.agentforge.agent.component.governance.permission.domain.PermissionMode;
 
 /**
  * 桌面端一次 Agent 执行的归属上下文。

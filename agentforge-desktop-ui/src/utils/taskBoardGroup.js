@@ -132,3 +132,38 @@ export function workspaceNameOf(item, workspaces) {
   const raw = String(item.workspacePath || '').replace(/[\\/]+$/, '')
   return raw.split(/[\\/]/).pop() || '工作空间'
 }
+
+/**
+ * 工作空间筛选键：无工作空间 → 'default'，否则字符串化的 workspaceId。
+ * 统一成字符串，避免接口返回 number/string 混用导致 `===` 静默失配。
+ */
+export function workspaceScopeKey(item) {
+  if (!item || item.workspaceId == null) return 'default'
+  return String(item.workspaceId)
+}
+
+/**
+ * 构建筛选项：只列出实际出现过的空间，避免下拉里出现一堆没有任务的空空间。
+ * 名称复用 `workspaceNameOf`，与卡片上的展示口径保持一致。
+ */
+export function workspaceScopeOptions(list, workspaces) {
+  const seen = new Set()
+  const options = []
+  ;(Array.isArray(list) ? list : []).forEach((item) => {
+    const value = workspaceScopeKey(item)
+    if (seen.has(value)) return
+    seen.add(value)
+    options.push({
+      value,
+      label: item.workspaceId == null ? '默认空间' : workspaceNameOf(item, workspaces)
+    })
+  })
+  return options
+}
+
+/** 按工作空间筛选键过滤列表；scope 为空表示全部。 */
+export function filterByWorkspaceScope(list, scope) {
+  const all = Array.isArray(list) ? list : []
+  if (!scope) return all
+  return all.filter((item) => workspaceScopeKey(item) === scope)
+}

@@ -1,7 +1,7 @@
 package cloud.changlu.agentforge.desktop.modules.agent.attachment;
 
-import cloud.changlu.agentforge.agent.domain.AgentAttachmentType;
-import cloud.changlu.agentforge.agent.domain.AttachmentPayloadType;
+import cloud.changlu.agentforge.agent.enums.AgentAttachmentType;
+import cloud.changlu.agentforge.agent.enums.AttachmentPayloadType;
 import cloud.changlu.agentforge.model.registry.enums.LlmEnum;
 import org.springframework.stereotype.Service;
 

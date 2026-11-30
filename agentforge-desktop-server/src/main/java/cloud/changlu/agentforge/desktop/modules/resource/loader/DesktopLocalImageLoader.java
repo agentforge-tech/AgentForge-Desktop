@@ -1,7 +1,7 @@
 package cloud.changlu.agentforge.desktop.modules.resource.loader;
 
-import cloud.changlu.agentforge.agent.domain.ImageLoader;
-import cloud.changlu.agentforge.agent.support.AttachmentContentAssembler;
+import cloud.changlu.agentforge.agent.component.attachment.ImageLoader;
+import cloud.changlu.agentforge.agent.component.attachment.AttachmentContentAssembler;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.PostConstruct;

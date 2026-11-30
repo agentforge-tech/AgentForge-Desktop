@@ -1,7 +1,7 @@
 package cloud.changlu.agentforge.desktop.store;
 
-import cloud.changlu.agentforge.agent.memory.store.ChatMemoryStore;
-import cloud.changlu.agentforge.agent.memory.store.ChatMessageCodec;
+import cloud.changlu.agentforge.agent.component.memory.store.ChatMemoryStore;
+import cloud.changlu.agentforge.agent.component.memory.store.ChatMessageCodec;
 import cloud.changlu.agentforge.model.chat.message.ChatMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

@@ -1,9 +1,9 @@
 package cloud.changlu.agentforge.desktop.modules.chat.governance;
 
-import cloud.changlu.agentforge.agent.governance.PermissionInterruptModule;
-import cloud.changlu.agentforge.agent.governance.interrupt.spi.AgentInterruptStore;
-import cloud.changlu.agentforge.agent.governance.permission.domain.PermissionDecision;
-import cloud.changlu.agentforge.agent.governance.permission.domain.PermissionMode;
+import cloud.changlu.agentforge.agent.component.governance.PermissionInterruptModule;
+import cloud.changlu.agentforge.agent.component.governance.interrupt.spi.AgentInterruptStore;
+import cloud.changlu.agentforge.agent.component.governance.permission.domain.PermissionDecision;
+import cloud.changlu.agentforge.agent.component.governance.permission.domain.PermissionMode;
 
 /**
  * Desktop 内置权限与 HITL 能力。

@@ -1,8 +1,8 @@
 package cloud.changlu.agentforge.desktop.modules.chat.context;
 
-import cloud.changlu.agentforge.agent.domain.AgentChatContext;
-import cloud.changlu.agentforge.agent.governance.interrupt.domain.AgentInterruptSnapshot;
-import cloud.changlu.agentforge.agent.governance.permission.domain.PermissionMode;
+import cloud.changlu.agentforge.agent.domain.pojo.AgentChatContext;
+import cloud.changlu.agentforge.agent.component.governance.interrupt.domain.AgentInterruptSnapshot;
+import cloud.changlu.agentforge.agent.component.governance.permission.domain.PermissionMode;
 
 import java.util.LinkedHashMap;
 import java.util.Map;

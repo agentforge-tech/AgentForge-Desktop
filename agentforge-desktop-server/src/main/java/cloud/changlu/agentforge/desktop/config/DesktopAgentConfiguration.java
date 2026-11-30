@@ -1,7 +1,7 @@
 package cloud.changlu.agentforge.desktop.config;
 
 import cloud.changlu.agentforge.agent.extend.middlewares.append.event.UserMessageAppendEventListener;
-import cloud.changlu.agentforge.agent.governance.interrupt.spi.AgentInterruptStore;
+import cloud.changlu.agentforge.agent.component.governance.interrupt.spi.AgentInterruptStore;
 import cloud.changlu.agentforge.agent.extend.middlewares.append.store.UserMessageAppendStore;
 import cloud.changlu.agentforge.desktop.modules.chat.append.SqliteUserMessageAppendStore;
 import cloud.changlu.agentforge.desktop.modules.chat.context.DesktopAgentContextAccessor;

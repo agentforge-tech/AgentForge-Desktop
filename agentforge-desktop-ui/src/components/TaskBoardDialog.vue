@@ -2,7 +2,7 @@
   <el-dialog
     title="任务看板"
     :visible="visible"
-    width="1080px"
+    width="1240px"
     top="7vh"
     :append-to-body="true"
     :destroy-on-close="true"
@@ -12,6 +12,20 @@
     <div class="task-board-subhead">
       <span>{{ agentName || '当前 Agent' }}</span>
       <span v-if="totalCount" class="task-board-subhead-total">共 {{ totalCount }} 个任务</span>
+      <button
+        type="button"
+        class="board-refresh-btn"
+        :class="{ 'is-loading': loading }"
+        :disabled="loading"
+        title="刷新任务看板"
+        aria-label="刷新任务看板"
+        @click="$emit('refresh')"
+      >
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M13.2 8a5.2 5.2 0 1 1-1.62-3.71" />
+          <path d="M13.4 2.7v3.1h-3.1" />
+        </svg>
+      </button>
     </div>
 
     <div v-loading="loading" class="task-board-body">
@@ -93,11 +107,36 @@
         <section class="board-column board-column--done">
           <header class="board-column-head">
             <span class="board-column-title">已完成</span>
-            <span class="board-column-count">{{ done.length }}</span>
+            <div class="board-column-head-actions">
+              <el-select
+                v-if="showDoneScopeFilter"
+                v-model="doneScope"
+                size="mini"
+                class="board-scope-select"
+                title="按项目空间筛选已完成任务"
+              >
+                <el-option label="全部空间" value="" />
+                <el-option
+                  v-for="opt in doneScopeOptions"
+                  :key="opt.value"
+                  :label="opt.label"
+                  :value="opt.value"
+                />
+              </el-select>
+              <el-input
+                v-model="doneKeyword"
+                size="mini"
+                class="board-search-input"
+                placeholder="搜索会话"
+                clearable
+                prefix-icon="el-icon-search"
+              />
+              <span class="board-column-count">{{ doneTotal != null ? doneTotal : (filteredDone || []).length }}</span>
+            </div>
           </header>
-          <div class="board-list">
+          <div class="board-list" @scroll.passive="onDoneScroll">
             <article
-              v-for="item in done"
+              v-for="item in (filteredDone || done)"
               :key="'done-' + item.id"
               class="board-item"
             >
@@ -126,9 +165,11 @@
                 <button type="button" class="board-enter-btn" @click="$emit('enter', item)">进入会话</button>
               </div>
             </article>
-            <p v-if="!done.length" class="board-empty">还没有已完成的任务</p>
+            <p v-if="!(filteredDone || []).length" class="board-empty">{{ doneEmptyText }}</p>
           </div>
-          <p class="board-column-note">仅显示最近 50 个任务</p>
+          <div v-if="doneLoading" class="board-column-foot">
+            <span class="board-loading"><i class="el-icon-loading"></i> 加载中…</span>
+          </div>
         </section>
       </template>
     </div>
@@ -138,9 +179,11 @@
 <script>
 import {
   doneStatusLabel,
+  filterByWorkspaceScope,
   formatRelativeActivity,
   turnElapsedMinutes,
-  workspaceNameOf
+  workspaceNameOf,
+  workspaceScopeOptions
 } from '../utils/taskBoardGroup'
 
 /**
@@ -158,7 +201,21 @@ export default {
     done: { type: Array, default: () => [] },
     workspaces: { type: Array, default: () => [] },
     loading: { type: Boolean, default: false },
+    /** 「已完成」栏真实总数（不受筛选/搜索影响）；为空时退回已加载条数。 */
+    doneTotal: { type: Number, default: null },
+    /** 「已完成」栏是否还有更多可翻页数据。 */
+    doneHasMore: { type: Boolean, default: false },
+    /** 「已完成」栏是否正在加载下一页。 */
+    doneLoading: { type: Boolean, default: false },
     agentName: { type: String, default: '' }
+  },
+  data() {
+    return {
+      /** 已完成栏的项目空间筛选键：'' = 全部，'default' = 默认空间，其它为 workspaceId 字符串。 */
+      doneScope: '',
+      /** 已完成栏的会话名模糊搜索关键字。 */
+      doneKeyword: ''
+    }
   },
   computed: {
     totalCount() {
@@ -166,11 +223,57 @@ export default {
     },
     allEmpty() {
       return this.totalCount === 0
+    },
+    /** 只列出已完成栏里实际出现过的空间。 */
+    doneScopeOptions() {
+      return workspaceScopeOptions(this.done, this.workspaces)
+    },
+    // 只要已完成栏有任务就展示筛选入口，避免"全部在同一个空间时看不到筛选"。
+    showDoneScopeFilter() {
+      return this.done.length > 0
+    },
+    filteredDone() {
+      const list = filterByWorkspaceScope(this.done, this.doneScope)
+      const keyword = this.doneKeyword.trim().toLowerCase()
+      if (!keyword) return list
+      return list.filter((item) =>
+        String(item && item.title ? item.title : '')
+          .toLowerCase()
+          .includes(keyword)
+      )
+    },
+    doneEmptyText() {
+      if (this.doneKeyword.trim()) return '没有匹配的已完成任务'
+      return this.doneScope ? '该项目空间下还没有已完成的任务' : '还没有已完成的任务'
+    }
+  },
+  watch: {
+    // 每次打开看板都清空筛选与搜索，避免上次条件让用户误以为任务不见了。
+    visible(open) {
+      if (open) {
+        this.doneScope = ''
+        this.doneKeyword = ''
+      }
+    },
+    // 数据刷新后若筛选项已不存在（空间被删/任务出池），自动回退到全部。
+    doneScopeOptions(options) {
+      if (this.doneScope && !options.some((item) => item.value === this.doneScope)) {
+        this.doneScope = ''
+      }
     }
   },
   methods: {
     workspaceName(item) {
       return workspaceNameOf(item, this.workspaces)
+    },
+    /** 「已完成」列表滚动到底部附近时触发加载下一页。 */
+    onDoneScroll(event) {
+      if (!this.doneHasMore || this.doneLoading) return
+      const el = event && event.target
+      if (!el) return
+      if (el.scrollTop + el.clientHeight >= el.scrollHeight - 40) {
+        this.$emit('load-more')
+      }
     },
     relativeTime(item) {
       return formatRelativeActivity(item)

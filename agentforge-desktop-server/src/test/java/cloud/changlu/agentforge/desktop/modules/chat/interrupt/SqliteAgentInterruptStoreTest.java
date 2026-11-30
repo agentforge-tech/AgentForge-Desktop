@@ -1,13 +1,13 @@
 package cloud.changlu.agentforge.desktop.modules.chat.interrupt;
 
-import cloud.changlu.agentforge.agent.domain.AgentChatContext;
-import cloud.changlu.agentforge.agent.domain.AgentRequest;
-import cloud.changlu.agentforge.agent.governance.interrupt.domain.AgentInterruptSnapshot;
-import cloud.changlu.agentforge.agent.governance.interrupt.domain.InterruptBatchStatus;
-import cloud.changlu.agentforge.agent.governance.interrupt.domain.InterruptRequest;
-import cloud.changlu.agentforge.agent.governance.interrupt.domain.InterruptType;
-import cloud.changlu.agentforge.agent.governance.interrupt.spi.AgentInterruptStore;
-import cloud.changlu.agentforge.agent.governance.permission.domain.PermissionMode;
+import cloud.changlu.agentforge.agent.domain.pojo.AgentChatContext;
+import cloud.changlu.agentforge.agent.domain.req.AgentRequest;
+import cloud.changlu.agentforge.agent.component.governance.interrupt.domain.AgentInterruptSnapshot;
+import cloud.changlu.agentforge.agent.component.governance.interrupt.domain.InterruptBatchStatus;
+import cloud.changlu.agentforge.agent.component.governance.interrupt.domain.InterruptRequest;
+import cloud.changlu.agentforge.agent.component.governance.interrupt.domain.InterruptType;
+import cloud.changlu.agentforge.agent.component.governance.interrupt.spi.AgentInterruptStore;
+import cloud.changlu.agentforge.agent.component.governance.permission.domain.PermissionMode;
 import cloud.changlu.agentforge.desktop.modules.chat.context.DesktopAgentContextAccessor;
 import cloud.changlu.agentforge.desktop.modules.chat.context.DesktopExecutionContext;
 import cloud.changlu.agentforge.model.chat.message.ToolExecutionRequest;

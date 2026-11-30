@@ -1,8 +1,8 @@
 package cloud.changlu.agentforge.desktop.modules.chat.governance;
 
-import cloud.changlu.agentforge.agent.governance.permission.domain.PermissionRule;
-import cloud.changlu.agentforge.agent.governance.permission.engine.PermissionContext;
-import cloud.changlu.agentforge.agent.governance.permission.spi.PermissionRuleHandler;
+import cloud.changlu.agentforge.agent.component.governance.permission.domain.PermissionRule;
+import cloud.changlu.agentforge.agent.component.governance.permission.engine.PermissionContext;
+import cloud.changlu.agentforge.agent.component.governance.permission.spi.PermissionRuleHandler;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;

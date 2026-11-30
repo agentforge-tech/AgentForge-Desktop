@@ -1,8 +1,8 @@
 package cloud.changlu.agentforge.desktop.modules.chat.middleware;
 
 import cloud.changlu.agentforge.agent.component.middleware.IStreamingIAgentMiddleware;
-import cloud.changlu.agentforge.agent.domain.AgentChatContext;
-import cloud.changlu.agentforge.agent.domain.StopResult;
+import cloud.changlu.agentforge.agent.domain.pojo.AgentChatContext;
+import cloud.changlu.agentforge.agent.domain.vo.StopResult;
 import cloud.changlu.agentforge.agent.stream.PartialThinking;
 import cloud.changlu.agentforge.model.chat.message.ToolExecutionRequest;
 import cloud.changlu.agentforge.desktop.modules.session.dao.AgentSessionMapper;

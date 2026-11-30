@@ -1,18 +1,18 @@
 package cloud.changlu.agentforge.desktop.modules.chat.service;
 
-import cloud.changlu.agentforge.agent.domain.AgentAttachment;
-import cloud.changlu.agentforge.agent.domain.AgentRequest;
-import cloud.changlu.agentforge.agent.governance.interrupt.domain.AgentInterruptSnapshot;
-import cloud.changlu.agentforge.agent.governance.interrupt.domain.ApprovalAction;
-import cloud.changlu.agentforge.agent.governance.interrupt.domain.InterruptBatchResumeCommand;
-import cloud.changlu.agentforge.agent.governance.interrupt.domain.InterruptRequest;
-import cloud.changlu.agentforge.agent.governance.interrupt.domain.InterruptResponse;
-import cloud.changlu.agentforge.agent.governance.interrupt.domain.InterruptType;
-import cloud.changlu.agentforge.agent.governance.interrupt.spi.AgentInterruptStore;
-import cloud.changlu.agentforge.agent.governance.tool.askuser.AskUserAnswer;
-import cloud.changlu.agentforge.agent.governance.tool.askuser.AskUserResponse;
-import cloud.changlu.agentforge.agent.governance.permission.domain.PermissionMode;
-import cloud.changlu.agentforge.agent.governance.tool.askuser.AskUserSupport;
+import cloud.changlu.agentforge.agent.domain.pojo.AgentAttachment;
+import cloud.changlu.agentforge.agent.domain.req.AgentRequest;
+import cloud.changlu.agentforge.agent.component.governance.interrupt.domain.AgentInterruptSnapshot;
+import cloud.changlu.agentforge.agent.component.governance.interrupt.domain.ApprovalAction;
+import cloud.changlu.agentforge.agent.component.governance.interrupt.domain.InterruptBatchResumeCommand;
+import cloud.changlu.agentforge.agent.component.governance.interrupt.domain.InterruptRequest;
+import cloud.changlu.agentforge.agent.component.governance.interrupt.domain.InterruptResponse;
+import cloud.changlu.agentforge.agent.component.governance.interrupt.domain.InterruptType;
+import cloud.changlu.agentforge.agent.component.governance.interrupt.spi.AgentInterruptStore;
+import cloud.changlu.agentforge.agent.component.governance.tool.askuser.AskUserAnswer;
+import cloud.changlu.agentforge.agent.component.governance.tool.askuser.AskUserResponse;
+import cloud.changlu.agentforge.agent.component.governance.permission.domain.PermissionMode;
+import cloud.changlu.agentforge.agent.component.governance.tool.askuser.AskUserSupport;
 import cloud.changlu.agentforge.desktop.config.DesktopProperties;
 import cloud.changlu.agentforge.desktop.modules.agent.attachment.DesktopAgentAttachmentService;
 import cloud.changlu.agentforge.desktop.modules.agent.attachment.DesktopModelCapabilities;
@@ -42,6 +42,7 @@ import cloud.changlu.agentforge.desktop.modules.session.enums.SessionMessageStat
 import cloud.changlu.agentforge.desktop.modules.session.enums.SessionStatusEnum;
 import cloud.changlu.agentforge.desktop.modules.session.enums.SessionStatusTransfer;
 import cloud.changlu.agentforge.desktop.modules.session.service.AgentSessionService;
+import cloud.changlu.agentforge.desktop.modules.session.title.SessionTitleGenerationService;
 import cloud.changlu.agentforge.desktop.modules.workspace.service.WorkspaceBindingService;
 import cloud.changlu.agentforge.desktop.store.DesktopConfigStore;
 import cloud.changlu.agentforge.harness.agent.HarnessAgent;
@@ -83,6 +84,7 @@ public class ChatTaskServiceImpl implements ChatTaskService {
     private final DesktopResourceService resourceService;
     private final DesktopAgentAttachmentService attachmentService;
     private final DesktopModelCapabilities modelCapabilities;
+    private final SessionTitleGenerationService sessionTitleGenerationService;
     private final Executor executor;
     private final Map<Long, Runnable> activeStops = new ConcurrentHashMap<Long, Runnable>();
 
@@ -104,6 +106,7 @@ public class ChatTaskServiceImpl implements ChatTaskService {
             DesktopResourceService resourceService,
             DesktopAgentAttachmentService attachmentService,
             DesktopModelCapabilities modelCapabilities,
+            SessionTitleGenerationService sessionTitleGenerationService,
             @Qualifier("chatTaskExecutor") Executor executor) {
         this.configStore = configStore;
         this.sessionService = sessionService;
@@ -122,6 +125,7 @@ public class ChatTaskServiceImpl implements ChatTaskService {
         this.resourceService = resourceService;
         this.attachmentService = attachmentService;
         this.modelCapabilities = modelCapabilities;
+        this.sessionTitleGenerationService = sessionTitleGenerationService;
         this.executor = executor;
     }
 
@@ -183,6 +187,16 @@ public class ChatTaskServiceImpl implements ChatTaskService {
             lifecycleMiddleware.finishWithError(init.getSessionId(), e);
             finishTask(init.getAiMessageId());
             throw e;
+        }
+        if (init.isCreated()) {
+            sessionTitleGenerationService.generateAsync(
+                    init.getSessionPk(),
+                    init.getSessionId(),
+                    init.getTitle(),
+                    modelId,
+                    displayMessage,
+                    body.getMessage(),
+                    resources);
         }
         return toSubmitVo(init);
     }

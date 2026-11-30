@@ -1,11 +1,11 @@
 package cloud.changlu.agentforge.desktop.modules.chat.governance;
 
-import cloud.changlu.agentforge.agent.domain.AgentChatContext;
-import cloud.changlu.agentforge.agent.domain.AgentRequest;
-import cloud.changlu.agentforge.agent.governance.PermissionInterruptModule;
-import cloud.changlu.agentforge.agent.governance.interrupt.support.InMemoryAgentInterruptStore;
-import cloud.changlu.agentforge.agent.governance.interrupt.domain.InterruptType;
-import cloud.changlu.agentforge.agent.governance.permission.domain.PermissionPreflightResult;
+import cloud.changlu.agentforge.agent.domain.pojo.AgentChatContext;
+import cloud.changlu.agentforge.agent.domain.req.AgentRequest;
+import cloud.changlu.agentforge.agent.component.governance.PermissionInterruptModule;
+import cloud.changlu.agentforge.agent.component.governance.interrupt.support.InMemoryAgentInterruptStore;
+import cloud.changlu.agentforge.agent.component.governance.interrupt.domain.InterruptType;
+import cloud.changlu.agentforge.agent.component.governance.permission.domain.PermissionPreflightResult;
 import cloud.changlu.agentforge.model.chat.message.ToolExecutionRequest;
 import org.junit.jupiter.api.Test;
 
@@ -62,7 +62,7 @@ class DesktopPermissionModuleTest {
     @Test
     void shellRuleDetectsCompoundAndWrappedCommands() {
         ShellCommandPermissionRule rule =
-                new ShellCommandPermissionRule("test", cloud.changlu.agentforge.agent.governance.permission.domain.PermissionDecision.ASK);
+                new ShellCommandPermissionRule("test", cloud.changlu.agentforge.agent.component.governance.permission.domain.PermissionDecision.ASK);
 
         assertTrue(rule.matches("cd project && rm -rf target"));
         assertTrue(rule.matches("sudo /bin/rm notes.txt"));

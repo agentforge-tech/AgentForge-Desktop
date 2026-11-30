@@ -1,14 +1,14 @@
 package cloud.changlu.agentforge.desktop.modules.chat.interrupt;
 
-import cloud.changlu.agentforge.agent.governance.interrupt.domain.AgentInterruptSnapshot;
-import cloud.changlu.agentforge.agent.governance.interrupt.domain.InterruptBatchStatus;
-import cloud.changlu.agentforge.agent.governance.interrupt.domain.InterruptRequest;
-import cloud.changlu.agentforge.agent.governance.interrupt.domain.InterruptType;
-import cloud.changlu.agentforge.agent.governance.permission.domain.PermissionDenial;
-import cloud.changlu.agentforge.agent.governance.tool.askuser.AskQuestion;
-import cloud.changlu.agentforge.agent.governance.tool.askuser.AskUserOption;
-import cloud.changlu.agentforge.agent.governance.tool.askuser.AskUserRequest;
-import cloud.changlu.agentforge.agent.governance.tool.askuser.AskUserSupport;
+import cloud.changlu.agentforge.agent.component.governance.interrupt.domain.AgentInterruptSnapshot;
+import cloud.changlu.agentforge.agent.component.governance.interrupt.domain.InterruptBatchStatus;
+import cloud.changlu.agentforge.agent.component.governance.interrupt.domain.InterruptRequest;
+import cloud.changlu.agentforge.agent.component.governance.interrupt.domain.InterruptType;
+import cloud.changlu.agentforge.agent.component.governance.permission.domain.PermissionDenial;
+import cloud.changlu.agentforge.agent.component.governance.tool.askuser.AskQuestion;
+import cloud.changlu.agentforge.agent.component.governance.tool.askuser.AskUserOption;
+import cloud.changlu.agentforge.agent.component.governance.tool.askuser.AskUserRequest;
+import cloud.changlu.agentforge.agent.component.governance.tool.askuser.AskUserSupport;
 import cloud.changlu.agentforge.desktop.modules.chat.domain.AgentInterruptSnapshotPojo;
 import cloud.changlu.agentforge.model.chat.message.ToolExecutionRequest;
 

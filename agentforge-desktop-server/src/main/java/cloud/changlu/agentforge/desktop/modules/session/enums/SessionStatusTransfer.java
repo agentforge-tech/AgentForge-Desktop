@@ -1,6 +1,6 @@
 package cloud.changlu.agentforge.desktop.modules.session.enums;
 
-import cloud.changlu.agentforge.agent.step.StopResultState;
+import cloud.changlu.agentforge.agent.enums.StopResultState;
 
 public final class SessionStatusTransfer {
 

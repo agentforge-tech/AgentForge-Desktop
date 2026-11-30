@@ -1,10 +1,27 @@
 import { post } from './client'
 
 const SESSION_BASE = '/api/agent/sessions'
+const TASK_BOARD_BASE = '/api/agent/task-board'
 const MESSAGE_BASE = '/api/agent/session-messages'
 
-export function fetchSessionList(aid, limit) {
-  return post(SESSION_BASE + '/sessionList', { aid, limit })
+export function fetchSessionList(aid, limit, offset) {
+  return post(SESSION_BASE + '/sessionList', { aid, limit, offset })
+}
+
+export function fetchBoardCount(aid) {
+  return post(TASK_BOARD_BASE + '/count', { aid })
+}
+
+export function fetchRunningSessions(aid) {
+  return post(TASK_BOARD_BASE + '/runningList', { aid })
+}
+
+export function fetchWaitingSessions(aid) {
+  return post(TASK_BOARD_BASE + '/waitingList', { aid })
+}
+
+export function fetchDoneSessions(aid, limit, offset) {
+  return post(TASK_BOARD_BASE + '/doneList', { aid, limit, offset })
 }
 
 export function fetchTopSessionList(aid) {
