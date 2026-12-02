@@ -40,6 +40,13 @@
             @update="updateAnswer"
           />
           <PermissionApprovalStep
+            v-else-if="!isBashPermissionStep"
+            :item="currentStep.item"
+            :action="actions[currentStep.item.interruptId]"
+            :compact="compact"
+            @update="updateAction"
+          />
+          <BashPermissionApprovalStep
             v-else
             :item="currentStep.item"
             :action="actions[currentStep.item.interruptId]"
@@ -65,11 +72,12 @@
 
 <script>
 import AskUserQuestionStep from './AskUserQuestionStep.vue'
+import BashPermissionApprovalStep from './BashPermissionApprovalStep.vue'
 import PermissionApprovalStep from './PermissionApprovalStep.vue'
 
 export default {
   name: 'InterruptCard',
-  components: { AskUserQuestionStep, PermissionApprovalStep },
+  components: { AskUserQuestionStep, BashPermissionApprovalStep, PermissionApprovalStep },
   props: {
     part: { type: Object, required: true },
     compact: { type: Boolean, default: false }
@@ -98,6 +106,9 @@ export default {
     },
     hasPermissionStep() { return this.steps.some((step) => step.permission) },
     currentStep() { return this.steps[this.currentIndex] || null },
+    isBashPermissionStep() {
+      return Boolean(this.currentStep?.permission && this.currentStep.item?.toolRequest?.name === 'bash')
+    },
     currentValue() {
       if (!this.currentStep?.question) return { single: '', multiple: [], text: '', custom: '' }
       return this.answers[this.currentStep.item.interruptId]?.[this.currentStep.question.id]
@@ -248,26 +259,48 @@ export default {
 </script>
 
 <style scoped>
-.interrupt-card { position: relative; width: 100%; box-sizing: border-box; margin: 0 0 10px; border: 1px solid #e8c46a; border-radius: 14px; background: #fffaf0; padding: 14px; box-shadow: 0 8px 24px rgba(86, 65, 21, .08); }
+.interrupt-card {
+  --interrupt-surface: #ffffff;
+  --interrupt-border: #e2e7ef;
+  --interrupt-border-hover: #c9c8f3;
+  --interrupt-title: #303746;
+  --interrupt-muted: #8892a2;
+  --interrupt-primary: #4f46e5;
+  --interrupt-primary-soft: #f3f4ff;
+  --interrupt-selected: #eef2ff;
+  --interrupt-success: #5c9b72;
+  --interrupt-danger: #c66b60;
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 10px;
+  border: 1px solid var(--interrupt-border);
+  border-radius: 14px;
+  border-left: 2px solid #7c83e8;
+  background: var(--interrupt-surface);
+  padding: 14px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, .04);
+}
 .interrupt-card header { display: flex; align-items: center; gap: 10px; }
 .interrupt-card header.is-collapsible { cursor: pointer; user-select: none; padding-right: 26px; }
-.interrupt-card__toggle { position: absolute; z-index: 2; top: 9px; right: 9px; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #9a8a68; cursor: pointer; transition: background .15s ease, color .15s ease; }
-.interrupt-card__toggle:hover { background: #f8efdb; color: #7a5a12; }
+.interrupt-card__toggle { position: absolute; z-index: 2; top: 9px; right: 9px; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #98a2b3; cursor: pointer; transition: background .15s ease, color .15s ease; }
+.interrupt-card__toggle:hover { background: var(--interrupt-primary-soft); color: #5b5bd6; }
 .interrupt-card__toggle i { font-size: 11px; transition: transform .2s; }
 
 .interrupt-card header div { display: flex; flex-direction: column; gap: 2px; }
-.interrupt-card header small, .interrupt-question small { color: #7c6b45; }
-.interrupt-card__icon { width: 30px; height: 30px; border-radius: 9px; background: #f4d98f; display: grid; place-items: center; }
+.interrupt-card header b { color: var(--interrupt-title); }
+.interrupt-card header small, .interrupt-question small { color: var(--interrupt-muted); }
+.interrupt-card__icon { width: 30px; height: 30px; border-radius: 9px; background: var(--interrupt-primary-soft); color: #5b5bd6; display: grid; place-items: center; }
 .interrupt-card__body { margin-top: 14px; }
 .ask-user-stage { min-height: 154px; }
-.ask-user-progress { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; color: #786536; font-size: 12px; }
+.ask-user-progress { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; color: #7b8494; font-size: 12px; }
 .ask-user-dots { display: flex; align-items: center; gap: 6px; }
-.ask-user-dots button { width: 8px; height: 8px; border: 0; border-radius: 50%; padding: 0; background: #d8cdb5; cursor: pointer; transition: .18s ease; }
-.ask-user-dots button.answered { background: #80ad8c; }
-.ask-user-dots button.active { width: 20px; border-radius: 6px; background: #d09b2f; }
+.ask-user-dots button { width: 8px; height: 8px; border: 0; border-radius: 50%; padding: 0; background: #d9deea; cursor: pointer; transition: .18s ease; }
+.ask-user-dots button.answered { background: #8db49a; }
+.ask-user-dots button.active { width: 20px; border-radius: 6px; background: #6d72d9; }
 .ask-user-navigation { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; }
 .interrupt-question { display: flex; flex-direction: column; gap: 7px; margin-bottom: 14px; }
-.interrupt-error { margin: 8px 0; color: #c74735; }
+.interrupt-error { margin: 8px 0; color: var(--interrupt-danger); }
 .interrupt-submit { margin-top: 4px; float: right; }
 .interrupt-card__body::after { display: block; clear: both; content: ''; }
 .interrupt-card:not(.is-compact) { width: 100%; margin: 0 0 8px; padding: 12px 14px; border-radius: 12px; }
@@ -304,6 +337,19 @@ export default {
 .is-compact .ask-user-navigation { padding-top: 0; }
 .is-compact .ask-user-navigation .el-button { padding: 6px 10px; font-size: 11px; }
 .is-compact .interrupt-error { margin: 5px 0 0; font-size: 11px; }
-.is-completed, .is-resuming { border-color: #b8d9c2; background: #f4fbf6; }
-.is-failed { border-color: #efb2aa; background: #fff5f3; }
+.is-resuming { border-color: #d9def1; border-left-color: #6870d8; background: #fbfcff; }
+.is-completed { border-color: #cfe3d4; border-left-color: var(--interrupt-success); background: #fbfdfb; }
+.is-cancelled { border-color: #e2e5ea; border-left-color: #a6afbc; background: #fafbfc; }
+.is-failed { border-color: #ebc5c0; border-left-color: var(--interrupt-danger); background: #fffafa; }
+
+.interrupt-card ::v-deep .el-button--primary {
+  border-color: var(--interrupt-primary);
+  background: var(--interrupt-primary);
+}
+
+.interrupt-card ::v-deep .el-button--primary:hover,
+.interrupt-card ::v-deep .el-button--primary:focus {
+  border-color: #4338ca;
+  background: #4338ca;
+}
 </style>

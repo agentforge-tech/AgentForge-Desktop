@@ -18,8 +18,8 @@
     </div>
 
     <el-radio-group :value="action" @input="selectAction">
-      <el-radio label="APPROVE_ONCE">允许</el-radio>
-      <el-radio label="REJECT">拒绝</el-radio>
+      <el-radio class="approval-option approval-option--approve" label="APPROVE_ONCE">允许</el-radio>
+      <el-radio class="approval-option approval-option--reject" label="REJECT">拒绝</el-radio>
     </el-radio-group>
   </div>
 </template>
@@ -68,27 +68,33 @@ export default {
 <style scoped>
 .interrupt-step { display: flex; flex-direction: column; gap: 6px; }
 .interrupt-question__lead { display: flex; align-items: flex-start; gap: 8px; }
-.interrupt-question__lead > label { flex: 1; min-width: 0; color: #303133; font-size: 14px; font-weight: 600; line-height: 1.45; }
-.interrupt-question__lead code { padding: 1px 5px; border-radius: 5px; background: #f6f1e3; color: #7a5a12; font-family: Consolas, Monaco, monospace; font-size: 12px; }
-.interrupt-step em { color: #d85a45; font-style: normal; margin-left: 3px; }
-.interrupt-question__type { flex: 0 0 auto; margin-top: 2px; padding: 0 6px; border: 1px solid #ecd9a8; border-radius: 999px; background: #fff6df; color: #8a6414; font-size: 10px; font-weight: 600; line-height: 15px; letter-spacing: .3px; }
-.interrupt-question__type.is-approval { border-color: #f0d38a; background: #fff3d6; color: #8a6414; }
-.interrupt-step > small { color: #7c6b45; font-size: 11.5px; line-height: 1.45; }
-.interrupt-question__hint { color: #a08a5c; }
+.interrupt-question__lead > label { flex: 1; min-width: 0; color: var(--interrupt-title, #303746); font-size: 14px; font-weight: 600; line-height: 1.45; }
+.interrupt-question__lead code { padding: 1px 5px; border-radius: 5px; background: #f5f6fa; color: #596273; font-family: Consolas, Monaco, monospace; font-size: 12px; }
+.interrupt-step em { color: #c97970; font-style: normal; margin-left: 3px; }
+.interrupt-question__type { flex: 0 0 auto; margin-top: 2px; padding: 0 6px; border: 1px solid #dedfff; border-radius: 999px; background: #f3f4ff; color: #5b5bd6; font-size: 10px; font-weight: 600; line-height: 15px; letter-spacing: .3px; }
+.interrupt-question__type.is-approval { border-color: #dedfff; background: #f3f4ff; color: #5b5bd6; }
+.interrupt-step > small { color: var(--interrupt-muted, #7b8494); font-size: 11.5px; line-height: 1.45; }
+.interrupt-question__hint { color: #98a2b3; }
 .interrupt-step .el-radio-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; width: 100%; }
-.interrupt-step .el-radio { display: flex; align-items: center; box-sizing: border-box; min-width: 0; min-height: 32px; margin: 0; padding: 5px 9px; border: 1px solid #ece3cf; border-radius: 7px; background: #fff; white-space: normal; font-size: 12.5px; line-height: 17px; transition: border-color .16s ease, background .16s ease, box-shadow .16s ease; }
-.interrupt-step .el-radio:hover { border-color: #d9b45e; background: #fffaf0; }
-.interrupt-step .el-radio.is-checked { border-color: #8bc0f3; background: #f2f8ff; box-shadow: inset 0 0 0 1px rgba(64, 158, 255, .18); }
+.interrupt-step .el-radio { display: flex; align-items: center; box-sizing: border-box; min-width: 0; min-height: 32px; margin: 0; padding: 5px 9px; border: 1px solid #e4e8ef; border-radius: 7px; background: #fff; white-space: normal; font-size: 12.5px; line-height: 17px; transition: border-color .16s ease, background .16s ease, box-shadow .16s ease; }
+.interrupt-step .el-radio:hover { border-color: var(--interrupt-border-hover, #c9c8f3); background: #f8f8ff; }
+.interrupt-step .el-radio.is-checked { border-color: #8f91df; background: var(--interrupt-selected, #eef2ff); box-shadow: inset 0 0 0 1px rgba(79, 70, 229, .12); }
+.interrupt-step .approval-option--reject:hover { border-color: #e4aaa2; background: #fff7f5; }
+.interrupt-step .approval-option--reject.is-checked { border-color: #e4aaa2; background: #fff7f5; box-shadow: inset 0 0 0 1px rgba(198, 107, 96, .12); }
 .interrupt-step ::v-deep .el-radio__label { padding-left: 7px; font-size: 12.5px; line-height: 17px; }
-.interrupt-step ::v-deep .el-radio.is-checked .el-radio__label { color: #2468a8; font-weight: 500; }
+.interrupt-step ::v-deep .el-radio.is-checked .el-radio__label { color: var(--interrupt-primary, #4f46e5); font-weight: 500; }
+.interrupt-step ::v-deep .approval-option--reject.is-checked .el-radio__label { color: var(--interrupt-danger, #c66b60); }
+.interrupt-step ::v-deep .el-radio__inner { border-color: #cfd6e3; }
+.interrupt-step ::v-deep .el-radio__input.is-checked .el-radio__inner { border-color: var(--interrupt-primary, #4f46e5); background: var(--interrupt-primary, #4f46e5); }
+.interrupt-step ::v-deep .approval-option--reject .el-radio__input.is-checked .el-radio__inner { border-color: var(--interrupt-danger, #c66b60); background: var(--interrupt-danger, #c66b60); }
 
-.approval-args { border: 1px solid #f0e4cd; border-radius: 7px; background: #fffdf7; overflow: hidden; }
+.approval-args { border: 1px solid #e4e8ef; border-radius: 7px; background: #fafbfc; overflow: hidden; }
 .approval-args-head { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 5px 9px; cursor: pointer; user-select: none; }
-.approval-args-title { flex: 0 0 auto; color: #786536; font-size: 11.5px; font-weight: 600; }
-.approval-args-preview { flex: 1; min-width: 0; overflow: hidden; color: #9a8a68; font-size: 11px; font-family: Consolas, Monaco, monospace; text-overflow: ellipsis; white-space: nowrap; }
-.approval-args-arrow { flex: 0 0 auto; color: #b8a887; font-size: 11px; transition: transform .2s; }
+.approval-args-title { flex: 0 0 auto; color: #667085; font-size: 11.5px; font-weight: 600; }
+.approval-args-preview { flex: 1; min-width: 0; overflow: hidden; color: #98a2b3; font-size: 11px; font-family: Consolas, Monaco, monospace; text-overflow: ellipsis; white-space: nowrap; }
+.approval-args-arrow { flex: 0 0 auto; color: #98a2b3; font-size: 11px; transition: transform .2s; }
 .approval-args-arrow.open { transform: rotate(180deg); }
-.approval-args-body { margin: 0; padding: 7px 9px; border-top: 1px solid #f2e8d5; background: #fbf8f1; color: #5a4d33; font-size: 11px; font-family: Consolas, Monaco, monospace; line-height: 1.5; white-space: pre-wrap; word-break: break-word; max-height: 180px; overflow: auto; }
+.approval-args-body { margin: 0; padding: 7px 9px; border-top: 1px solid #e8ebf0; background: #f7f8fa; color: #667085; font-size: 11px; font-family: Consolas, Monaco, monospace; line-height: 1.5; white-space: pre-wrap; word-break: break-word; max-height: 180px; overflow: auto; }
 
 .is-compact-step { gap: 7px; }
 .is-compact-step .approval-args-head { padding: 4px 7px; }

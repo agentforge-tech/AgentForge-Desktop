@@ -86,29 +86,41 @@ export default {
 <style scoped>
 .interrupt-step { display: flex; flex-direction: column; gap: 6px; }
 .interrupt-question__lead { display: flex; align-items: flex-start; gap: 8px; }
-.interrupt-question__lead > label { flex: 1; min-width: 0; color: #303133; font-size: 14px; font-weight: 600; line-height: 1.45; }
-.interrupt-step em { color: #d85a45; font-style: normal; margin-left: 3px; }
-.interrupt-question__type { flex: 0 0 auto; margin-top: 2px; padding: 0 6px; border: 1px solid #ecd9a8; border-radius: 999px; background: #fff6df; color: #8a6414; font-size: 10px; font-weight: 600; line-height: 15px; letter-spacing: .3px; }
-.interrupt-question__type.is-multiple { border-color: #bcd9f5; background: #eef7ff; color: #2468a8; }
-.interrupt-question__type.is-text { border-color: #dfe3ea; background: #f4f6f9; color: #5a6472; }
-.interrupt-step > small { color: #7c6b45; font-size: 11.5px; line-height: 1.45; }
-.interrupt-question__hint { color: #a08a5c; }
+.interrupt-question__lead > label { flex: 1; min-width: 0; color: var(--interrupt-title, #303746); font-size: 14px; font-weight: 600; line-height: 1.45; }
+.interrupt-step em { color: #c97970; font-style: normal; margin-left: 3px; }
+.interrupt-question__type { flex: 0 0 auto; margin-top: 2px; padding: 0 6px; border: 1px solid #dfe4ee; border-radius: 999px; background: #f4f6fb; color: #667085; font-size: 10px; font-weight: 600; line-height: 15px; letter-spacing: .3px; }
+.interrupt-question__type.is-multiple { border-color: #dfe4ee; background: #f4f6fb; color: #667085; }
+.interrupt-question__type.is-text { border-color: #e2e5ea; background: #f6f7f9; color: #667085; }
+.interrupt-step > small { color: var(--interrupt-muted, #7b8494); font-size: 11.5px; line-height: 1.45; }
+.interrupt-question__hint { color: #98a2b3; }
 .interrupt-step .el-radio-group,
 .interrupt-step .el-checkbox-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; width: 100%; }
 .interrupt-step .el-radio,
-.interrupt-step .el-checkbox { display: flex; align-items: center; box-sizing: border-box; min-width: 0; min-height: 32px; margin: 0; padding: 5px 9px; border: 1px solid #ece3cf; border-radius: 7px; background: #fff; white-space: normal; font-size: 12.5px; line-height: 17px; transition: border-color .16s ease, background .16s ease, box-shadow .16s ease; }
+.interrupt-step .el-checkbox { display: flex; align-items: center; box-sizing: border-box; min-width: 0; min-height: 32px; margin: 0; padding: 5px 9px; border: 1px solid #e4e8ef; border-radius: 7px; background: #fff; white-space: normal; font-size: 12.5px; line-height: 17px; transition: border-color .16s ease, background .16s ease, box-shadow .16s ease; }
 .interrupt-step .el-radio:hover,
-.interrupt-step .el-checkbox:hover { border-color: #d9b45e; background: #fffaf0; }
+.interrupt-step .el-checkbox:hover { border-color: var(--interrupt-border-hover, #c9c8f3); background: #f8f8ff; }
 .interrupt-step .el-radio.is-checked,
-.interrupt-step .el-checkbox.is-checked { border-color: #8bc0f3; background: #f2f8ff; box-shadow: inset 0 0 0 1px rgba(64, 158, 255, .18); }
+.interrupt-step .el-checkbox.is-checked { border-color: #8f91df; background: var(--interrupt-selected, #eef2ff); box-shadow: inset 0 0 0 1px rgba(79, 70, 229, .12); }
 .interrupt-step ::v-deep .el-radio__label,
 .interrupt-step ::v-deep .el-checkbox__label { padding-left: 7px; font-size: 12.5px; line-height: 17px; }
 .interrupt-step ::v-deep .el-radio.is-checked .el-radio__label,
-.interrupt-step ::v-deep .el-checkbox.is-checked .el-checkbox__label { color: #2468a8; font-weight: 500; }
+.interrupt-step ::v-deep .el-checkbox.is-checked .el-checkbox__label { color: var(--interrupt-primary, #4f46e5); font-weight: 500; }
+.interrupt-step ::v-deep .el-radio__inner,
+.interrupt-step ::v-deep .el-checkbox__inner { border-color: #cfd6e3; }
+.interrupt-step ::v-deep .el-radio__input.is-checked .el-radio__inner,
+.interrupt-step ::v-deep .el-checkbox__input.is-checked .el-checkbox__inner { border-color: var(--interrupt-primary, #4f46e5); background: var(--interrupt-primary, #4f46e5); }
+.interrupt-step ::v-deep .el-radio__input.is-checked + .el-radio__label,
+.interrupt-step ::v-deep .el-checkbox__input.is-checked + .el-checkbox__label { color: var(--interrupt-primary, #4f46e5); }
 .ask-user-custom { display: flex; align-items: center; gap: 8px; margin-top: 1px; }
-.ask-user-custom > span { flex: 0 0 auto; min-width: 60px; color: #786536; font-size: 12px; font-weight: 500; }
+.ask-user-custom > span { flex: 0 0 auto; min-width: 60px; color: #7b8494; font-size: 12px; font-weight: 500; }
 .ask-user-custom .el-input { flex: 1; }
-.ask-user-custom ::v-deep .el-input__inner { height: 32px; line-height: 32px; font-size: 12.5px; }
+.ask-user-custom ::v-deep .el-input__inner { height: 32px; line-height: 32px; font-size: 12.5px; border-color: #e4e8ef; background: #fff; }
+.interrupt-step ::v-deep .el-input__inner,
+.interrupt-step ::v-deep .el-textarea__inner { color: var(--interrupt-title, #303746); border-color: #e4e8ef; background: #fff; }
+.interrupt-step ::v-deep .el-input__inner:hover,
+.interrupt-step ::v-deep .el-textarea__inner:hover { border-color: #c9c8f3; }
+.interrupt-step ::v-deep .el-input__inner:focus,
+.interrupt-step ::v-deep .el-textarea__inner:focus { border-color: var(--interrupt-primary, #4f46e5); }
 
 .is-compact-step { gap: 7px; }
 .is-compact-step .interrupt-question__lead > label { font-size: 14px; }
