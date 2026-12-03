@@ -46,8 +46,30 @@
               v-for="item in running"
               :key="'run-' + item.id"
               class="board-item"
+              role="button"
+              tabindex="0"
+              :aria-label="`进入会话：${item.title}`"
+              @click="$emit('enter', item)"
+              @keydown.enter.prevent="$emit('enter', item)"
+              @keydown.space.prevent="$emit('enter', item)"
             >
-              <div class="board-item-title" :title="item.title">{{ item.title }}</div>
+              <div class="board-item-head">
+                <div class="board-item-title" :title="item.title">{{ item.title }}</div>
+                <el-dropdown
+                  class="board-more"
+                  trigger="click"
+                  placement="bottom-end"
+                  @command="$emit('session-command', $event, item)"
+                  @click.native.stop
+                >
+                  <span class="board-more-trigger" title="更多操作"><i class="el-icon-more"></i></span>
+                  <el-dropdown-menu slot="dropdown" class="session-action-menu">
+                    <el-dropdown-item command="open" icon="el-icon-folder-opened">打开文件夹</el-dropdown-item>
+                    <el-dropdown-item command="rename" icon="el-icon-edit">重命名</el-dropdown-item>
+                    <el-dropdown-item command="delete" icon="el-icon-delete" divided>删除会话</el-dropdown-item>
+                  </el-dropdown-menu>
+                </el-dropdown>
+              </div>
               <div class="board-item-workspace">
                 <span v-if="item.workspaceId != null" class="board-workspace-chip" :title="item.workspacePath">
                   <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -63,7 +85,7 @@
                   <i class="el-icon-loading board-running-icon" aria-label="任务运行中"></i>
                   {{ relativeTime(item) }}<template v-if="item.messageCount"> · {{ item.messageCount }} 轮</template>
                 </span>
-                <button type="button" class="board-enter-btn" @click="$emit('enter', item)">进入会话</button>
+                <span class="board-enter-btn" aria-hidden="true">进入会话</span>
               </div>
             </article>
             <p v-if="!running.length" class="board-empty">当前没有运行中的任务</p>
@@ -83,8 +105,30 @@
               v-for="item in waiting"
               :key="'wait-' + item.id"
               class="board-item is-waiting"
+              role="button"
+              tabindex="0"
+              :aria-label="`进入会话：${item.title}`"
+              @click="$emit('enter', item)"
+              @keydown.enter.prevent="$emit('enter', item)"
+              @keydown.space.prevent="$emit('enter', item)"
             >
-              <div class="board-item-title" :title="item.title">{{ item.title }}</div>
+              <div class="board-item-head">
+                <div class="board-item-title" :title="item.title">{{ item.title }}</div>
+                <el-dropdown
+                  class="board-more"
+                  trigger="click"
+                  placement="bottom-end"
+                  @command="$emit('session-command', $event, item)"
+                  @click.native.stop
+                >
+                  <span class="board-more-trigger" title="更多操作"><i class="el-icon-more"></i></span>
+                  <el-dropdown-menu slot="dropdown" class="session-action-menu">
+                    <el-dropdown-item command="open" icon="el-icon-folder-opened">打开文件夹</el-dropdown-item>
+                    <el-dropdown-item command="rename" icon="el-icon-edit">重命名</el-dropdown-item>
+                    <el-dropdown-item command="delete" icon="el-icon-delete" divided>删除会话</el-dropdown-item>
+                  </el-dropdown-menu>
+                </el-dropdown>
+              </div>
               <div class="board-item-workspace">
                 <span v-if="item.workspaceId != null" class="board-workspace-chip" :title="item.workspacePath">
                   <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -97,7 +141,7 @@
               </div>
               <div class="board-item-foot">
                 <span class="board-meta board-meta--waiting">{{ waitingMeta(item) }}</span>
-                <button type="button" class="board-enter-btn is-urgent" @click="$emit('enter', item)">进入会话</button>
+                <span class="board-enter-btn is-urgent" aria-hidden="true">进入会话</span>
               </div>
             </article>
             <p v-if="!waiting.length" class="board-empty">没有等待你审批的任务</p>
@@ -139,6 +183,12 @@
               v-for="item in (filteredDone || done)"
               :key="'done-' + item.id"
               class="board-item"
+              role="button"
+              tabindex="0"
+              :aria-label="`进入会话：${item.title}`"
+              @click="$emit('enter', item)"
+              @keydown.enter.prevent="$emit('enter', item)"
+              @keydown.space.prevent="$emit('enter', item)"
             >
               <div class="board-item-head">
                 <div class="board-item-title" :title="item.title">{{ item.title }}</div>
@@ -147,6 +197,20 @@
                   class="board-status"
                   :class="statusClass(item)"
                 >{{ statusLabel(item) }}</span>
+                <el-dropdown
+                  class="board-more"
+                  trigger="click"
+                  placement="bottom-end"
+                  @command="$emit('session-command', $event, item)"
+                  @click.native.stop
+                >
+                  <span class="board-more-trigger" title="更多操作"><i class="el-icon-more"></i></span>
+                  <el-dropdown-menu slot="dropdown" class="session-action-menu">
+                    <el-dropdown-item command="open" icon="el-icon-folder-opened">打开文件夹</el-dropdown-item>
+                    <el-dropdown-item command="rename" icon="el-icon-edit">重命名</el-dropdown-item>
+                    <el-dropdown-item command="delete" icon="el-icon-delete" divided>删除会话</el-dropdown-item>
+                  </el-dropdown-menu>
+                </el-dropdown>
               </div>
               <div class="board-item-workspace">
                 <span v-if="item.workspaceId != null" class="board-workspace-chip" :title="item.workspacePath">
@@ -162,7 +226,7 @@
                 <span class="board-meta">
                   {{ relativeTime(item) }}<template v-if="item.messageCount"> · {{ item.messageCount }} 轮</template>
                 </span>
-                <button type="button" class="board-enter-btn" @click="$emit('enter', item)">进入会话</button>
+                <span class="board-enter-btn" aria-hidden="true">进入会话</span>
               </div>
             </article>
             <p v-if="!(filteredDone || []).length" class="board-empty">{{ doneEmptyText }}</p>
@@ -191,6 +255,13 @@ import {
  *
  * 不直接请求接口、不直接调 openSession —— 所有副作用留在 ChatWorkbench，
  * 便于后续移植成独立路由页。分类与排序已在父组件用 groupSessions 完成。
+ *
+ * 卡片右侧的「…」菜单与左栏会话列表完全一致（打开文件夹 / 重命名 / 删除会话），
+ * 这里只把 command 原样抛给父组件，复用 handleSessionCommand 的同一套实现。
+ *
+ * 三栏卡片整体就是会话入口：点击卡片任意位置（含空白区域）都会 emit('enter')，
+ * 右下角「进入会话」只是纯视觉提示，不再是按钮（否则会重复触发）。
+ * 卡片内的「…」菜单自带 @click.native.stop，不会连带触发进入会话。
  */
 export default {
   name: 'TaskBoardDialog',

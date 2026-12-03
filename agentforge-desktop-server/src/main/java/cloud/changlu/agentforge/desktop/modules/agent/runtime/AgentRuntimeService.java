@@ -1,5 +1,6 @@
 package cloud.changlu.agentforge.desktop.modules.agent.runtime;
 
+import cloud.changlu.agentforge.agent.component.tool.local.LocalToolFactory;
 import cloud.changlu.agentforge.agent.config.LlmModelConfig;
 import cloud.changlu.agentforge.agent.config.LlmModelConfigRegistry;
 import cloud.changlu.agentforge.agent.config.LlmModelConfigRegistryApi;
@@ -20,6 +21,8 @@ import cloud.changlu.agentforge.desktop.config.DesktopAgentPrompt;
 import cloud.changlu.agentforge.desktop.modules.agent.attachment.DesktopModelCapabilities;
 import cloud.changlu.agentforge.desktop.modules.chat.governance.DesktopPermissionModule;
 import cloud.changlu.agentforge.desktop.modules.chat.middleware.ServiceStreamingMiddleware;
+import cloud.changlu.agentforge.desktop.modules.chat.dao.AgentExecutionMemoryMapper;
+import cloud.changlu.agentforge.desktop.modules.chat.middleware.ExecutionMemorySnapshotMiddleware;
 import cloud.changlu.agentforge.desktop.modules.chat.middleware.SessionLifecycleMiddleware;
 import cloud.changlu.agentforge.desktop.modules.skill.api.SkillLoader;
 import cloud.changlu.agentforge.desktop.modules.resource.read.DesktopReadResourceTool;
@@ -35,6 +38,8 @@ import cloud.changlu.agentforge.model.chat.StreamingChatModel;
 import cloud.changlu.agentforge.model.registry.LlmFactory;
 import cloud.changlu.agentforge.model.registry.config.LlmBasicConfig;
 import cloud.changlu.agentforge.model.registry.constant.ChatModelProperties;
+import cloud.changlu.agentforge.model.tool.ToolExecutor;
+import cloud.changlu.agentforge.model.tool.spec.ToolSpecification;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.PreDestroy;
@@ -42,6 +47,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Arrays;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
@@ -58,6 +64,7 @@ public class AgentRuntimeService {
     private final IUserMessageAppendService appendService;
     private final UserMessageAppendEventListener appendEventListener;
     private final AgentInterruptStore agentInterruptStore;
+    private final AgentExecutionMemoryMapper executionMemoryMapper;
     private final SkillLoader skillLoader;
     private final DesktopModelCapabilities modelCapabilities;
     private static final LlmModelConfigRegistryApi MODEL_CONFIG_REGISTRY =
@@ -75,6 +82,7 @@ public class AgentRuntimeService {
             IUserMessageAppendService appendService,
             UserMessageAppendEventListener appendEventListener,
             AgentInterruptStore agentInterruptStore,
+            AgentExecutionMemoryMapper executionMemoryMapper,
             SkillLoader skillLoader,
             DesktopModelCapabilities modelCapabilities) {
         this.configStore = configStore;
@@ -85,6 +93,7 @@ public class AgentRuntimeService {
         this.appendService = appendService;
         this.appendEventListener = appendEventListener;
         this.agentInterruptStore = agentInterruptStore;
+        this.executionMemoryMapper = executionMemoryMapper;
         this.skillLoader = skillLoader;
         this.modelCapabilities = modelCapabilities;
     }
@@ -258,11 +267,17 @@ public class AgentRuntimeService {
                         .supportsImage(modelCapabilities.supportsImage(model))
                         .requiresInlineImage(modelCapabilities.requiresInlineImage(model))
                         .build();
+
+        // 装配tools：skill & read_resource阅读资源
+        Map<ToolSpecification, ToolExecutor> toolSpecificationToolExecutorMap = LocalToolFactory.buildLocalToolsWithThought(Arrays.asList(
+                new DesktopSkillTool(skillLoader, workspace.root()),
+                new DesktopReadResourceTool()
+        ), true);
+
         try {
             return HarnessAgent.builder()
                     .runtime(runtime)
-                    .additionalTool(new DesktopSkillTool(skillLoader, workspace.root()))
-                    .additionalTool(new DesktopReadResourceTool())
+                    .additionalTools(toolSpecificationToolExecutorMap)
                     .agentName(agent.name)
                     .systemPrompt(systemPrompt)
                     .chatModel(chatModel)
@@ -277,6 +292,8 @@ public class AgentRuntimeService {
                     .middleware(new LoggingIAgentMiddleware())
                     .middleware(streamingMiddleware)
                     .middleware(sessionLifecycleMiddleware)
+                    // 执行记忆快照必须最后装配：其它中间件收口完成后再读最终记忆，避免拿到中间态。
+                    .middleware(new ExecutionMemorySnapshotMiddleware(executionMemoryMapper))
                     .build();
         } catch (RuntimeException e) {
             runtime.close();

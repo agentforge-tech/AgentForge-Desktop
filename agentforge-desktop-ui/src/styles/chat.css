@@ -1740,6 +1740,54 @@
   font-size: 11px;
 }
 
+/* 消息操作"…"浮层：与参考图一致，白色圆角卡片内一个分支动作 */
+.msg-fork-popper.el-popover {
+  /* 单条动作的小浮层：内边距与圆角都收小，避免出现大片留白 */
+  min-width: 0;
+  padding: 4px;
+  border-radius: 10px;
+  border-color: #eaecf0;
+  box-shadow: 0 4px 14px rgba(16, 24, 40, 0.1);
+}
+
+.msg-fork-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #344054;
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.msg-fork-item:hover:not(:disabled) {
+  background: #f2f4f7;
+  color: #1d2939;
+}
+
+.msg-fork-item:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.msg-fork-item i {
+  font-size: 13px;
+  color: #667085;
+}
+
+/* 二次确认弹窗：单句提示，行高略放宽以便阅读 */
+.fork-confirm-box .el-message-box__message p {
+  line-height: 1.6;
+}
+
 @media (max-width: 760px) {
   .chat-feed.agent-debug-feed {
     padding-right: 16px;
@@ -2338,6 +2386,7 @@
 }
 
 /* ---- 卡片 ---- */
+/* 整卡即会话入口：点击卡片任意位置都会进入会话，「进入会话」只是右侧的视觉提示 */
 .board-item {
   display: flex;
   flex-direction: column;
@@ -2346,12 +2395,23 @@
   border: 1px solid #eceff4;
   border-radius: 10px;
   background: #fff;
-  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+  cursor: pointer;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
 }
 
 .board-item:hover {
   border-color: #dbe2f0;
   box-shadow: 0 2px 8px rgba(31, 41, 55, 0.06);
+}
+
+.board-item:focus-visible {
+  outline: none;
+  border-color: #c7d2fe;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.14);
+}
+
+.board-item:active {
+  background: #f8fafc;
 }
 
 /* 等待审批：暖色左描边，仅在辅助层面强调；状态仍以文字表达 */
@@ -2381,6 +2441,47 @@
 /* 已完成栏标题与徽标同行，标题需要让位 */
 .board-item-head .board-item-title {
   flex: 1 1 auto;
+}
+
+/* ---- 卡片「…」菜单：与左栏 session-more 一致，悬浮/聚焦才出现 ----
+ * 用 opacity 而不是 display:none：始终占住 22px，避免鼠标移入时标题被挤动换行。 */
+.board-more {
+  flex: 0 0 auto;
+  line-height: 1;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.14s ease;
+}
+
+.board-item:hover .board-more,
+.board-more:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.board-more-trigger {
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  color: #667085;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.board-more-trigger:hover {
+  background: #e1e7f5;
+}
+
+/* 触屏/无悬浮环境没有 hover，菜单会永远出不来，直接常显 */
+@media (hover: none) {
+  .board-more {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 .board-item-workspace {
@@ -2492,24 +2593,25 @@
   color: #9ca3af;
 }
 
-/* ---- 进入会话按钮 ---- */
+/* ---- 进入会话提示（非按钮：整卡已可点击） ---- */
 .board-enter-btn {
   flex: 0 0 auto;
   padding: 3px 9px;
-  border: 1px solid #dbe2f0;
+  border: 1px solid #e5e9f0;
   border-radius: 7px;
   background: #fff;
-  color: #4f46e5;
+  color: #6b7280;
   font-size: 11px;
   line-height: 1.5;
-  cursor: pointer;
-  transition: background 0.14s ease, border-color 0.14s ease;
+  white-space: nowrap;
+  user-select: none;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
 
-.board-enter-btn:hover,
-.board-enter-btn:focus-visible {
+.board-item:hover .board-enter-btn {
   background: #eef2ff;
   border-color: #c7d2fe;
+  color: #4f46e5;
 }
 
 .board-enter-btn.is-urgent {
@@ -2517,10 +2619,10 @@
   color: #b45309;
 }
 
-.board-enter-btn.is-urgent:hover,
-.board-enter-btn.is-urgent:focus-visible {
+.board-item:hover .board-enter-btn.is-urgent {
   background: #fff7ed;
   border-color: #f0b866;
+  color: #b45309;
 }
 
 /* ---- 空态与说明 ---- */

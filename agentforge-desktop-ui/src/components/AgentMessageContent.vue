@@ -5,6 +5,22 @@
       <button class="mini-btn agent-debug-mini-btn" type="button" title="复制回答" :disabled="!message.content" @click="copy">
         <i class="el-icon-document-copy"></i>
       </button>
+      <!-- 与用户消息一致：历史操作收进"…"浮层，分支入口与 ChatGPT 对齐 -->
+      <el-popover
+        v-if="forkable"
+        placement="bottom-start"
+        trigger="click"
+        popper-class="msg-fork-popper"
+        :width="136"
+      >
+        <button type="button" class="msg-fork-item" :disabled="forking" @click="$emit('fork')">
+          <i :class="forking ? 'el-icon-loading' : 'el-icon-share'"></i>
+          <span>分支到新聊天</span>
+        </button>
+        <button slot="reference" class="mini-btn agent-debug-mini-btn" type="button" title="更多操作">
+          <i class="el-icon-more"></i>
+        </button>
+      </el-popover>
       <span v-if="message.status === 'error'" class="status-tag error agent-debug-status-error">失败</span>
     </div>
   </div>
@@ -17,7 +33,10 @@ export default {
   name: 'AgentMessageContent',
   props: {
     message: { type: Object, required: true },
-    mode: { type: String, required: true }
+    mode: { type: String, required: true },
+    // 是否允许从这条消息分支；由工作台按消息状态与 messageId 判定
+    forkable: { type: Boolean, default: false },
+    forking: { type: Boolean, default: false }
   },
   data() {
     return { renderedContent: null }

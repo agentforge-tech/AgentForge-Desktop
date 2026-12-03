@@ -27,6 +27,16 @@ public interface AgentSessionMapper {
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(AgentSessionPojo pojo);
 
+    /**
+     * 复制会话（分支）时插入新会话，显式写入 {@code context}。
+     *
+     * <p>不能复用 {@link #insert}：后者不写 context，分支会丢掉源会话的模型、权限模式等上下文配置。
+     */
+    @Insert("INSERT INTO ai_agent_session(session_id,aid,title,status,model_id,workspace_id,workspace_path,context,pin_order,create_user_id,is_deleted,create_time,modify_time)"
+            + " VALUES(#{sessionId},#{aid},#{title},#{status},#{modelId},#{workspaceId},#{workspacePath},#{context},#{pinOrder},#{createUserId},#{isDeleted},#{createTime},#{modifyTime})")
+    @Options(useGeneratedKeys = true, keyProperty = "id")
+    int insertWithContext(AgentSessionPojo pojo);
+
     @Update("UPDATE ai_agent_session SET modify_time=#{modifyTime} WHERE id=#{id}")
     int touch(@Param("id") Long id, @Param("modifyTime") String modifyTime);
 

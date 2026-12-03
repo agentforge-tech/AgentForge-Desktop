@@ -2,6 +2,8 @@ package cloud.changlu.agentforge.desktop.modules.session.controller;
 
 import cloud.changlu.agentforge.desktop.modules.session.domain.SessionChangeTitleReq;
 import cloud.changlu.agentforge.desktop.modules.session.domain.SessionContextUpdateReq;
+import cloud.changlu.agentforge.desktop.modules.session.domain.SessionForkReq;
+import cloud.changlu.agentforge.desktop.modules.session.domain.SessionForkVo;
 import cloud.changlu.agentforge.desktop.modules.session.domain.SessionIdReq;
 import cloud.changlu.agentforge.desktop.modules.session.domain.SessionListReq;
 import cloud.changlu.agentforge.desktop.modules.session.domain.SessionSetTopReq;
@@ -74,5 +76,21 @@ public class AgentSessionController {
             throw new IllegalArgumentException("请求体不能为空");
         }
         return service.delete(req.getSessionId());
+    }
+
+    /**
+     * 从历史消息复制出一个分支会话。
+     *
+     * <p>Controller 只做参数校验与编排调用；复制范围、状态判断与记忆初始化全部由 Service 在事务内完成。
+     */
+    @PostMapping("/fork")
+    public SessionForkVo fork(@RequestBody SessionForkReq req) {
+        if (req == null || req.getSourceSessionId() == null) {
+            throw new IllegalArgumentException("sourceSessionId 不能为空");
+        }
+        if (req.getSourceMessageId() == null) {
+            throw new IllegalArgumentException("sourceMessageId 不能为空");
+        }
+        return service.forkSession(req.getSourceSessionId(), req.getSourceMessageId());
     }
 }

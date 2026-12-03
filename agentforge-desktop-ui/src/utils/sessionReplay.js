@@ -222,6 +222,8 @@ export function replaySessionMessages(records) {
     if (record.roleType === 1) {
       messages.push({
         role: 'user',
+        // 分支会话需要后端消息主键作为边界，历史回放必须保留 messageId
+        messageId: record.id,
         text: record.contentText || '',
         rawText: replayUserRawText(record),
         resources: replayUserResources(record),

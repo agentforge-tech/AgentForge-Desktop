@@ -269,6 +269,28 @@
                   <button class="agent-debug-mini-btn" type="button" title="复制" @click="copy(message.text)">
                     <i class="el-icon-document-copy"></i>
                   </button>
+                  <!-- 更多操作收敛到"…"浮层里，避免操作栏按钮过多 -->
+                  <el-popover
+                    v-if="canForkMessage(message)"
+                    placement="bottom-start"
+                    trigger="click"
+                    popper-class="msg-fork-popper"
+                    :width="136"
+                    @show="onForkMenuShow"
+                  >
+                    <button
+                      type="button"
+                      class="msg-fork-item"
+                      :disabled="forking"
+                      @click="forkFromMessage(message)"
+                    >
+                      <i :class="forking ? 'el-icon-loading' : 'el-icon-share'"></i>
+                      <span>分支到新聊天</span>
+                    </button>
+                    <button slot="reference" class="agent-debug-mini-btn" type="button" title="更多操作">
+                      <i class="el-icon-more"></i>
+                    </button>
+                  </el-popover>
                 </div>
               </div>
             </div>
@@ -283,7 +305,13 @@
                 <span class="agent-debug-bot-name">{{ currentAgent ? currentAgent.name : 'AgentForge' }}</span>
               </div>
               <div class="agent-debug-bot-body">
-                <AgentMessageContent :message="message" :mode="mode" />
+                <AgentMessageContent
+                  :message="message"
+                  :mode="mode"
+                  :forkable="canForkMessage(message)"
+                  :forking="forking && forkTargetId === message.messageId"
+                  @fork="forkFromMessage(message)"
+                />
               </div>
             </div>
           </template>
@@ -496,6 +524,7 @@
       :loading="boardLoading"
       :agent-name="currentAgent ? currentAgent.name : appName"
       @enter="enterFromBoard"
+      @session-command="handleBoardSessionCommand"
       @refresh="onBoardRefresh"
       @load-more="loadMoreDone"
       @update:visible="onBoardVisibleChange"
@@ -553,6 +582,7 @@ import {
   fetchSessionMessages,
   fetchSessionDetail,
   updateSessionContext,
+  forkSession,
   resolveSessionTitle
 } from '../../api/session'
 import { replaySessionMessages } from '../../utils/sessionReplay'
@@ -645,6 +675,9 @@ export default {
     sessionContextTimer: null,
     pendingSessionContext: null,
     contextSyncPaused: false,
+    // 分支会话：请求进行中时禁止重复点击，避免一次操作产生多个新会话
+    forking: false,
+    forkTargetId: null,
     // 任务看板：独立维护自己的列表与轮询，避免与左栏 loadSessions 互相干扰
     boardOpen: false,
     // 前两栏各自按状态独立全量查询，不在前端从同一份混合列表拆分。
@@ -983,8 +1016,8 @@ export default {
      * 不传 limit：后端返回该 Agent 下全部非置顶会话，任务分组与工作空间分组才能完整展示，
      * 不会再出现"昨天的会话 / 工作空间里的会话被条数窗口截掉"的问题。
      */
-    async loadSessions({ silent = false } = {}) {
-      if (!this.selectedAid || this.sessionsLoading) return
+    async loadSessions({ silent = false, force = false } = {}) {
+      if (!this.selectedAid || (this.sessionsLoading && !force)) return
       const aid = this.selectedAid
       this.sessionsLoading = true
       try {
@@ -1142,6 +1175,62 @@ export default {
       }
     },
 
+    /**
+     * 判断某条历史消息能否作为分支边界。
+     *
+     * 与后端校验口径一致：必须是已落库的消息（有 messageId），且不是仍在生成 / 停止收口 / 等待审批的消息。
+     */
+    canForkMessage(message) {
+      if (!message || this.forking) return false
+      if (!this.activeSessionId || !message.messageId) return false
+      if (message.role === 'user') return true
+      return message.status === 'success' || message.status === 'error' || message.status === 'cancelled'
+    },
+    /** 浮层打开时不再叠加其它点击行为，仅用于关闭同名浮层之外的状态。 */
+    onForkMenuShow() {
+      this.closeSkillShortcut()
+    },
+    /**
+     * 从某条历史消息创建分支会话。
+     *
+     * 交互顺序固定为：二次确认 → 调用接口 → 刷新左栏并选中新会话 → 打开新会话（自动落到最后一条消息）。
+     * 取消确认或接口失败都不改变当前会话、列表选中态与滚动位置。
+     */
+    async forkFromMessage(message) {
+      if (!this.canForkMessage(message)) return
+      const sourceSessionId = this.activeSessionId
+      const sourceMessageId = message.messageId
+      try {
+        // 只给一句简短说明：调用成功后会自动进入新会话，无需在此罗列复制细节
+        await this.$confirm('将创建新会话并进入该会话，原会话保持不变。', '分支到新聊天', {
+          confirmButtonText: '创建分支',
+          cancelButtonText: '取消',
+          customClass: 'fork-confirm-box',
+          distinguishCancelAndClose: true
+        })
+      } catch (_error) {
+        // 取消 / 关闭：不发请求、不改当前会话与滚动位置
+        return
+      }
+      this.forking = true
+      this.forkTargetId = sourceMessageId
+      try {
+        const result = await forkSession(sourceSessionId, sourceMessageId)
+        const session = result && result.session
+        if (!session) throw new Error('分支会话创建失败')
+        // 先刷新左栏，保证新会话已进入分组树，再用它定位并选中，最后打开。
+        await this.loadSessions({ silent: true, force: true })
+        const forkedItem =
+          [...this.topSessions, ...this.normalSessions].find((item) => item.id === session.id) || session
+        await this.openSession(forkedItem)
+        this.$message.success(`已创建分支，共复制 ${result.copiedMessageCount || 0} 条消息`)
+      } catch (error) {
+        this.$message.error(error.message || '创建分支会话失败，请重试')
+      } finally {
+        this.forking = false
+        this.forkTargetId = null
+      }
+    },
     newChat() {
       this.flushSessionContextUpdate()
       this.contextSyncPaused = false
@@ -1362,20 +1451,26 @@ export default {
         item.title = updated.title
         if (this.activeSessionId === item.id) this.sessionTitle = updated.title
         this.$message.success('已重命名')
+        return true
       } catch (error) {
         if (error !== 'cancel' && error !== 'close') this.$message.error(error.message || '重命名失败')
+        return false
       }
     },
+    /**
+     * 会话「…」菜单统一入口：左栏与会话看板共用。
+     *
+     * 返回值代表命令是否真正生效（取消确认/接口失败返回 false），
+     * 看板据此决定要不要同步自己的三栏数据。
+     */
     async handleSessionCommand(command, item) {
-      if (command === 'rename') {
-        await this.renameSession(item)
-        return
-      }
+      if (command === 'rename') return this.renameSession(item)
       if (command === 'open') {
         await this.openSessionFolder(item)
-        return
+        return false
       }
-      if (command === 'delete') await this.removeSession(item)
+      if (command === 'delete') return this.removeSession(item)
+      return false
     },
     async openSessionFolder(item) {
       const root = String(this.workspace || '').replace(/[\\/]$/, '')
@@ -1403,15 +1498,53 @@ export default {
       try {
         await this.$confirm('删除后该会话及其消息将不可恢复，是否继续？', '删除会话', { type: 'warning' })
       } catch (_error) {
-        return
+        return false
       }
       try {
         await deleteSession(item.id)
         if (this.activeSessionId === item.id) this.newChat()
         await this.loadSessions()
         this.$message.success('已删除')
+        return true
       } catch (error) {
         this.$message.error(error.message || '删除失败')
+        return false
+      }
+    },
+    /**
+     * 看板卡片的「…」菜单：命令语义与左栏完全一致，直接复用 handleSessionCommand。
+     *
+     * 只有「删除」需要清理本地数据；重命名就地改的是同一个对象（item.title），
+     * 不能一并移除，否则卡片会从看板里凭空消失。
+     *
+     * 删除成功后只做本地同步，不整表重新拉取：看板打开期间自动轮询是停止的，
+     * 如果删除后立刻 refreshBoard，会把「已完成」栏的分页重置回第一页，
+     * 用户刚翻到第 3 页就会被打回顶部。
+     */
+    async handleBoardSessionCommand(command, item) {
+      const applied = await this.handleSessionCommand(command, item)
+      if (applied && command === 'delete') this.dropBoardSession(item)
+    },
+    /** 从看板三栏与计数中移除指定会话，保持弹窗内的视图与后端一致。 */
+    dropBoardSession(item) {
+      if (!item || item.id == null) return
+      const removedStatus = Number(item.status)
+      this.boardRunningSessions = this.boardRunningSessions.filter((entry) => entry.id !== item.id)
+      this.boardWaitingSessions = this.boardWaitingSessions.filter((entry) => entry.id !== item.id)
+      // 「已完成」是分页数据，删掉一条后偏移量要一起回退，否则下一页会漏掉一条
+      const beforeDone = this.boardDoneSessions.length
+      this.boardDoneSessions = this.boardDoneSessions.filter((entry) => entry.id !== item.id)
+      const removedFromDone = beforeDone - this.boardDoneSessions.length
+      if (removedFromDone) {
+        this.boardDoneOffset = Math.max(0, this.boardDoneOffset - removedFromDone)
+      }
+      if (this.boardCounts && Number.isFinite(removedStatus)) {
+        const counts = { ...this.boardCounts }
+        if (removedStatus === 1) counts.running = Math.max(0, counts.running - 1)
+        else if (removedStatus === 5) counts.waiting = Math.max(0, counts.waiting - 1)
+        else counts.done = Math.max(0, counts.done - 1)
+        this.boardCounts = counts
+        this.boardDoneHasMore = this.boardDoneOffset < counts.done
       }
     },
     autoGrow() {

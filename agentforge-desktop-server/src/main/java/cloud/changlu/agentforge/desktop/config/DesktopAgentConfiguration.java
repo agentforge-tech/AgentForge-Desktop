@@ -6,6 +6,7 @@ import cloud.changlu.agentforge.agent.extend.middlewares.append.store.UserMessag
 import cloud.changlu.agentforge.desktop.modules.chat.append.SqliteUserMessageAppendStore;
 import cloud.changlu.agentforge.desktop.modules.chat.context.DesktopAgentContextAccessor;
 import cloud.changlu.agentforge.desktop.modules.chat.dao.AgentInterruptSnapshotMapper;
+import cloud.changlu.agentforge.desktop.modules.chat.dao.AgentMemoryMapper;
 import cloud.changlu.agentforge.desktop.modules.chat.dao.UserMessageAppendMapper;
 import cloud.changlu.agentforge.desktop.modules.chat.interrupt.AgentInterruptSnapshotCodec;
 import cloud.changlu.agentforge.desktop.modules.chat.interrupt.DesktopInterruptEventContentFactory;
@@ -19,7 +20,6 @@ import cloud.changlu.agentforge.desktop.store.SqliteChatMemoryStore;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.jdbc.core.JdbcTemplate;
 
 @Configuration
 public class DesktopAgentConfiguration {
@@ -75,7 +75,7 @@ public class DesktopAgentConfiguration {
     }
 
     @Bean
-    public SqliteChatMemoryStore sqliteChatMemoryStore(JdbcTemplate jdbcTemplate) {
-        return new SqliteChatMemoryStore(jdbcTemplate);
+    public SqliteChatMemoryStore sqliteChatMemoryStore(AgentMemoryMapper memoryMapper) {
+        return new SqliteChatMemoryStore(memoryMapper);
     }
 }

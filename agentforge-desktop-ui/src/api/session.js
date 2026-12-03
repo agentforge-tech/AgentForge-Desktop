@@ -52,6 +52,15 @@ export function updateSessionContext(sessionId, context) {
   return post(SESSION_BASE + '/updateContext', { sessionId, context })
 }
 
+/**
+ * 从历史消息复制出一个分支会话。
+ *
+ * 复制边界由服务端按 sourceMessageId 计算，前端不传条数或目标会话 ID。
+ */
+export function forkSession(sourceSessionId, sourceMessageId) {
+  return post(SESSION_BASE + '/fork', { sourceSessionId, sourceMessageId })
+}
+
 export function resolveSessionTitle(text) {
   const normalized = String(text || '').trim().replace(/\s+/g, ' ')
   if (!normalized) return '新会话'

@@ -6,6 +6,7 @@ import cloud.changlu.agentforge.desktop.modules.session.domain.AgentSessionMessa
 import cloud.changlu.agentforge.desktop.modules.session.domain.AgentSessionMessageStat;
 import cloud.changlu.agentforge.desktop.modules.session.domain.AgentSessionPojo;
 import cloud.changlu.agentforge.desktop.modules.session.domain.SessionBoardCountVo;
+import cloud.changlu.agentforge.desktop.modules.session.domain.SessionForkVo;
 import cloud.changlu.agentforge.desktop.modules.session.domain.SessionMessageVo;
 import cloud.changlu.agentforge.desktop.modules.session.domain.SessionVo;
 import cloud.changlu.agentforge.desktop.modules.session.enums.SessionMessageRoleEnum;
@@ -14,6 +15,8 @@ import cloud.changlu.agentforge.desktop.modules.session.enums.SessionStatusEnum;
 import cloud.changlu.agentforge.desktop.modules.session.util.SessionTitleUtil;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +31,7 @@ import java.util.UUID;
 @Service
 public class AgentSessionService {
 
+    private static final Logger log = LoggerFactory.getLogger(AgentSessionService.class);
     private static final DateTimeFormatter FORMATTER =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     private static final int MAX_LIMIT = 50;
@@ -36,14 +40,17 @@ public class AgentSessionService {
     private final AgentSessionMapper sessionMapper;
     private final AgentSessionMessageMapper messageMapper;
     private final ObjectMapper objectMapper;
+    private final SessionForkMemoryService forkMemoryService;
 
     public AgentSessionService(
             AgentSessionMapper sessionMapper,
             AgentSessionMessageMapper messageMapper,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            SessionForkMemoryService forkMemoryService) {
         this.sessionMapper = sessionMapper;
         this.messageMapper = messageMapper;
         this.objectMapper = objectMapper;
+        this.forkMemoryService = forkMemoryService;
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -311,6 +318,138 @@ public class AgentSessionService {
             result.add(toMessageVo(session, message));
         }
         return result;
+    }
+
+    /**
+     * 从指定历史消息复制出一个新的分支会话。
+     *
+     * <p>事务边界覆盖三步：新会话、复制消息快照、目标记忆初始化。任一步失败都整体回滚，
+     * 避免返回“页面有历史但 Agent 没有上下文”的半成品分支。
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public SessionForkVo forkSession(Long sourceSessionId, Long sourceMessageId) {
+        AgentSessionPojo source = requireOwned(sourceSessionId);
+        AgentSessionMessagePojo boundary = requireForkableMessage(source, sourceMessageId);
+
+        List<AgentSessionMessagePojo> sourceMessages =
+                messageMapper.selectBySessionIdUntil(source.getId(), boundary.getSeqNum());
+        if (sourceMessages == null || sourceMessages.isEmpty()) {
+            throw new IllegalArgumentException("源会话没有可复制内容");
+        }
+
+        String now = now();
+        AgentSessionPojo target = buildForkedSession(source, now);
+        sessionMapper.insertWithContext(target);
+
+        List<AgentSessionMessagePojo> copied = new ArrayList<AgentSessionMessagePojo>(sourceMessages.size());
+        for (AgentSessionMessagePojo sourceMessage : sourceMessages) {
+            AgentSessionMessagePojo forked = copyAsHistory(sourceMessage, target.getId());
+            messageMapper.insertForked(forked);
+            copied.add(forked);
+        }
+
+        SessionForkMemoryService.ForkMemoryResult memoryResult = forkMemoryService.initializeFromMemory(
+                source.getSessionId(), target.getSessionId(), copied,
+                boundary.getSeqNum(), boundary.getRoleType());
+
+        SessionVo sessionVo = toVo(target);
+        sessionVo.setContext(parseContext(target.getContext()));
+        sessionVo.setMessageCount(copied.size());
+        sessionVo.setLastMessageAt(messageMapper.selectLastMessageTime(target.getId()));
+
+        SessionForkVo result = new SessionForkVo();
+        result.setSession(sessionVo);
+        result.setSourceSessionId(source.getId());
+        result.setSourceMessageId(boundary.getId());
+        result.setCopiedMessageCount(copied.size());
+        result.setCopiedToSeqNum(boundary.getSeqNum());
+        result.setSourceExecutionId(memoryResult.getSourceExecutionId());
+        result.setDegradedMemory(memoryResult.isDegraded());
+        log.info(
+                "session forked, sourceSessionPk={}, sourceMessageId={}, targetSessionPk={},"
+                        + " copiedMessages={}, copiedMemory={}, sourceExecutionId={}, degradedMemory={}",
+                source.getId(), boundary.getId(), target.getId(), copied.size(),
+                memoryResult.getCopiedMemorySize(),
+                memoryResult.getSourceExecutionId(), memoryResult.isDegraded());
+        return result;
+    }
+
+    /** 校验边界消息归属、删除标记与可复制状态，保证分支边界是稳定快照。 */
+    private AgentSessionMessagePojo requireForkableMessage(
+            AgentSessionPojo source, Long sourceMessageId) {
+        if (sourceMessageId == null) {
+            throw new IllegalArgumentException("消息不属于源会话");
+        }
+        AgentSessionMessagePojo message = messageMapper.selectById(sourceMessageId);
+        if (message == null || !source.getId().equals(message.getSessionId())) {
+            throw new IllegalArgumentException("消息不属于源会话");
+        }
+        Integer status = message.getStatus();
+        boolean forkable =
+                SessionMessageStatusEnum.SUCCEEDED.getCode().equals(status)
+                        || SessionMessageStatusEnum.FAILED.getCode().equals(status)
+                        || SessionMessageStatusEnum.CANCELLED.getCode().equals(status)
+                        || SessionMessageStatusEnum.TIMEOUT_CANCELLED.getCode().equals(status);
+        if (!forkable) {
+            throw new IllegalArgumentException("当前消息尚未完成，暂不能创建分支");
+        }
+        return message;
+    }
+
+    /** 组装分支会话：新 UUID、当前时间、不置顶，其余配置继承源会话。 */
+    private AgentSessionPojo buildForkedSession(AgentSessionPojo source, String now) {
+        AgentSessionPojo target = new AgentSessionPojo();
+        target.setSessionId(UUID.randomUUID().toString());
+        target.setAid(source.getAid());
+        target.setTitle(forkTitle(source.getTitle()));
+        target.setStatus(SessionStatusEnum.IDLE.getCode());
+        target.setModelId(source.getModelId());
+        target.setWorkspaceId(source.getWorkspaceId());
+        target.setWorkspacePath(source.getWorkspacePath());
+        target.setContext(source.getContext());
+        target.setPinOrder(0);
+        target.setCreateUserId(source.getCreateUserId());
+        target.setIsDeleted(0);
+        target.setCreateTime(now);
+        target.setModifyTime(now);
+        return target;
+    }
+
+    /** 分支标题：原标题 + （分支），并按现有标题长度规则截断。 */
+    private static String forkTitle(String sourceTitle) {
+        String base = sourceTitle == null || sourceTitle.trim().isEmpty()
+                ? SessionTitleUtil.DEFAULT_TITLE
+                : sourceTitle.trim();
+        String suffix = "（分支）";
+        int maxBase = SessionTitleUtil.TITLE_MAX_LENGTH - suffix.codePointCount(0, suffix.length());
+        if (base.codePointCount(0, base.length()) > maxBase) {
+            base = base.substring(0, base.offsetByCodePoints(0, maxBase));
+        }
+        return base + suffix;
+    }
+
+    /** 把源消息复制为历史快照：新主键、归属新会话、清空 execution_id。 */
+    private static AgentSessionMessagePojo copyAsHistory(
+            AgentSessionMessagePojo sourceMessage, Long targetSessionId) {
+        AgentSessionMessagePojo forked = new AgentSessionMessagePojo();
+        forked.setSessionId(targetSessionId);
+        forked.setSeqNum(sourceMessage.getSeqNum());
+        forked.setRoleType(sourceMessage.getRoleType());
+        forked.setStatus(sourceMessage.getStatus());
+        forked.setStartedAt(sourceMessage.getStartedAt());
+        forked.setFinishedAt(sourceMessage.getFinishedAt());
+        forked.setElapsedMs(sourceMessage.getElapsedMs());
+        forked.setModelId(sourceMessage.getModelId());
+        forked.setContent(sourceMessage.getContent());
+        forked.setEvents(sourceMessage.getEvents());
+        forked.setReq(sourceMessage.getReq());
+        // 历史快照不继承旧任务执行实例，避免分支复用源会话的流式/HITL 上下文。
+        forked.setExecutionId(null);
+        forked.setCreateUserId(sourceMessage.getCreateUserId());
+        forked.setIsDeleted(0);
+        forked.setCreateTime(sourceMessage.getCreateTime());
+        forked.setModifyTime(sourceMessage.getModifyTime());
+        return forked;
     }
 
     public AgentSessionPojo requireOwned(Long sessionId) {

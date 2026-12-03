@@ -309,6 +309,8 @@ public class ChatTaskServiceImpl implements ChatTaskService {
         Map<String, Object> extensions = new java.util.HashMap<String, Object>();
         extensions.put(SessionLifecycleMiddleware.EXT_SESSION_ID, init.getSessionId());
         extensions.put(SessionLifecycleMiddleware.EXT_AI_MESSAGE_ID, init.getAiMessageId());
+        // 本轮 AI 消息的 seq_num：执行记忆快照用它作为 boundary_seq_num，分支据此定位边界所属执行。
+        extensions.put(SessionLifecycleMiddleware.EXT_SEQ_NUM, init.getAiSeqNum());
         extensions.put("session.sessionPk", init.getSessionPk());
         contextAccessor.write(extensions, executionContext);
         AgentRequest request = AgentRequest.builder()
