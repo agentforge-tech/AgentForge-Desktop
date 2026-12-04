@@ -32,22 +32,20 @@ public interface AgentSessionMessageMapper {
     @Select("SELECT * FROM ai_agent_session_message WHERE session_id=#{sessionId} AND is_deleted=0 ORDER BY seq_num ASC")
     List<AgentSessionMessagePojo> selectBySessionId(@Param("sessionId") Long sessionId);
 
-    /** 复制会话：按分支边界取源会话中 {@code seq_num <= maxSeqNum} 的历史消息快照。 */
-    @Select("SELECT * FROM ai_agent_session_message WHERE session_id=#{sessionId}"
-            + " AND seq_num <= #{maxSeqNum} AND is_deleted=0 ORDER BY seq_num ASC")
-    List<AgentSessionMessagePojo> selectBySessionIdUntil(
-            @Param("sessionId") Long sessionId, @Param("maxSeqNum") Integer maxSeqNum);
-
     /**
-     * 复制会话：插入历史消息副本，显式写入 {@code execution_id}。
-     *
-     * <p>单独于 {@link #insert} 存在，是为了在 SQL 层显式表达“分支消息不继承旧执行实例”，
-     * 避免后续表结构默认值变化时误复用源任务的执行上下文。
+     * 一条 INSERT ... SELECT 复制边界及之前的消息。省略 id 生成新主键，
+     * execution_id 显式置空，避免历史消息复用源执行实例。
      */
-    @Insert("INSERT INTO ai_agent_session_message(session_id,seq_num,role_type,status,started_at,finished_at,elapsed_ms,model_id,content,events,req,execution_id,create_user_id,is_deleted,create_time,modify_time)"
-            + " VALUES(#{sessionId},#{seqNum},#{roleType},#{status},#{startedAt},#{finishedAt},#{elapsedMs},#{modelId},#{content},#{events},#{req},#{executionId},#{createUserId},#{isDeleted},#{createTime},#{modifyTime})")
-    @Options(useGeneratedKeys = true, keyProperty = "id")
-    int insertForked(AgentSessionMessagePojo pojo);
+    @Insert("INSERT INTO ai_agent_session_message("
+            + "session_id,seq_num,role_type,status,started_at,finished_at,elapsed_ms,model_id,"
+            + "content,events,req,execution_id,create_user_id,is_deleted,create_time,modify_time)"
+            + " SELECT #{targetSessionId},seq_num,role_type,status,started_at,finished_at,elapsed_ms,"
+            + "model_id,content,events,req,NULL,create_user_id,0,create_time,modify_time"
+            + " FROM ai_agent_session_message WHERE session_id=#{sourceSessionId}"
+            + " AND seq_num <= #{maxSeqNum} AND is_deleted=0 ORDER BY seq_num ASC")
+    int insertForkedUntil(@Param("sourceSessionId") Long sourceSessionId,
+                          @Param("targetSessionId") Long targetSessionId,
+                          @Param("maxSeqNum") Integer maxSeqNum);
 
     @Update("UPDATE ai_agent_session_message SET status=#{status}, started_at=#{startedAt},"
             + " execution_id=#{executionId}, modify_time=#{modifyTime} WHERE id=#{id}")

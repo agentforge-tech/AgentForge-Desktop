@@ -269,28 +269,6 @@
                   <button class="agent-debug-mini-btn" type="button" title="复制" @click="copy(message.text)">
                     <i class="el-icon-document-copy"></i>
                   </button>
-                  <!-- 更多操作收敛到"…"浮层里，避免操作栏按钮过多 -->
-                  <el-popover
-                    v-if="canForkMessage(message)"
-                    placement="bottom-start"
-                    trigger="click"
-                    popper-class="msg-fork-popper"
-                    :width="136"
-                    @show="onForkMenuShow"
-                  >
-                    <button
-                      type="button"
-                      class="msg-fork-item"
-                      :disabled="forking"
-                      @click="forkFromMessage(message)"
-                    >
-                      <i :class="forking ? 'el-icon-loading' : 'el-icon-share'"></i>
-                      <span>分支到新聊天</span>
-                    </button>
-                    <button slot="reference" class="agent-debug-mini-btn" type="button" title="更多操作">
-                      <i class="el-icon-more"></i>
-                    </button>
-                  </el-popover>
                 </div>
               </div>
             </div>
@@ -1178,17 +1156,13 @@ export default {
     /**
      * 判断某条历史消息能否作为分支边界。
      *
-     * 与后端校验口径一致：必须是已落库的消息（有 messageId），且不是仍在生成 / 停止收口 / 等待审批的消息。
+     * 与后端校验口径一致：仅已落库且执行结束的 AI 回复可作为分支边界。
      */
     canForkMessage(message) {
       if (!message || this.forking) return false
       if (!this.activeSessionId || !message.messageId) return false
-      if (message.role === 'user') return true
+      if (message.role !== 'assistant') return false
       return message.status === 'success' || message.status === 'error' || message.status === 'cancelled'
-    },
-    /** 浮层打开时不再叠加其它点击行为，仅用于关闭同名浮层之外的状态。 */
-    onForkMenuShow() {
-      this.closeSkillShortcut()
     },
     /**
      * 从某条历史消息创建分支会话。

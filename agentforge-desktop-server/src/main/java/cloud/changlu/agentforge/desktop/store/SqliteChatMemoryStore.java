@@ -100,6 +100,14 @@ public class SqliteChatMemoryStore implements ChatMemoryStore {
         write(id, codec.encodeAll(messages));
     }
 
+    /** 执行记忆快照与会话记忆使用同一编码，分支时可直接复制原始 content。 */
+    public void replaceEncodedMessagesStrict(Object memoryId, String content) {
+        if (content == null || content.trim().isEmpty()) {
+            throw new IllegalArgumentException("Agent 记忆快照内容为空");
+        }
+        write(memoryIdOf(memoryId), content);
+    }
+
     /** 先更新、再按需插入：一条 update 覆盖常态写入，避免每次读一次再写。 */
     private void write(String memoryId, String content) {
         String now = now();
