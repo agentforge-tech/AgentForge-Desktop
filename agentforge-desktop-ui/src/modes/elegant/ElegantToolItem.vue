@@ -54,6 +54,9 @@
         <path d="m12 9 1.1 2.3 2.5.3-1.9 1.7.5 2.5-2.2-1.2-2.2 1.2.5-2.5-1.9-1.7 2.5-.3z" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
       </svg>
       <!-- 询问确认（备用：当前 ask_user 由中断卡片承载，不进入工具行） -->
+      <svg v-else-if="iconKey === 'todo'" class="elegant-tool-icon elegant-tool-glyph" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M9 6h11M9 12h11M9 18h11M4 6l1.4 1.4L7.5 5M4 12l1.4 1.4L7.5 11M4 18l1.4 1.4L7.5 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
       <svg v-else-if="iconKey === 'ask'" class="elegant-tool-icon elegant-tool-glyph" viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <path d="M4 6h16v9H9l-4 3z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
         <path d="M11 9.5a1.5 1.5 0 1 1 2 1.4v1M12 14.3h.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />

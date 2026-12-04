@@ -1,6 +1,6 @@
 {
   "name": "agentforge-desktop-ui",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "AgentForge Desktop - Vue2 + Vite + Electron shell backed by the local Java runtime",

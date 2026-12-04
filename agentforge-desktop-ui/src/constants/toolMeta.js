@@ -26,6 +26,7 @@ export const TOOL_META = {
   bash: { label: '执行命令', iconKey: 'terminal' },
   skill: { label: '加载技能', iconKey: 'skill' },
   read_resource: { label: '读取资源', iconKey: 'resource' },
+  todoplan: { label: '更新任务计划', iconKey: 'todo' },
   ask_user: { label: '询问确认', iconKey: 'ask' }
 }
 

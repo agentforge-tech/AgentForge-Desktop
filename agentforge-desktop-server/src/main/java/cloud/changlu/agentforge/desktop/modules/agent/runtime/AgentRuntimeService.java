@@ -12,6 +12,9 @@ import cloud.changlu.agentforge.agent.extend.middlewares.append.UserMessageAppen
 import cloud.changlu.agentforge.agent.extend.middlewares.append.event.UserMessageAppendEventListener;
 import cloud.changlu.agentforge.agent.extend.middlewares.append.service.IUserMessageAppendService;
 import cloud.changlu.agentforge.agent.extend.middlewares.read.middleware.ReadArtifactMiddleware;
+import cloud.changlu.agentforge.agent.extend.middlewares.todoplan.listener.TodoPlanListener;
+import cloud.changlu.agentforge.agent.extend.middlewares.todoplan.middleware.TodoPlanMiddleware;
+import cloud.changlu.agentforge.agent.extend.middlewares.todoplan.tool.TodoPlanTool;
 import cloud.changlu.agentforge.agent.component.governance.interrupt.domain.InterruptBatchResumeCommand;
 import cloud.changlu.agentforge.agent.component.governance.interrupt.spi.AgentInterruptStore;
 import cloud.changlu.agentforge.agent.component.governance.permission.domain.PermissionMode;
@@ -261,17 +264,19 @@ public class AgentRuntimeService {
                         .shell(resolveShell())
                         .build())
                 .workspace(workspace).build();
-        String systemPrompt = DesktopAgentPrompt.render(null, skillLoader.loadSkillIndex(workspace.root()));
+        String systemPrompt = TodoPlanTool.appendSystemPrompt(
+                DesktopAgentPrompt.render(null, skillLoader.loadSkillIndex(workspace.root())));
         ReadArtifactMiddleware readArtifactMiddleware =
                 ReadArtifactMiddleware.builder()
                         .supportsImage(modelCapabilities.supportsImage(model))
                         .requiresInlineImage(modelCapabilities.requiresInlineImage(model))
                         .build();
 
-        // 装配tools：skill & read_resource阅读资源
+        // 桌面附加工具：技能、资源阅读和任务计划。
         Map<ToolSpecification, ToolExecutor> toolSpecificationToolExecutorMap = LocalToolFactory.buildLocalToolsWithThought(Arrays.asList(
                 new DesktopSkillTool(skillLoader, workspace.root()),
-                new DesktopReadResourceTool()
+                new DesktopReadResourceTool(),
+                new TodoPlanTool()
         ), true);
 
         try {
@@ -289,6 +294,7 @@ public class AgentRuntimeService {
                             AgentSettings.builder().maxSteps(10000).aiCallRetry(3).build())
                     .middleware(new UserMessageAppendMiddleware(appendService, appendEventListener))
                     .middleware(readArtifactMiddleware)
+                    .middleware(new TodoPlanMiddleware(TodoPlanListener.noop()))
                     .middleware(new LoggingIAgentMiddleware())
                     .middleware(streamingMiddleware)
                     .middleware(sessionLifecycleMiddleware)

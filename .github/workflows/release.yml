@@ -1,0 +1,114 @@
+name: Desktop installers
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Package ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: mac-arm64
+            os: macos-15
+            asset: '*-mac-apple-silicon-arm64.dmg'
+          - target: mac-x64
+            os: macos-15-intel
+            asset: '*-mac-intel-x64.dmg'
+          - target: win-x64
+            os: windows-2022
+            asset: '*-win-x64.exe'
+    steps:
+      - name: Check out Desktop
+        uses: actions/checkout@v4
+        with:
+          path: AgentForge-Desktop
+
+      # build-server.mjs expects the framework checkout beside AgentForge-Desktop.
+      - name: Check out AgentForge framework
+        uses: actions/checkout@v4
+        with:
+          repository: agentforge-tech/AgentForge
+          ref: ${{ vars.AGENTFORGE_REF || '0713c4e7c9e47f301b9c273423bb8a015de9aa89' }}
+          path: AgentForge
+
+      - name: Set up Java 8 for build and embedded runtime
+        uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: '8'
+          cache: maven
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: AgentForge-Desktop/agentforge-desktop-ui/package-lock.json
+
+      - name: Install UI dependencies
+        working-directory: AgentForge-Desktop/agentforge-desktop-ui
+        run: npm ci
+
+      - name: Use tag as installer version
+        working-directory: AgentForge-Desktop/agentforge-desktop-ui
+        run: node scripts/package/set-release-version.mjs
+
+      - name: Build and verify installer
+        working-directory: AgentForge-Desktop/agentforge-desktop-ui
+        env:
+          AGENTFORGE_REBUILD_CORE: '1'
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run package:${{ matrix.target }}
+
+      - name: Save installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer-${{ matrix.target }}
+          path: AgentForge-Desktop/agentforge-desktop-ui/release/${{ matrix.asset }}
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: Publish Release Assets
+    needs: package
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Collect installers
+        uses: actions/download-artifact@v4
+        with:
+          pattern: installer-*
+          path: release-assets
+          merge-multiple: true
+
+      - name: Check all three installers
+        shell: bash
+        run: |
+          test "$(find release-assets -maxdepth 1 -type f | wc -l)" -eq 3
+          test -n "$(find release-assets -maxdepth 1 -name '*-mac-apple-silicon-arm64.dmg' -print -quit)"
+          test -n "$(find release-assets -maxdepth 1 -name '*-mac-intel-x64.dmg' -print -quit)"
+          test -n "$(find release-assets -maxdepth 1 -name '*-win-x64.exe' -print -quit)"
+
+      - name: Create Release and upload Assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            for asset in release-assets/*; do
+              gh release upload "$GITHUB_REF_NAME" "$asset" --repo "$GITHUB_REPOSITORY"
+            done
+          else
+            gh release create "$GITHUB_REF_NAME" release-assets/* \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "AgentForge Desktop $GITHUB_REF_NAME" --generate-notes --verify-tag
+          fi

@@ -14,6 +14,7 @@
           <template v-for="(part, idx) in thinkParts">
             <ResponseSegmentBlock v-if="part.type === 'response_segment'" :key="'r' + idx" :part="part" mode="elegant" />
             <ElegantThinkItem v-else-if="part.type === 'think'" :key="'t' + idx" :part="part" />
+            <TodoBoard v-else-if="part.type === 'todo_card'" :key="'td' + idx" :state="part.todo" :thinking="message.status === 'running'" />
             <ElegantToolItem v-else-if="part.type === 'tool_card'" :key="'c' + idx" :part="part" />
             <AppendedUserMessage v-else-if="part.type === 'appended_user_message'" :key="'a' + idx" :part="part" />
             <InterruptTraceItem v-else-if="part.type === 'interrupt_card'" :key="'i' + idx" :part="part" mode="elegant" />
@@ -52,10 +53,12 @@ import AppendedUserMessage from '../../components/AppendedUserMessage.vue'
 import InterruptTraceItem from '../../components/InterruptTraceItem.vue'
 import ResponseSegmentBlock from '../../components/ResponseSegmentBlock.vue'
 import { shouldStreamContent } from '../../utils/chatCatchUp'
+import { buildTodoCardPart } from '../../utils/todoEventReducer'
+import TodoBoard from '../../components/TodoBoard.vue'
 
 export default {
   name: 'ElegantMessage',
-  components: { MarkdownView, ElegantThinkItem, ElegantToolItem, AppendedUserMessage, InterruptTraceItem, ResponseSegmentBlock },
+  components: { MarkdownView, ElegantThinkItem, ElegantToolItem, TodoBoard, AppendedUserMessage, InterruptTraceItem, ResponseSegmentBlock },
   props: {
     message: { type: Object, required: true }
   },
@@ -68,7 +71,13 @@ export default {
         (p) => p !== this.activeResponseSegment &&
           (p.type !== 'response_segment' || String(p.content || '').trim()) &&
           (p.type === 'response_segment' || p.type === 'think' || p.type === 'tool_card' || p.type === 'appended_user_message' || p.type === 'interrupt_card')
-      )
+      ).map((part) => {
+        if (part.type === 'tool_card' && part.isFinish) {
+          const todo = buildTodoCardPart(part)
+          if (todo && todo.visible) return { ...part, type: 'todo_card', todo }
+        }
+        return part
+      })
     },
     activeResponseSegment() {
       const parts = this.message.parts || []

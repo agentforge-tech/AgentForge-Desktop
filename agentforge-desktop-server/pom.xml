@@ -6,7 +6,7 @@
 
     <groupId>cloud.changlu.agentforge</groupId>
     <artifactId>agentforge-desktop-server</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>1.0.0-SNAPSHOT</version>
     <packaging>jar</packaging>
     <name>agentforge-desktop-server</name>
     <description>Local Java runtime for AgentForge Desktop.</description>
