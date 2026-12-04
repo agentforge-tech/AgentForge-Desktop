@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { agentforgeHome, devDataDir, javaExecutable, runtimeDir, uiDir } from './lib/paths.mjs'
-import { findMaven, localRepository, coreArtifact } from './lib/maven.mjs'
+import { findMaven, localRepository, coreArtifact, frameworkVersion } from './lib/maven.mjs'
 import { findJavaHome, javaBinary } from './lib/java.mjs'
 
 const results = []
@@ -85,6 +85,10 @@ function checkCoreArtifacts(mvn, javaHome) {
   }
   if (process.env.AGENTFORGE_REBUILD_CORE === '1') {
     report('warn', 'AgentForge 核心构件', '缺失，且 AGENTFORGE_REBUILD_CORE=1，将重新安装')
+    return
+  }
+  if (!frameworkVersion.endsWith('-SNAPSHOT')) {
+    report('warn', 'AgentForge 核心构件', `本地仓库缺少 ${frameworkVersion}，构建时将从 Maven Central 下载`)
     return
   }
   if (fs.existsSync(source)) {

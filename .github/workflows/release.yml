@@ -31,14 +31,6 @@ jobs:
         with:
           path: AgentForge-Desktop
 
-      # build-server.mjs expects the framework checkout beside AgentForge-Desktop.
-      - name: Check out AgentForge framework
-        uses: actions/checkout@v4
-        with:
-          repository: agentforge-tech/AgentForge
-          ref: ${{ vars.AGENTFORGE_REF || '0713c4e7c9e47f301b9c273423bb8a015de9aa89' }}
-          path: AgentForge
-
       - name: Set up Java 8 for build and embedded runtime
         uses: actions/setup-java@v4
         with:
@@ -64,7 +56,6 @@ jobs:
       - name: Build and verify installer
         working-directory: AgentForge-Desktop/agentforge-desktop-ui
         env:
-          AGENTFORGE_REBUILD_CORE: '1'
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
         run: npm run package:${{ matrix.target }}
 

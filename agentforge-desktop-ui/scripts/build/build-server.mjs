@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { agentforgeHome, serverDir } from '../lib/paths.mjs'
 import { run } from '../lib/exec.mjs'
-import { findMaven, isolatedSettings, localRepository, requiredArtifacts } from '../lib/maven.mjs'
+import { findMaven, frameworkVersion, isolatedSettings, localRepository, requiredArtifacts } from '../lib/maven.mjs'
 import { findJavaHome } from '../lib/java.mjs'
 
 const desktopHome = agentforgeHome()
@@ -32,7 +32,7 @@ const settingsArgs = ['-gs', settings, '-s', settings]
 const artifacts = requiredArtifacts(repo)
 const missing = artifacts.filter((file) => !fs.existsSync(file))
 const coreMissing = missing.length > 0
-const rebuildCore = coreMissing || process.env.AGENTFORGE_REBUILD_CORE === '1'
+const rebuildCore = process.env.AGENTFORGE_REBUILD_CORE === '1' || (frameworkVersion.endsWith('-SNAPSHOT') && coreMissing)
 if (rebuildCore) {
   if (!fs.existsSync(desktopHome)) {
     throw new Error(`AgentForge source not found: ${desktopHome}. Set AGENTFORGE_HOME or run AgentForge core install manually.`)

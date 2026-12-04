@@ -5,6 +5,8 @@ import { spawnSync } from 'node:child_process'
 import { desktopDir } from './paths.mjs'
 import { findCommand } from './exec.mjs'
 
+export const frameworkVersion = '1.0.4'
+
 export function findMaven() {
   const candidates = [
     process.env.AGENTFORGE_MAVEN,
@@ -55,13 +57,13 @@ export function coreArtifact(repo) {
     'changlu',
     'agentforge',
     'agentforge-agent-core',
-    '1.0.3-SNAPSHOT',
-    'agentforge-agent-core-1.0.3-SNAPSHOT.jar'
+    frameworkVersion,
+    `agentforge-agent-core-${frameworkVersion}.jar`
   )
 }
 
 export function requiredArtifacts(repo) {
-  const version = '1.0.3-SNAPSHOT'
+  const version = frameworkVersion
   const artifacts = [
     ['agentforge-ai-bom', 'pom'],
     ['agentforge-model-api', 'jar'],
