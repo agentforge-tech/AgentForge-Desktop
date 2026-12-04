@@ -13,9 +13,19 @@ export function findCommand(candidates) {
   return candidates.filter(Boolean).find(existsCommand)
 }
 
+export function spawnCommand(command, args, options = {}) {
+  if (process.platform === 'win32' && /\.(cmd|bat)$/i.test(command)) {
+    const quote = (value) => (/[\s"]/.test(value) ? `"${value.replace(/"/g, '\\"')}"` : value)
+    const line = [command, ...args].map(quote).join(' ')
+    return spawnSync(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', line], { cwd: uiDir, ...options })
+  }
+  return spawnSync(command, args, { cwd: uiDir, ...options })
+}
+
 export function run(command, args, options = {}) {
   console.log(`\n> ${command} ${args.join(' ')}`)
-  const result = spawnSync(command, args, { stdio: 'inherit', cwd: uiDir, ...options })
+  const result = spawnCommand(command, args, { stdio: 'inherit', ...options })
+  if (result.error) console.error(`[AgentForge] failed to run ${command}: ${result.error.message}`)
   if (result.status !== 0) process.exit(result.status ?? 1)
   return result
 }

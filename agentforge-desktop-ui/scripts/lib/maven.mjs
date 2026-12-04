@@ -1,9 +1,8 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { spawnSync } from 'node:child_process'
 import { desktopDir } from './paths.mjs'
-import { findCommand } from './exec.mjs'
+import { findCommand, spawnCommand } from './exec.mjs'
 
 export const frameworkVersion = '1.0.4'
 
@@ -41,7 +40,7 @@ export function isolatedSettings(repo) {
 }
 
 export function localRepository(mvn, env = process.env) {
-  const result = spawnSync(
+  const result = spawnCommand(
     mvn,
     ['help:evaluate', '-Dexpression=settings.localRepository', '-q', '-DforceStdout'],
     { encoding: 'utf8', env }
