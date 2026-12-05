@@ -22,6 +22,7 @@ public class AgentConfigService {
     }
 
     public List<AgentConfigVo> list() {
+        configStore.reloadIfChanged();
         List<AgentConfigVo> result = new ArrayList<AgentConfigVo>();
         for (DesktopConfigStore.AgentConfig agent : configStore.listAgents()) {
             result.add(toVo(agent));
@@ -30,6 +31,7 @@ public class AgentConfigService {
     }
 
     public AgentConfigVo get(String aid) {
+        configStore.reloadIfChanged();
         DesktopConfigStore.AgentConfig agent = configStore.findAgent(aid);
         if (agent == null) {
             throw new IllegalArgumentException("Agent 不存在或已被删除: " + aid);

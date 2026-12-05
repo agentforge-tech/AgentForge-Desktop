@@ -811,7 +811,7 @@ export default {
     },
     welcomeText() {
       const config = (this.currentAgent && this.currentAgent.experConfig) || {}
-      return config.welcomeText || '今天想解决什么问题？'
+      return config.welcomeText || '有问题，找AgentForge'
     },
     // 左侧导航为单选：技能管理打开时「新建任务」不再保持选中态。
     newChatHighlighted() {

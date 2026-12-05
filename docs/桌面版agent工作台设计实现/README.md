@@ -503,7 +503,7 @@ CREATE TABLE IF NOT EXISTS ai_agent_memory (
         "pluginConfig": null
       },
       "experConfig": {
-        "welcomeText": "今天想解决什么问题？",
+        "welcomeText": "有问题，找AgentForge",
         "themeColor": "#4f46e5"
       },
       "createTime": "2026-01-01T10:00:00+08:00",
@@ -829,7 +829,7 @@ StandardReActAgentManager（缓存键 = aid + modelId）
 
 ```json
 {
-  "welcomeText": "今天想解决什么问题？",
+  "welcomeText": "有问题，找AgentForge",
   "themeColor": "#4f46e5"
 }
 ```

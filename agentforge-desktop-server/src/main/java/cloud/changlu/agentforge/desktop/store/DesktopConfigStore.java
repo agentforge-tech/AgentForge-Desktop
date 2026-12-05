@@ -651,7 +651,7 @@ public class DesktopConfigStore {
 
     private static Map<String, Object> defaultExperConfig() {
         Map<String, Object> map = new LinkedHashMap<String, Object>();
-        map.put("welcomeText", "今天想解决什么问题？");
+        map.put("welcomeText", "有问题，找AgentForge");
         map.put("themeColor", "#4f46e5");
         return map;
     }
