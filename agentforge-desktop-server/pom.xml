@@ -20,6 +20,7 @@
         <mybatis-spring-boot.version>2.3.2</mybatis-spring-boot.version>
         <sqlite-jdbc.version>3.46.1.3</sqlite-jdbc.version>
         <agentforge.version>1.0.4</agentforge.version>
+        <agentforge-backend-sdk.version>1.0-SNAPSHOT</agentforge-backend-sdk.version>
     </properties>
 
     <dependencyManagement>
@@ -72,6 +73,11 @@
         <dependency>
             <groupId>cloud.changlu.agentforge</groupId>
             <artifactId>agentforge-model-registry</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.agentforge</groupId>
+            <artifactId>agentforge-desktop-backend-sdk</artifactId>
+            <version>${agentforge-backend-sdk.version}</version>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>

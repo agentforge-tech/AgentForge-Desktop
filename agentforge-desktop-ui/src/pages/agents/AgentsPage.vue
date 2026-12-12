@@ -19,7 +19,7 @@
         </div>
         <div class="agent-info">
           <span>默认模型：{{ modelName(agent.defaultModelId) }}</span>
-          <span>可选模型：{{ (agent.modelIds || []).length }} 个</span>
+          <span>可选模型：{{ (agent.modelIds || []).filter(id => id >= 0).length }} 个</span>
         </div>
         <div class="agent-card-actions">
           <el-button size="mini" @click="editAgent(agent)">编辑</el-button>

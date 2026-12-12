@@ -15,6 +15,7 @@ import cloud.changlu.agentforge.service.protocol.ToolCallResult;
 import cloud.changlu.agentforge.service.protocol.processor.AiErrorProcessor;
 import cloud.changlu.agentforge.service.protocol.processor.AiResponseProcessor;
 import cloud.changlu.agentforge.desktop.modules.chat.interrupt.DesktopInterruptEventContentFactory;
+import cloud.changlu.agentforge.desktop.modules.model.service.ModelCallDiagnostics;
 import cloud.changlu.agentforge.service.protocol.processor.AiSessionProcessor;
 import cloud.changlu.agentforge.service.protocol.processor.interrupt.InterruptEventProcessor;
 import cloud.changlu.agentforge.service.protocol.processor.retry.AiRetryProcessor;
@@ -24,6 +25,8 @@ import cloud.changlu.agentforge.desktop.modules.chat.event.sink.SseEmitterEventS
 import cloud.changlu.agentforge.desktop.modules.chat.event.sink.StreamEventSink;
 
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.List;
 import java.util.Map;
@@ -35,6 +38,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * 构造 {@link StreamEventResponse} 后写出到当前会话的 SSE。
  */
 public class ServiceStreamingMiddleware implements IStreamingIAgentMiddleware {
+    private static final Logger log = LoggerFactory.getLogger(ServiceStreamingMiddleware.class);
 
     private final SessionLifecycleMiddleware lifecycleMiddleware;
     private final DesktopInterruptEventContentFactory interruptContentFactory;
@@ -159,6 +163,11 @@ public class ServiceStreamingMiddleware implements IStreamingIAgentMiddleware {
             int maxRetries,
             long delayMs,
             Exception lastException) {
+        String diagnosis = ModelCallDiagnostics.describe(lastException);
+        if (diagnosis != null) {
+            log.warn("模型调用重试 memoryId={}, retry={}/{}, reason={}",
+                    chatContext == null ? null : chatContext.getMemoryId(), retryCount, maxRetries, diagnosis);
+        }
         SessionContext context = state(chatContext);
         if (context != null) {
             context.send(AiRetryProcessor.retry(currentStep, retryCount, maxRetries, delayMs));
@@ -304,10 +313,7 @@ public class ServiceStreamingMiddleware implements IStreamingIAgentMiddleware {
     }
 
     private static String safeMessage(Throwable error) {
-        if (error == null) {
-            return "未知错误";
-        }
-        return error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage();
+        return ModelCallDiagnostics.message(error);
     }
 
     /** 单次运行的 SSE 输出上下文，内部维护关闭状态与工具耗时 */

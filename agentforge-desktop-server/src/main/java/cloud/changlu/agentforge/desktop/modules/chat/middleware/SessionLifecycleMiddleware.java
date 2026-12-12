@@ -1,5 +1,7 @@
 package cloud.changlu.agentforge.desktop.modules.chat.middleware;
 
+import cloud.changlu.agentforge.desktop.modules.model.service.ModelCallDiagnostics;
+
 import cloud.changlu.agentforge.agent.component.middleware.IStreamingIAgentMiddleware;
 import cloud.changlu.agentforge.agent.domain.pojo.AgentChatContext;
 import cloud.changlu.agentforge.agent.domain.vo.StopResult;
@@ -384,10 +386,7 @@ public class SessionLifecycleMiddleware implements IStreamingIAgentMiddleware {
     }
 
     private static String message(Throwable error) {
-        if (error == null) {
-            return "未知错误";
-        }
-        return error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage();
+        return ModelCallDiagnostics.message(error);
     }
 
     private static void safeRun(String action, Runnable runnable) {

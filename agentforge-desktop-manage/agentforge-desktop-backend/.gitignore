@@ -1,0 +1,58 @@
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### IntelliJ IDEA ###
+.idea/
+.idea/modules.xml
+.idea/jarRepositories.xml
+.idea/compiler.xml
+.idea/libraries/
+*.iws
+*.iml
+*.ipr
+
+node_modules/
+
+# 本地快捷部署配置
+bin/quick/deploy.conf
+# 本机增量 SQL 升级配置与执行记录
+bin/local/deploy.conf
+sql/local/
+
+conf/static/
+
+### Eclipse ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+
+### Mac OS ###
+.DS_Store
+
+# 忽略所有的.claude 文件
+.claude/
+
+# 本地平台密钥（本地开发自动生成）
+conf/secrets.properties
+
+# 本机配置（含服务端密钥）
+conf/application-local.yaml

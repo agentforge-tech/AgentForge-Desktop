@@ -39,23 +39,44 @@ export default {
     forking: { type: Boolean, default: false }
   },
   data() {
-    return { renderedContent: null }
+    return { renderedContent: null, settled: false, settleTimer: null }
   },
   computed: {
     modeComponent() { return getRenderMode(this.mode).component },
     showActions() {
       if (this.message.status !== 'success') return false
-      return !this.message.content || this.renderedContent === this.message.content
+      if (!this.message.content) return true
+      // 正常路径：打字机完成回调对齐最终内容；兜底路径：完成后延迟判定收尾，
+      // 防止 render-complete 事件链偶发丢失导致复制按钮不出现（重挂载才恢复）。
+      return this.renderedContent === this.message.content || this.settled
     }
   },
   watch: {
     'message.status'(value) {
-      if (value === 'running') this.renderedContent = null
+      if (value === 'running') {
+        this.renderedContent = null
+        this.settled = false
+        this.clearSettleTimer()
+        return
+      }
+      if (value === 'success' && !this.settled) {
+        this.clearSettleTimer()
+        this.settleTimer = setTimeout(() => { this.settled = true }, 1500)
+      }
     }
   },
+  beforeDestroy() {
+    this.clearSettleTimer()
+  },
   methods: {
+    clearSettleTimer() {
+      if (this.settleTimer) { clearTimeout(this.settleTimer); this.settleTimer = null }
+    },
     onRenderComplete(event) {
-      if (event && event.content === this.message.content) this.renderedContent = event.content
+      if (event && event.content === this.message.content) {
+        this.renderedContent = event.content
+        this.clearSettleTimer()
+      }
     },
     async copy() {
       if (!this.message.content) return

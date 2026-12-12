@@ -1,5 +1,7 @@
 package cloud.changlu.agentforge.desktop.modules.session.title;
 
+import cloud.changlu.agentforge.desktop.modules.model.service.ModelCallDiagnostics;
+
 import cloud.changlu.agentforge.agent.proxy.scense.model.AIProxyFactory;
 import cloud.changlu.agentforge.desktop.modules.agent.protocal.processor.AgentSessionProcessor;
 import cloud.changlu.agentforge.desktop.modules.chat.middleware.ServiceStreamingMiddleware;
@@ -128,11 +130,12 @@ public class SessionTitleGenerationService {
             result = namer.name(renderedInput);
         } catch (RuntimeException error) {
             log.warn(
-                    "会话标题模型调用失败, sessionPk={}, modelId={}, elapsedMs={}, errorType={}",
+                    "会话标题模型调用失败, sessionPk={}, modelId={}, elapsedMs={}, errorType={}, modelFailure={}",
                     sessionPk,
                     modelId,
                     System.currentTimeMillis() - modelCallStartedAt,
-                    error.getClass().getSimpleName());
+                    error.getClass().getSimpleName(),
+                    ModelCallDiagnostics.describe(error));
             throw error;
         }
         String title = SessionTitleCleaner.clean(result == null ? null : result.getTitle());

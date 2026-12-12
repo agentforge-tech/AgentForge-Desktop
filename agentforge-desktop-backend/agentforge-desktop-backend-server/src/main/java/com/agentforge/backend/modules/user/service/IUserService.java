@@ -1,0 +1,6 @@
+package com.agentforge.backend.modules.user.service;
+import static com.agentforge.backend.common.platform.BusinessSupport.*;
+import com.agentforge.backend.common.platform.*;import com.agentforge.backend.domain.common.pager.*;
+import org.springframework.stereotype.Service;import org.springframework.transaction.annotation.Transactional;
+import java.util.*;import java.math.*;
+import com.agentforge.backend.modules.user.domain.req.*;import com.agentforge.backend.modules.user.domain.vo.*;import com.agentforge.backend.modules.user.domain.pojo.*;import com.agentforge.backend.modules.user.domain.dto.*;import com.agentforge.backend.modules.user.dao.*;import com.agentforge.backend.modules.credit.dao.UserCreditDao;import com.agentforge.backend.modules.credit.domain.pojo.UserCreditPojo;import com.agentforge.backend.modules.credit.service.ICreditService;import com.agentforge.backend.modules.apikey.service.IApiKeyService;public interface IUserService {UserSavedVo save(UserUpsertReq req);UserPojo get(Long id);UserPojo active(Long id);PageResult<List<UserVo>> page(UserPageQueryReq req);void delete(Long id,Long operatorId);void resetPassword(Long id,ResetPasswordReq req);void bootstrap(String username,String password);UserVo profile(UserPojo user);}

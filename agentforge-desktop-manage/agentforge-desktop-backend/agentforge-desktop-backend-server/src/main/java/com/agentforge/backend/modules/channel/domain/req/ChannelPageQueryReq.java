@@ -1,0 +1,27 @@
+package com.agentforge.backend.modules.channel.domain.req;
+
+import com.fasterxml.jackson.annotation.JsonAlias;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+
+import lombok.Data;
+
+@Data
+@Schema(description = "ChannelPageQueryReq")
+public class ChannelPageQueryReq {
+    @JsonAlias("current_page")
+    private Integer currentPage;
+
+    @JsonAlias("page_size")
+    private Integer pageSize;
+
+    private String keyword;
+    private String status;
+
+    @JsonAlias("group_id")
+    private Long groupId;
+
+    public void setPage(Integer page) {
+        this.currentPage = page;
+    }
+}

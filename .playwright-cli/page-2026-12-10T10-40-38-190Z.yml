@@ -1,0 +1,8 @@
+- generic [ref=e5]:
+  - generic [ref=e6]: AGENTFORGE
+  - heading "平台管理后台" [level=1] [ref=e7]
+  - paragraph [ref=e8]: 登录以管理账号、模型与用量
+  - generic [ref=e9]:
+    - textbox "管理员账号" [ref=e13]
+    - textbox "密码" [ref=e17]
+    - button "登录" [ref=e18] [cursor=pointer]

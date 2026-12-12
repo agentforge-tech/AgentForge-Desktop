@@ -2,7 +2,12 @@ package cloud.changlu.agentforge.desktop.store;
 
 import cloud.changlu.agentforge.desktop.config.DesktopProperties;
 import cloud.changlu.agentforge.desktop.config.DesktopAgentPrompt;
+import cloud.changlu.agentforge.desktop.modules.model.domain.ModelSource;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonSetter;
+import com.fasterxml.jackson.annotation.Nulls;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,6 +30,7 @@ import java.nio.file.attribute.PosixFilePermissions;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -44,6 +50,9 @@ public class DesktopConfigStore {
     private final ObjectMapper objectMapper;
     private final AtomicLong revision = new AtomicLong();
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private cloud.changlu.agentforge.desktop.modules.account.service.IAccountService accountService;
+
     private RootConfig root;
     private long lastModified = -1L;
     private long lastSize = -1L;
@@ -57,13 +66,6 @@ public class DesktopConfigStore {
 
     @PostConstruct
     public void init() {
-        ensureLoaded();
-    }
-
-    public synchronized void ensureLoaded() {
-        if (root != null) {
-            return;
-        }
         Path file = properties.configPath();
         Path modelsFile = properties.modelsPath();
         try {
@@ -72,22 +74,26 @@ public class DesktopConfigStore {
             if (!Files.exists(file)) {
                 copyDefaultConfig(file);
             }
-            root = load(file);
-            if (migrateAgentPromptStorage(root)) {
-                writeConfig(file, root);
+            RootConfig loaded = load(file);
+            boolean legacyModels = !Files.exists(modelsFile) && !loaded.models.isEmpty();
+            if (!Files.exists(modelsFile)) {
+                if (legacyModels) {
+                    writeModels(modelsFile, loaded.models);
+                } else {
+                    copyDefaultModels(modelsFile);
+                }
+            }
+            boolean promptsMigrated = migrateAgentPromptStorage(loaded);
+            if (legacyModels || promptsMigrated) {
+                writeConfig(file, loaded);
+            }
+            if (promptsMigrated) {
                 log.info("desktop Agent prompt storage migrated to user-instructions format");
             }
-            boolean legacyModels = !Files.exists(modelsFile) && !root.models.isEmpty();
-            if (Files.exists(modelsFile)) {
-                root.models = loadModels(modelsFile);
-            } else if (legacyModels) {
-                writeModels(modelsFile, root.models);
-                writeConfig(file, root);
-            } else {
-                copyDefaultModels(modelsFile);
-            }
+            loaded.models = loadModels(modelsFile);
             refreshStamp(file);
             refreshModelsStamp(modelsFile);
+            root = loaded;
             revision.incrementAndGet();
             log.info("desktop config loaded: {}", file);
             log.info("desktop models loaded: {}", modelsFile);
@@ -96,8 +102,7 @@ public class DesktopConfigStore {
         }
     }
 
-    public synchronized boolean reloadIfChanged() {
-        ensureLoaded();
+    public boolean reloadIfChanged() {
         Path file = properties.configPath();
         Path modelsFile = properties.modelsPath();
         try {
@@ -131,23 +136,41 @@ public class DesktopConfigStore {
     }
 
     public long revision() {
-        ensureLoaded();
-        return revision.get();
+        return revision.get() + (accountService == null ? 0 : accountService.revision());
     }
 
-    public synchronized List<ModelConfig> listModels() {
-        ensureLoaded();
-        return new ArrayList<ModelConfig>(root.models);
+    public List<ModelConfig> listModels() { return listModels(true); }
+
+    public List<ModelConfig> listModels(boolean includePlatform) {
+        List<ModelConfig> result = new ArrayList<ModelConfig>(root.models);
+        if (includePlatform) {
+            result.addAll(platformModels());
+        }
+        return result;
     }
 
-    public synchronized List<AgentConfig> listAgents() {
-        ensureLoaded();
+    private List<ModelConfig> platformModels() {
+        if (accountService == null) {
+            return Collections.emptyList();
+        }
+        try {
+            return accountService.models();
+        } catch (IllegalArgumentException ignored) {
+            return Collections.emptyList();
+        }
+    }
+
+    public List<AgentConfig> listAgents() {
         return new ArrayList<AgentConfig>(root.agents);
     }
 
-    public synchronized ModelConfig findModel(Long id) {
-        ensureLoaded();
+    public ModelConfig findModel(Long id) {
         if (id == null) {
+            return null;
+        }
+        if (id < 0 && accountService != null) {
+            // 会有寻找特定的模型配置
+            for (ModelConfig model : accountService.models()) if (id.equals(model.id)) return model;
             return null;
         }
         for (ModelConfig model : root.models) {
@@ -158,8 +181,7 @@ public class DesktopConfigStore {
         return null;
     }
 
-    public synchronized AgentConfig findAgent(String aid) {
-        ensureLoaded();
+    public AgentConfig findAgent(String aid) {
         if (aid == null) {
             return null;
         }
@@ -171,8 +193,7 @@ public class DesktopConfigStore {
         return null;
     }
 
-    public synchronized List<Long> selectableModelIds(AgentConfig agent) {
-        ensureLoaded();
+    public List<Long> selectableModelIds(AgentConfig agent) {
         List<Long> ids = new ArrayList<Long>();
         if (agent != null
                 && agent.agentConfig != null
@@ -180,15 +201,19 @@ public class DesktopConfigStore {
                 && agent.agentConfig.chatModel.modelIds != null
                 && !agent.agentConfig.chatModel.modelIds.isEmpty()) {
             ids.addAll(agent.agentConfig.chatModel.modelIds);
+            // Platform models are shared by all logged-in accounts, including legacy Agents.
+            for (ModelConfig model : listModels()) {
+                if (model.source == ModelSource.PLATFORM && !ids.contains(model.id)) ids.add(model.id);
+            }
             return ids;
         }
-        for (ModelConfig model : root.models) {
+        for (ModelConfig model : listModels()) {
             ids.add(model.id);
         }
         return ids;
     }
 
-    public synchronized Long effectiveModelId(AgentConfig agent, Long requestedModelId) {
+    public Long effectiveModelId(AgentConfig agent, Long requestedModelId) {
         List<Long> selectable = selectableModelIds(agent);
         Long modelId = requestedModelId;
         if (modelId == null && agent != null && agent.agentConfig != null
@@ -210,8 +235,8 @@ public class DesktopConfigStore {
         return modelId;
     }
 
-    public synchronized ModelConfig upsertModel(ModelConfig request) {
-        ensureLoaded();
+    public ModelConfig upsertModel(ModelConfig request) {
+        if (request != null && request.id != null && request.id < 0) throw new IllegalArgumentException("内置模型不可修改");
         if (request == null) {
             throw new IllegalArgumentException("模型配置不能为空");
         }
@@ -250,8 +275,8 @@ public class DesktopConfigStore {
         return request;
     }
 
-    public synchronized void deleteModel(Long id) {
-        ensureLoaded();
+    public void deleteModel(Long id) {
+        if (id != null && id < 0) throw new IllegalArgumentException("内置模型不可删除");
         ModelConfig existing = findModel(id);
         if (existing == null) {
             return;
@@ -266,8 +291,7 @@ public class DesktopConfigStore {
         save(root);
     }
 
-    public synchronized AgentConfig upsertAgent(AgentConfig request) {
-        ensureLoaded();
+    public AgentConfig upsertAgent(AgentConfig request) {
         if (request == null) {
             throw new IllegalArgumentException("Agent 配置不能为空");
         }
@@ -338,8 +362,7 @@ public class DesktopConfigStore {
         return request;
     }
 
-    public synchronized void deleteAgent(String aid) {
-        ensureLoaded();
+    public void deleteAgent(String aid) {
         AgentConfig existing = findAgent(aid);
         if (existing == null) {
             return;
@@ -351,10 +374,16 @@ public class DesktopConfigStore {
         save(root);
     }
 
+    /**
+     * 获取到模型key
+     * @param model ModelConfig
+     * @return String
+     */
     public String effectiveApiKey(ModelConfig model) {
         if (model == null) {
             return "";
         }
+        if (model.source == ModelSource.PLATFORM) return accountService.apiKey();
         if (model.apiKey != null && !model.apiKey.trim().isEmpty()) {
             return model.apiKey.trim();
         }
@@ -367,7 +396,6 @@ public class DesktopConfigStore {
     }
 
     public String defaultAid() {
-        ensureLoaded();
         return root.defaultAid;
     }
 
@@ -612,11 +640,11 @@ public class DesktopConfigStore {
                 throw new IllegalArgumentException("Agent 模型配置不能为空");
             }
             Long defaultModelId = agent.agentConfig.chatModel.defaultModelId;
-            if (defaultModelId != null && findModelIn(config, defaultModelId) == null) {
+            if (defaultModelId != null && defaultModelId >= 0 && findModelIn(config, defaultModelId) == null) {
                 throw new IllegalArgumentException("默认模型不存在: " + defaultModelId);
             }
             for (Long id : agent.agentConfig.chatModel.modelIds) {
-                if (findModelIn(config, id) == null) {
+                if (id != null && id >= 0 && findModelIn(config, id) == null) {
                     throw new IllegalArgumentException("可选模型不存在: " + id);
                 }
             }
@@ -675,7 +703,12 @@ public class DesktopConfigStore {
         public List<ModelConfig> models = new ArrayList<ModelConfig>();
     }
 
+    @JsonIgnoreProperties({"platformModelId", "platformCode", "free", "priceLabel", "supportsTool", "tags"})
     public static class ModelConfig {
+        @JsonSetter(nulls = Nulls.SKIP)
+        public ModelSource source = ModelSource.LOCAL;
+        @JsonIgnore
+        public PlatformModelConfig platformModelConfig;
         public Long id;
         public String name;
         public Integer provider;
@@ -687,6 +720,15 @@ public class DesktopConfigStore {
         public Boolean supportsImage;
         public String createTime;
         public String modifyTime;
+    }
+
+    public static class PlatformModelConfig {
+        public Long modelId;
+        public String code;
+        public Boolean free;
+        public String priceLabel;
+        public Boolean supportsTool;
+        public List<String> tags;
     }
 
     public static class AgentConfig {

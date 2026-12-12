@@ -6,6 +6,10 @@ export function fetchModels() {
   return request(BASE + '/list')
 }
 
+export function fetchWorkbenchModels() {
+  return request(BASE + '/workbench-options')
+}
+
 export function fetchModelOptions() {
   return request(BASE + '/options')
 }

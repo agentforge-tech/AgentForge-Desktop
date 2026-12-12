@@ -1,0 +1,5 @@
+package com.agentforge.backend.modules.auth.controller;
+import org.springframework.web.bind.annotation.*;import com.agentforge.backend.domain.common.ResponseResult;import com.agentforge.backend.domain.common.pager.PageResult;import java.util.List;import javax.servlet.http.*;import com.agentforge.backend.modules.auth.service.*;import com.agentforge.backend.modules.auth.domain.req.*;import com.agentforge.backend.modules.auth.domain.vo.*;import com.agentforge.backend.modules.user.domain.pojo.UserPojo;import com.agentforge.backend.modules.user.domain.vo.UserVo;@RestController public class AuthController {private final IAuthService service;public AuthController(IAuthService s){service=s;}
+@PostMapping({"/admin/api/auth/login","/open/v1/auth/login"}) public ResponseResult<LoginVo> login(@RequestBody LoginReq req,HttpServletRequest r){return ResponseResult.success(service.login(req,r.getRequestURI().startsWith("/admin/")));}
+@GetMapping("/admin/api/auth/me") public ResponseResult<UserVo> me(HttpServletRequest r){return ResponseResult.success(service.profile((UserPojo)r.getAttribute("platform.user")));}
+}

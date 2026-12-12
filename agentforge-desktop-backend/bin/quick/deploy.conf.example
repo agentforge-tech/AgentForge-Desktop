@@ -1,0 +1,20 @@
+# SSH 服务器
+SERVER_IP="172.16.114.23"
+SERVER_USER="root"
+SERVER_SSH_PORT="22"
+
+# 远端部署根目录
+SERVER_DEPLOY_DIR="/opt/server/agentforge-desktop-backend"
+
+# 远端 JDK/JRE 17（留空时使用远端 PATH 中的 java）
+JAVA_HOME=""
+
+# 后端服务端口（用于文档和验证）
+SERVICE_PORT="1793"
+
+# 数据库升级配置（DB_PASSWORD 建议只写入不提交的 deploy.conf）
+DB_HOST="127.0.0.1"
+DB_PORT="3306"
+DB_USER="root"
+DB_PASSWORD=""
+DB_NAME="knowledge"

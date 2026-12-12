@@ -18,6 +18,38 @@ public class DesktopProperties {
     private String chatEventStoreType = "sqlite";
     // Agent 工具命令使用的 shell：桌面端会传入"自带 PATH 的包装脚本"，保证 rg 等工具一定能被解析到。
     private String shell = "";
+    private final Account account = new Account(true, "http://127.0.0.1:17543");
+
+    /** 平台账号接入配置：是否配置了统一后台，以及登录表单预填的后台根地址。 */
+    public static class Account {
+        private boolean platformEnabled = false;
+        private String platformBaseUrl = "";
+
+        public Account(boolean platformEnabled, String platformBaseUrl) {
+            this.platformEnabled = platformEnabled;
+            this.platformBaseUrl = platformBaseUrl;
+        }
+
+        public boolean isPlatformEnabled() {
+            return platformEnabled;
+        }
+
+        public void setPlatformEnabled(boolean platformEnabled) {
+            this.platformEnabled = platformEnabled;
+        }
+
+        public String getPlatformBaseUrl() {
+            return platformBaseUrl;
+        }
+
+        public void setPlatformBaseUrl(String platformBaseUrl) {
+            this.platformBaseUrl = platformBaseUrl;
+        }
+    }
+
+    public Account getAccount() {
+        return account;
+    }
 
     public Path rootPath() {
         return Paths.get(rootDir).toAbsolutePath().normalize();

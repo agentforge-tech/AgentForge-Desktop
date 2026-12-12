@@ -1,0 +1,5 @@
+package com.agentforge.backend.modules.channel.dao;
+import com.agentforge.backend.modules.channel.domain.pojo.ChannelModelPojo;import com.agentforge.backend.modules.channel.domain.dto.ChannelModelPageQueryDto;import org.apache.ibatis.annotations.Param;import java.util.List;import java.math.BigDecimal;import com.agentforge.backend.domain.common.pager.PageQuery;
+public interface ChannelModelDao {
+int insert(ChannelModelPojo pojo);int updateById(ChannelModelPojo pojo);ChannelModelPojo selectById(@Param("id") Long id); int deleteById(@Param("id") Long id);Integer getPageCount(@Param("model") ChannelModelPageQueryDto model); List<ChannelModelPojo> selectPageList(PageQuery<ChannelModelPageQueryDto> query);int countByModelCode(@Param("modelCode") String modelCode);int countByChannelId(@Param("channelId") Long channelId);
+}

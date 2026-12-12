@@ -191,8 +191,22 @@
       </div>
 
       <div class="session-footer">
-        <span class="status-dot" :class="{ ok: backendConnected }"></span>
-        <span class="status-text">{{ backendConnected ? '本地服务已连接' : '本地服务未连接' }}</span>
+        <div
+          v-if="platformAccountChip"
+          class="sidebar-account"
+          :title="platformAccountTitle"
+          @click="openAccountPanel"
+        >
+          <span class="sidebar-account-avatar">{{ platformAccountInitial }}</span>
+          <span class="sidebar-account-meta">
+            <span class="sidebar-account-name">{{ platformAccountName }}</span>
+            <span class="sidebar-account-credit">{{ platformAccountCredit }}</span>
+          </span>
+        </div>
+        <template v-else>
+          <span class="status-dot" :class="{ ok: backendConnected }"></span>
+          <span class="status-text">{{ backendConnected ? '本地服务已连接' : '本地服务未连接' }}</span>
+        </template>
         <el-button size="mini" icon="el-icon-setting" circle title="工作台设置" @click="settingsOpen = true" />
       </div>
     </aside>
@@ -417,8 +431,9 @@
                   placeholder="选择模型"
                   title="当前对话模型"
                 >
+                <el-option-group v-for="group in modelGroups" :key="group.label" :label="group.label">
                 <el-option
-                  v-for="model in availableModels"
+                  v-for="model in group.models"
                   :key="model.id"
                   :label="model.modelName || model.name"
                   :value="model.id"
@@ -429,12 +444,13 @@
                       <i v-else class="el-icon-cpu"></i>
                     </span>
                     <span class="composer-model-option-text">
-                      <b>{{ model.name || model.modelName }}</b>
+                      <b>{{ model.name || model.modelName }} <el-tag v-if="model.source === 'PLATFORM'" size="mini">{{ model.priceLabel }}</el-tag></b>
                       <small v-if="model.modelName && model.modelName !== model.name">{{ model.modelName }}</small>
                     </span>
                     <i v-if="model.id === selectedModelId" class="el-icon-check composer-model-option-check"></i>
                   </div>
                 </el-option>
+                </el-option-group>
                 </el-select>
               </div>
             </div>
@@ -529,7 +545,10 @@ import chatAnchorNav from '../../utils/chatAnchorNav'
 import { groupSessions, formatRelativeActivity } from '../../utils/taskBoardGroup'
 import { createBoardRefreshScheduler } from '../../utils/taskBoardRefresh'
 import { fetchAgents, upsertAgent } from '../../api/agent'
-import { fetchModels } from '../../api/model'
+import { fetchModels, fetchWorkbenchModels } from '../../api/model'
+import { selectableModels } from '../../utils/modelSelection'
+import { platformConf } from '../../config/platform'
+import * as accountApi from '../../api/account'
 import {
   stopChat,
   submitChatTask,
@@ -668,9 +687,36 @@ export default {
     boardLoading: false,
     boardLoadingMore: false,
     boardCounts: null,
-    boardTimer: null
+    boardTimer: null,
+    // 平台账号（左下角展示；由 AccountPanel 广播 /api/account/status 维护）
+    platformAccount: null
   }),
   computed: {
+    platformAccountChip() {
+      return (
+        platformConf.enabled &&
+        this.platformAccount &&
+        this.platformAccount.loggedIn
+      )
+    },
+    platformAccountName() {
+      const user = (this.platformAccount && this.platformAccount.user) || {}
+      return user.displayName || user.username || ''
+    },
+    platformAccountInitial() {
+      const name = this.platformAccountName
+      return name ? name.charAt(0).toUpperCase() : 'U'
+    },
+    platformAccountCredit() {
+      const credit = (this.platformAccount && this.platformAccount.credit) || {}
+      if (credit.unlimited) return '不限积分'
+      const balance = Number(credit.creditsBalance || 0)
+      return `${Math.round(balance)} 积分`
+    },
+    platformAccountTitle() {
+      const user = (this.platformAccount && this.platformAccount.user) || {}
+      return `${user.username || ''} · ${this.platformAccountCredit}（点击管理平台账号）`
+    },
     renderModes() {
       return RENDER_MODES
     },
@@ -682,7 +728,11 @@ export default {
       if (!this.currentAgent) return this.models
       const ids = this.currentAgent.modelIds || []
       if (!ids.length) return this.models
-      return this.models.filter((model) => ids.includes(model.id))
+      return selectableModels(this.models, ids)
+    },
+    modelGroups() {
+      return [{label: '内置模型', models: this.availableModels.filter(m => m.source === 'PLATFORM')},
+        {label: '自定义模型', models: this.availableModels.filter(m => m.source !== 'PLATFORM')}].filter(g => g.models.length)
     },
     selectedModel() {
       return this.availableModels.find((model) => model.id === this.selectedModelId) || null
@@ -879,6 +929,11 @@ export default {
     }
   },
   created() {
+    window.addEventListener('platform-account-changed', this.reloadPlatformModels)
+    if (platformConf.enabled) {
+      this.loadPlatformAccount()
+      window.addEventListener('platform-account-changed', this.onAccountChanged)
+    }
     // 已向主进程核验过真实类型的路径，避免重复 IPC（不需要响应式）
     this.resourceTypeChecked = new Set()
     this.loadSystemSettings()
@@ -894,6 +949,10 @@ export default {
     })
   },
   beforeDestroy() {
+    window.removeEventListener('platform-account-changed', this.reloadPlatformModels)
+    if (platformConf.enabled) {
+      window.removeEventListener('platform-account-changed', this.onAccountChanged)
+    }
     if (this.sessionRefreshTimer) clearTimeout(this.sessionRefreshTimer)
     if (this.boardTimer) clearTimeout(this.boardTimer)
     if (this.boardRefresher) this.boardRefresher.cancel()
@@ -901,6 +960,24 @@ export default {
     if (this.controller) this.controller.abort()
   },
   methods: {
+    async loadPlatformAccount() {
+      try {
+        this.platformAccount = await accountApi.status()
+      } catch (error) {
+        this.platformAccount = null
+      }
+    },
+    onAccountChanged(event) {
+      if (event && event.detail) this.platformAccount = event.detail
+      else this.loadPlatformAccount()
+    },
+    openAccountPanel() {
+      window.dispatchEvent(new Event('platform-account-open'))
+    },
+    async reloadPlatformModels() {
+      try { this.models = (await fetchWorkbenchModels()) || []; this.refreshModelSelection() }
+      catch (error) { this.$message.error(error.message || '模型刷新失败') }
+    },
     modelLogo(model) {
       const identity = [model && model.name, model && model.modelName].filter(Boolean).join(' ').toLowerCase()
       if (identity.includes('gpt') || identity.includes('openai')) return openaiLogo
@@ -961,7 +1038,7 @@ export default {
     },
     async applyAgent(agent) {
       this.currentAgent = agent
-      this.models = (await fetchModels()) || []
+      this.models = (await fetchWorkbenchModels()) || []
       this.refreshModelSelection()
       await Promise.all([this.loadSessions(), this.loadWorkspaces()])
       // 切换 Agent 后立刻刷新看板数据，避免角标等到下一次轮询才准
@@ -2513,7 +2590,7 @@ export default {
         if (!found) return
         this.selectedAid = found.aid
         this.currentAgent = found
-        this.models = (await fetchModels()) || []
+        this.models = (await fetchWorkbenchModels()) || []
         this.refreshModelSelection()
         await this.loadSessions()
         this.checkBackend()

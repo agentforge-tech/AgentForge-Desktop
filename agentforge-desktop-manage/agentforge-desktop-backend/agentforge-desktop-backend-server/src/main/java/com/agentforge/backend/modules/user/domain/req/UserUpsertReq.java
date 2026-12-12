@@ -1,0 +1,28 @@
+package com.agentforge.backend.modules.user.domain.req;
+
+import com.fasterxml.jackson.annotation.JsonAlias;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+
+import lombok.Data;
+
+import java.math.BigDecimal;
+
+@Data
+@Schema(description = "UserUpsertReq")
+public class UserUpsertReq {
+    private Long id;
+    private String username;
+
+    @JsonAlias("display_name")
+    private String displayName;
+
+    private String status;
+    private String remark;
+    private String password;
+
+    @JsonAlias("initial_credits")
+    private BigDecimal initialCredits;
+
+    private Integer unlimited;
+}

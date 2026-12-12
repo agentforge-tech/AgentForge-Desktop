@@ -36,6 +36,11 @@ public class ModelConfigController {
         return service.list();
     }
 
+    @GetMapping("/workbench-options")
+    public List<ModelConfigVo> workbenchOptions() {
+        return service.workbenchOptions();
+    }
+
     @GetMapping("/{id}")
     public ModelConfigVo get(@PathVariable("id") Long id) {
         return service.get(id);

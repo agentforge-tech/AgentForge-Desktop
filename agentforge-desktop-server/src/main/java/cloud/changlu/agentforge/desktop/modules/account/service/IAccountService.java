@@ -1,0 +1,82 @@
+package cloud.changlu.agentforge.desktop.modules.account.service;
+
+import cloud.changlu.agentforge.desktop.modules.account.domain.req.AccountLoginReq;
+import cloud.changlu.agentforge.desktop.modules.account.domain.vo.AccountConfigVo;
+import cloud.changlu.agentforge.desktop.modules.account.domain.vo.AccountStatusVo;
+import cloud.changlu.agentforge.desktop.store.DesktopConfigStore.ModelConfig;
+import com.agentforge.backend.sdk.domain.vo.ApiKeyVo;
+import com.agentforge.backend.sdk.domain.vo.CreditVo;
+
+import java.util.List;
+
+/**
+ * 平台账号服务契约：统一管理桌面端与统一后台的账号会话、用户 Key 与内置模型。
+ *
+ * <p>安全边界：平台凭证（JWT、用户 API Key）只保存在本地运行时的加密会话中，
+ * 任何方法都不向渲染进程返回 token 或 Key 明文；渲染进程仅通过登录态、用户
+ * 信息与积分等非敏感数据感知会话。
+ *
+ * @author changlu
+ * @date 2026-12-10
+ */
+public interface IAccountService {
+
+    /**
+     * 平台接入开关（来自服务端 application.yml 的 agentforge.desktop.account.platform-enabled）。
+     * false 时登录、账号状态、平台模型均按未启用处理；供前端启动时拉取，
+     * 决定是否进入平台登录模式。后台根地址不向前端暴露，由服务端在登录时解析。
+     */
+    AccountConfigVo platformConfig();
+
+    /**
+     * 会话变更版本号：登录、登出、Key 重置/写入、会话失效、平台模型刷新时递增。
+     * 供 DesktopConfigStore 与本地配置版本聚合，判断缓存是否需要重载。
+     */
+    long revision();
+
+    /**
+     * 登录统一后台并建立本地会话。
+     *
+     * <p>后台根地址由服务端配置（agentforge.desktop.account.platform-base-url）解析，
+     * 请求只需携带账号密码。登录成功后凭证加密落盘；未显式携带 apiKey 且为同账号
+     * 重新登录时沿用旧 Key，否则自动在后台重置 Key 并写回会话。账号密码错误、
+     * 服务端未配置地址或网络不可达时抛出 {@link IllegalArgumentException}
+     * （携带面向用户的提示信息）。
+     */
+    AccountStatusVo login(AccountLoginReq req);
+
+    /**
+     * 返回账号状态。本地会话有效时附带用户信息、Key 缺失标记与积分
+     * （积分会实时请求后台 credit 接口）；未登录或会话过期时仅返回 loggedIn=false，
+     * 不发起平台请求。
+     */
+    AccountStatusVo status();
+
+    /** 查询当前登录账户的积分余额；未登录时抛出 {@link IllegalArgumentException}。 */
+    CreditVo credit();
+
+    /** 查询用户 Key 元信息（前缀、状态、最后使用时间等），响应不含 Key 明文。 */
+    ApiKeyVo keyInfo();
+
+    /**
+     * 在后台重置用户 Key 并写回本地会话。明文 Key 仅此一次可见，
+     * 重置后该账号其他设备的旧 Key 立即失效。
+     */
+    void resetKey();
+
+    /** 手动绑定用户 API Key（须以 sk- 开头），仅写入本地加密会话，不请求后台。 */
+    void setKey(String apiKey);
+
+    /** 退出登录：清空内存态（会话、平台模型缓存、SDK 客户端）并删除本地加密会话文件。 */
+    void logout();
+
+    /** 返回平台网关调用所需的用户 Key；会话无效或尚未绑定 Key 时抛出异常。 */
+    String apiKey();
+
+    /**
+     * 返回平台内置模型投影，映射为本地 ModelConfig（source=PLATFORM、
+     * 网关地址 = baseUrl + /v1、不落盘 models.json）。列表按 30 秒缓存，
+     * 平台模型共享给所有 Agent；未登录时返回空列表。
+     */
+    List<ModelConfig> models();
+}

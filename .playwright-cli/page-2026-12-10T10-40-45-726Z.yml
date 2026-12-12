@@ -1,0 +1,182 @@
+- generic [ref=e21]:
+  - complementary [ref=e22]:
+    - generic [ref=e23]:
+      - text: AGENTFORGE
+      - generic [ref=e24]: CONSOLE
+    - menubar [ref=e25]:
+      - menuitem " 使用数据看板" [ref=e26] [cursor=pointer]:
+        - generic [ref=e27]: 
+        - text: 使用数据看板
+      - menuitem " 用户账号" [ref=e28] [cursor=pointer]:
+        - generic [ref=e29]: 
+        - text: 用户账号
+      - menuitem " 模型分组" [ref=e30] [cursor=pointer]:
+        - generic [ref=e31]: 
+        - text: 模型分组
+      - menuitem " 模型渠道" [ref=e32] [cursor=pointer]:
+        - generic [ref=e33]: 
+        - text: 模型渠道
+      - menuitem " 内置模型" [ref=e34] [cursor=pointer]:
+        - generic [ref=e35]: 
+        - text: 内置模型
+      - menuitem " 渠道模型映射" [ref=e36] [cursor=pointer]:
+        - generic [ref=e37]: 
+        - text: 渠道模型映射
+      - menuitem " 用量明细" [ref=e38] [cursor=pointer]:
+        - generic [ref=e39]: 
+        - text: 用量明细
+    - generic [ref=e40]: 统一模型 · 账号 · 积分
+  - generic [ref=e41]:
+    - navigation [ref=e42]:
+      - generic [ref=e43]: 使用数据看板
+      - generic [ref=e44]:
+        - text: 管理员
+        - button "退出登录" [ref=e45] [cursor=pointer]
+    - main [ref=e46]:
+      - generic [ref=e47]:
+        - generic [ref=e49]:
+          - heading "使用数据看板" [level=1] [ref=e50]
+          - paragraph [ref=e51]: 平台账号、模型与渠道的用量统计 · 北京时间
+        - generic [ref=e52]:
+          - generic [ref=e53]:
+            - generic [ref=e54]: 
+            - textbox "开始时间" [ref=e55]: 2026-12-03 18:40:45
+            - generic [ref=e56]: "-"
+            - textbox "结束时间（不含）" [ref=e57]: 2026-12-10 18:40:45
+          - textbox "账号 ID" [ref=e60]
+          - generic [ref=e61]:
+            - textbox [ref=e63]
+            - generic [ref=e64]:
+              - textbox "模型" [ref=e65] [cursor=pointer]
+              - generic [ref=e67] [cursor=pointer]: 
+          - generic [ref=e69]:
+            - textbox "渠道" [ref=e70] [cursor=pointer]
+            - generic [ref=e72] [cursor=pointer]: 
+          - button "查询" [ref=e73] [cursor=pointer]
+        - generic [ref=e74]:
+          - generic [ref=e76]:
+            - generic [ref=e77]: 成功请求数
+            - strong [ref=e78]: "27"
+          - generic [ref=e80]:
+            - generic [ref=e81]: 总 Token
+            - strong [ref=e82]: 97,575
+          - generic [ref=e84]:
+            - generic [ref=e85]: 缓存命中率
+            - strong [ref=e86]: 53.3%
+          - generic [ref=e88]:
+            - generic [ref=e89]: 实扣积分
+            - strong [ref=e90]: "9.961"
+          - generic [ref=e92]:
+            - generic [ref=e93]: 参考成本
+            - strong [ref=e94]: "0"
+          - generic [ref=e96]:
+            - generic [ref=e97]: 活跃用户
+            - strong [ref=e98]: "1"
+          - generic [ref=e100]:
+            - generic [ref=e101]: 免费调用占比
+            - strong [ref=e102]: 0.0%
+          - generic [ref=e104]:
+            - generic [ref=e105]: 估算 usage 占比
+            - strong [ref=e106]: 0.0%
+        - alert [ref=e107]:
+          - generic [ref=e108]: 当前用量表仅记录成功请求，失败率和成功率暂无统计；免费和不限积分请求仍保留用量记录。 
+        - generic [ref=e109]:
+          - heading "用量趋势" [level=3] [ref=e112]
+          - heading "缓存命中趋势" [level=3] [ref=e118]
+          - generic [ref=e123]:
+            - heading "Top 用户 · 实扣积分" [level=3] [ref=e124]
+            - generic [ref=e125]:
+              - table [ref=e127]:
+                - rowgroup [ref=e132]:
+                  - row "账号 Token 积分" [ref=e133]:
+                    - columnheader "账号" [ref=e134]:
+                      - generic [ref=e135]: 账号
+                    - columnheader "Token" [ref=e136]:
+                      - generic [ref=e137]: Token
+                    - columnheader "积分" [ref=e138]:
+                      - generic [ref=e139]: 积分
+              - table [ref=e141]:
+                - rowgroup [ref=e146]:
+                  - row "bob 97575 9.961" [ref=e147]:
+                    - cell "bob" [ref=e148]:
+                      - generic [ref=e149]: bob
+                    - cell "97575" [ref=e150]:
+                      - generic [ref=e151]: "97575"
+                    - cell "9.961" [ref=e152]:
+                      - generic [ref=e153]: "9.961"
+          - generic [ref=e155]:
+            - heading "Top 模型 · 调用数" [level=3] [ref=e156]
+            - generic [ref=e157]:
+              - table [ref=e159]:
+                - rowgroup [ref=e164]:
+                  - row "模型 调用数 积分" [ref=e165]:
+                    - columnheader "模型" [ref=e166]:
+                      - generic [ref=e167]: 模型
+                    - columnheader "调用数" [ref=e168]:
+                      - generic [ref=e169]: 调用数
+                    - columnheader "积分" [ref=e170]:
+                      - generic [ref=e171]: 积分
+              - table [ref=e173]:
+                - rowgroup [ref=e178]:
+                  - row "deepseek-v4.1-flash 16 1.1694" [ref=e179]:
+                    - cell "deepseek-v4.1-flash" [ref=e180]:
+                      - generic [ref=e181]: deepseek-v4.1-flash
+                    - cell "16" [ref=e182]:
+                      - generic [ref=e183]: "16"
+                    - cell "1.1694" [ref=e184]:
+                      - generic [ref=e185]: "1.1694"
+                  - row "glm-5.3 9 8.2844" [ref=e186]:
+                    - cell "glm-5.3" [ref=e187]:
+                      - generic [ref=e188]: glm-5.3
+                    - cell "9" [ref=e189]:
+                      - generic [ref=e190]: "9"
+                    - cell "8.2844" [ref=e191]:
+                      - generic [ref=e192]: "8.2844"
+                  - row "glm-5.3-flash 2 0.5072" [ref=e193]:
+                    - cell "glm-5.3-flash" [ref=e194]:
+                      - generic [ref=e195]: glm-5.3-flash
+                    - cell "2" [ref=e196]:
+                      - generic [ref=e197]: "2"
+                    - cell "0.5072" [ref=e198]:
+                      - generic [ref=e199]: "0.5072"
+        - generic [ref=e201]:
+          - heading "渠道分布" [level=3] [ref=e202]
+          - generic [ref=e203]:
+            - table [ref=e205]:
+              - rowgroup [ref=e212]:
+                - row "渠道 请求 Token 实扣积分 平均延迟 ms" [ref=e213]:
+                  - columnheader "渠道" [ref=e214]:
+                    - generic [ref=e215]: 渠道
+                  - columnheader "请求" [ref=e216]:
+                    - generic [ref=e217]: 请求
+                  - columnheader "Token" [ref=e218]:
+                    - generic [ref=e219]: Token
+                  - columnheader "实扣积分" [ref=e220]:
+                    - generic [ref=e221]: 实扣积分
+                  - columnheader "平均延迟 ms" [ref=e222]:
+                    - generic [ref=e223]: 平均延迟 ms
+            - table [ref=e225]:
+              - rowgroup [ref=e232]:
+                - row "lovetokenai 16 6145 1.1694 8458.875" [ref=e233]:
+                  - cell "lovetokenai" [ref=e234]:
+                    - generic [ref=e235]: lovetokenai
+                  - cell "16" [ref=e236]:
+                    - generic [ref=e237]: "16"
+                  - cell "6145" [ref=e238]:
+                    - generic [ref=e239]: "6145"
+                  - cell "1.1694" [ref=e240]:
+                    - generic [ref=e241]: "1.1694"
+                  - cell "8458.875" [ref=e242]:
+                    - generic [ref=e243]: "8458.875"
+                - row "glm5.3 11 91430 8.7916 4084.6364" [ref=e244]:
+                  - cell "glm5.3" [ref=e245]:
+                    - generic [ref=e246]: glm5.3
+                  - cell "11" [ref=e247]:
+                    - generic [ref=e248]: "11"
+                  - cell "91430" [ref=e249]:
+                    - generic [ref=e250]: "91430"
+                  - cell "8.7916" [ref=e251]:
+                    - generic [ref=e252]: "8.7916"
+                  - cell "4084.6364" [ref=e253]:
+                    - generic [ref=e254]: "4084.6364"
+        - img [ref=e257]

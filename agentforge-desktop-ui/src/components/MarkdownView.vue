@@ -134,7 +134,11 @@ export default {
       this.raf = null
       if (!this.animationActive || this.normalizedMode === MARKDOWN_STREAM_MODES.INSTANT) { this.syncContent(); return }
       const chars = toChars(this.content)
-      if (this.visibleLength >= chars.length) return
+      // 已追平时必须先收尾 draining，否则提前 return 会漏发 render-complete
+      if (this.visibleLength >= chars.length) {
+        if (this.draining) { this.draining = false; this.finishRender(true) }
+        return
+      }
       if (!this.lastFrameAt || now - this.lastFrameAt >= Math.max(0, this.charDelay)) {
         const lag = chars.length - this.visibleLength
         const step = lag > this.maxLag ? Math.ceil(lag / 20) : 1

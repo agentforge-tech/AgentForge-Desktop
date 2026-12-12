@@ -1,0 +1,6 @@
+package com.agentforge.backend.modules.auth.service;
+import static com.agentforge.backend.common.platform.BusinessSupport.*;
+import com.agentforge.backend.common.platform.*;import com.agentforge.backend.domain.common.pager.*;
+import org.springframework.stereotype.Service;import org.springframework.transaction.annotation.Transactional;
+import java.util.*;import java.math.*;
+import com.agentforge.backend.modules.auth.domain.req.*;import com.agentforge.backend.modules.auth.domain.vo.*;import com.agentforge.backend.modules.user.dao.UserDao;import com.agentforge.backend.modules.user.domain.pojo.UserPojo;import com.agentforge.backend.modules.user.domain.vo.UserVo;import com.agentforge.backend.modules.user.service.IUserService;import com.agentforge.backend.modules.apikey.dao.ApiKeyDao;import com.agentforge.backend.modules.apikey.domain.pojo.ApiKeyPojo;public interface IAuthService {LoginVo login(LoginReq req,boolean admin);UserPojo authenticate(String authorization,boolean admin);Long keyUser(String authorization);UserVo profile(UserPojo user);}

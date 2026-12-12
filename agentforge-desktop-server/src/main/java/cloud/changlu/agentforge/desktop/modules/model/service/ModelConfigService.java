@@ -7,6 +7,7 @@ import cloud.changlu.agentforge.desktop.modules.model.domain.ModelConfigTestVo;
 import cloud.changlu.agentforge.desktop.modules.model.domain.ModelConfigUpsertReq;
 import cloud.changlu.agentforge.desktop.modules.agent.runtime.AgentRuntimeService;
 import cloud.changlu.agentforge.desktop.modules.model.domain.ModelConfigVo;
+import cloud.changlu.agentforge.desktop.modules.model.domain.ModelSource;
 import cloud.changlu.agentforge.desktop.store.DesktopConfigStore;
 import cloud.changlu.agentforge.model.chat.ChatModel;
 import cloud.changlu.agentforge.model.chat.message.UserMessage;
@@ -41,15 +42,25 @@ public class ModelConfigService {
     }
 
     public List<ModelConfigVo> list() {
+        return list(false);
+    }
+
+    public List<ModelConfigVo> workbenchOptions() {
+        return list(true);
+    }
+
+    private List<ModelConfigVo> list(boolean includePlatform) {
         List<ModelConfigVo> result = new ArrayList<ModelConfigVo>();
-        for (DesktopConfigStore.ModelConfig model : configStore.listModels()) {
-            result.add(toVo(model));
+        for (DesktopConfigStore.ModelConfig model : configStore.listModels(includePlatform)) {
+            if (includePlatform || model.source == ModelSource.LOCAL) result.add(toVo(model));
         }
         return result;
     }
 
     public ModelConfigVo get(Long id) {
-        DesktopConfigStore.ModelConfig model = configStore.findModel(id);
+        DesktopConfigStore.ModelConfig model = id == null || id < 0
+                ? null
+                : configStore.findModel(id);
         if (model == null) {
             throw new IllegalArgumentException("模型不存在或已被删除: " + id);
         }
@@ -174,6 +185,7 @@ public class ModelConfigService {
             if (existing == null) {
                 throw new IllegalArgumentException("模型不存在或已被删除: " + req.getModelId());
             }
+            if (existing.source == ModelSource.PLATFORM) return existing;
             model.id = existing.id;
             model.name = existing.name;
             model.provider = existing.provider;
@@ -206,7 +218,12 @@ public class ModelConfigService {
 
     private static ModelConfigVo toVo(DesktopConfigStore.ModelConfig model) {
         ModelConfigVo vo = new ModelConfigVo();
+        vo.setSource(model.source);
         vo.setId(model.id);
+        DesktopConfigStore.PlatformModelConfig platform = model.platformModelConfig;
+        if (model.source == ModelSource.PLATFORM && platform != null) {
+            vo.setPriceLabel(platform.priceLabel);
+        }
         vo.setName(model.name);
         vo.setProvider(model.provider);
         vo.setModelType(model.modelType);
@@ -232,6 +249,6 @@ public class ModelConfigService {
     }
 
     private static String message(Throwable e) {
-        return e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+        return ModelCallDiagnostics.message(e);
     }
 }

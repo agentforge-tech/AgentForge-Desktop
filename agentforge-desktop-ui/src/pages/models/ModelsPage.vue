@@ -3,7 +3,7 @@
     <header class="page-header">
       <div>
         <h1>模型配置</h1>
-        <p>模型配置保存在 conf/models.json，保存后可直接在工作台选择。</p>
+        <p>管理保存在本机的自定义模型和服务连接。</p>
       </div>
       <el-button type="primary" icon="el-icon-plus" @click="openCreate">新增模型</el-button>
     </header>
@@ -105,7 +105,9 @@ export default {
   },
   created() {
     this.load()
+    window.addEventListener('platform-account-changed', this.load)
   },
+  beforeDestroy(){window.removeEventListener('platform-account-changed',this.load)},
   methods: {
     providerName(provider) {
       return provider === 2 ? 'Anthropic' : 'OpenAI'

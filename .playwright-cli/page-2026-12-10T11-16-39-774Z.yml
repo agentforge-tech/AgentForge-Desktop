@@ -1,0 +1,1250 @@
+- generic [active] [ref=e1]:
+  - main [ref=e3]:
+    - generic [ref=e4]:
+      - complementary [ref=e5]:
+        - generic [ref=e6]:
+          - generic [ref=e7]:
+            - img "AgentForge Desktop" [ref=e9]
+            - generic [ref=e11]:
+              - generic [ref=e12]: AgentForge Desktop
+              - generic [ref=e13]: v1.0.0
+          - button "新建任务" [ref=e14] [cursor=pointer]:
+            - generic [ref=e15]:
+              - img [ref=e16]
+              - text: 新建任务
+          - button "技能管理" [ref=e19] [cursor=pointer]:
+            - generic [ref=e20]:
+              - img [ref=e21]
+              - text: 技能管理
+        - generic [ref=e24]:
+          - generic [ref=e97]:
+            - button "置顶任务 (2) " [ref=e98] [cursor=pointer]:
+              - generic [ref=e99]: 置顶任务 (2)
+              - generic [ref=e100]: 
+            - generic [ref=e101]:
+              - generic [ref=e102] [cursor=pointer]:
+                - generic [ref=e103]:
+                  - generic "袋鼠云周年庆线下活动" [ref=e104]
+                  - generic [ref=e105]: 8天前
+                - text:     
+              - generic [ref=e106] [cursor=pointer]:
+                - generic [ref=e107]:
+                  - generic "查询下最新ai资讯" [ref=e108]
+                  - generic [ref=e109]: 23天前
+                - text:     
+          - generic [ref=e25]:
+            - button "任务 (186) " [ref=e110] [cursor=pointer]:
+              - generic [ref=e27]: 任务 (186)
+              - generic [ref=e28]: 
+            - generic [ref=e29]:
+              - generic [ref=e111]: 今日
+              - generic [ref=e112] [cursor=pointer]:
+                - generic [ref=e113]:
+                  - generic "哈喽" [ref=e114]
+                  - generic [ref=e115]: 1分钟前
+                - text:     
+              - generic [ref=e116] [cursor=pointer]:
+                - generic [ref=e117]:
+                  - generic "只回答:OK" [ref=e118]
+                  - generic [ref=e119]: 9分钟前
+                - text:     
+              - generic [ref=e120] [cursor=pointer]:
+                - generic [ref=e121]:
+                  - generic "解决端口占用" [ref=e122]
+                  - generic [ref=e123]: 12分钟前
+                - text:     
+              - generic [ref=e124] [cursor=pointer]:
+                - generic [ref=e125]:
+                  - generic "你好" [ref=e126]
+                  - generic [ref=e127]: 13分钟前
+                - text:     
+              - generic [ref=e128] [cursor=pointer]:
+                - generic [ref=e129]:
+                  - generic "仅回复成功二字" [ref=e130]
+                  - generic [ref=e131]: 16分钟前
+                - text:     
+              - generic [ref=e132] [cursor=pointer]:
+                - generic [ref=e133]:
+                  - generic "查询最新AI资讯" [ref=e134]
+                  - generic [ref=e135]: 28分钟前
+                - text:     
+              - generic [ref=e136] [cursor=pointer]:
+                - generic [ref=e137]:
+                  - generic "你好" [ref=e138]
+                  - generic [ref=e139]: 36分钟前
+                - text:     
+              - generic [ref=e140] [cursor=pointer]:
+                - generic [ref=e141]:
+                  - generic "查询最新AI资讯" [ref=e142]
+                  - generic [ref=e143]: 58分钟前
+                - text:     
+              - generic [ref=e144] [cursor=pointer]:
+                - generic [ref=e145]:
+                  - generic "你好" [ref=e146]
+                  - generic [ref=e147]: 59分钟前
+                - text:     
+              - generic [ref=e148] [cursor=pointer]:
+                - generic [ref=e149]:
+                  - generic "你好" [ref=e150]
+                  - generic [ref=e151]: 1小时前
+                - text:     
+              - generic [ref=e152] [cursor=pointer]:
+                - generic [ref=e153]:
+                  - generic "释放端口17543" [ref=e154]
+                  - generic [ref=e155]: 1小时前
+                - text:     
+              - generic [ref=e156] [cursor=pointer]:
+                - generic [ref=e157]:
+                  - generic "查询下最新的ai资讯信息 2轮即可" [ref=e158]
+                  - generic [ref=e159]: 1小时前
+                - text:     
+              - generic [ref=e160] [cursor=pointer]:
+                - generic [ref=e161]:
+                  - generic "你好" [ref=e162]
+                  - generic [ref=e163]: 1小时前
+                - text:     
+              - generic [ref=e164] [cursor=pointer]:
+                - generic [ref=e165]:
+                  - generic "终止占用端口的进程" [ref=e166]
+                  - generic [ref=e167]: 1小时前
+                - text:     
+              - generic [ref=e168] [cursor=pointer]:
+                - generic [ref=e169]:
+                  - generic "终止占用17543端口进程" [ref=e170]
+                  - generic [ref=e171]: 1小时前
+                - text:     
+              - generic [ref=e172] [cursor=pointer]:
+                - generic [ref=e173]:
+                  - generic "Error starting Appli" [ref=e174]
+                  - generic [ref=e175]: 2小时前
+                - text:     
+              - generic [ref=e176] [cursor=pointer]:
+                - generic [ref=e177]:
+                  - generic "梳理禅道调度优化建议" [ref=e178]
+                  - generic [ref=e179]: 2小时前
+                - text:     
+              - generic [ref=e180] [cursor=pointer]:
+                - generic [ref=e181]:
+                  - generic "hi" [ref=e182]
+                  - generic [ref=e183]: 3小时前
+                - text:     
+              - generic [ref=e184]: 昨日
+              - generic [ref=e185] [cursor=pointer]:
+                - generic [ref=e186]:
+                  - generic "结束占用8090端口进程" [ref=e187]
+                  - generic [ref=e188]: 1天前
+                - text:     
+              - generic [ref=e189] [cursor=pointer]:
+                - generic [ref=e190]:
+                  - generic "制作鹈鹕汽车HTML" [ref=e191]
+                  - generic [ref=e192]: 1天前
+                - text:     
+              - generic [ref=e193]: 更早
+              - generic [ref=e194] [cursor=pointer]:
+                - generic [ref=e195]:
+                  - generic "创建并删除a.txt" [ref=e196]
+                  - generic [ref=e197]: 2天前
+                - text:     
+              - generic [ref=e198] [cursor=pointer]:
+                - generic [ref=e199]:
+                  - generic "询问个人情况" [ref=e200]
+                  - generic [ref=e201]: 2天前
+                - text:     
+              - generic [ref=e202] [cursor=pointer]:
+                - generic [ref=e203]:
+                  - generic "查看本地IP地址" [ref=e204]
+                  - generic [ref=e205]: 2天前
+                - text:     
+              - generic [ref=e206] [cursor=pointer]:
+                - generic [ref=e207]:
+                  - generic "看下我本地的ip是多少？" [ref=e208]
+                  - generic "任务运行中" [ref=e209]: 
+                  - generic [ref=e210]: 2天前
+                - text:     
+              - generic [ref=e211] [cursor=pointer]:
+                - generic [ref=e212]:
+                  - generic "看下我本地的ip是多少？" [ref=e213]
+                  - generic [ref=e214]: 2天前
+                - text:     
+              - generic [ref=e215] [cursor=pointer]:
+                - generic [ref=e216]:
+                  - generic "看下我本地的ip是多少？" [ref=e217]
+                  - generic [ref=e218]: 2天前
+                - text:     
+              - generic [ref=e219] [cursor=pointer]:
+                - generic [ref=e220]:
+                  - generic "你好呀" [ref=e221]
+                  - generic [ref=e222]: 3天前
+                - text:     
+              - generic [ref=e223] [cursor=pointer]:
+                - generic [ref=e224]:
+                  - generic "终止占用8090端口进程" [ref=e225]
+                  - generic [ref=e226]: 3天前
+                - text:     
+              - generic [ref=e227] [cursor=pointer]:
+                - generic [ref=e228]:
+                  - generic "解决8080端口占用" [ref=e229]
+                  - generic [ref=e230]: 4天前
+                - text:     
+              - generic [ref=e231] [cursor=pointer]:
+                - generic [ref=e232]:
+                  - generic "********************" [ref=e233]
+                  - generic [ref=e234]: 4天前
+                - text:     
+              - generic [ref=e235] [cursor=pointer]:
+                - generic [ref=e236]:
+                  - generic "你好" [ref=e237]
+                  - generic [ref=e238]: 5天前
+                - text:     
+              - generic [ref=e239] [cursor=pointer]:
+                - generic [ref=e240]:
+                  - generic "你好" [ref=e241]
+                  - generic [ref=e242]: 5天前
+                - text:     
+              - generic [ref=e243] [cursor=pointer]:
+                - generic [ref=e244]:
+                  - generic "查AI资讯并生成HTML报告" [ref=e245]
+                  - generic [ref=e246]: 5天前
+                - text:     
+              - generic [ref=e247] [cursor=pointer]:
+                - generic [ref=e248]:
+                  - generic "查询AI资讯并写HTML报告" [ref=e249]
+                  - generic [ref=e250]: 5天前
+                - text:     
+              - generic [ref=e251] [cursor=pointer]:
+                - generic [ref=e252]:
+                  - generic "查询AI资讯并生成HTML报告" [ref=e253]
+                  - generic [ref=e254]: 5天前
+                - text:     
+              - generic [ref=e255] [cursor=pointer]:
+                - generic [ref=e256]:
+                  - generic "询问个人信息" [ref=e257]
+                  - generic [ref=e258]: 5天前
+                - text:     
+              - generic [ref=e259] [cursor=pointer]:
+                - generic [ref=e260]:
+                  - generic "查询最新AI资讯（分支）" [ref=e261]
+                  - generic [ref=e262]: 5天前
+                - text:     
+              - generic [ref=e263] [cursor=pointer]:
+                - generic [ref=e264]:
+                  - generic "查询最新AI资讯" [ref=e265]
+                  - generic [ref=e266]: 5天前
+                - text:     
+              - generic [ref=e267] [cursor=pointer]:
+                - generic [ref=e268]:
+                  - generic "哈喽" [ref=e269]
+                  - generic [ref=e270]: 6天前
+                - text:     
+              - generic [ref=e271] [cursor=pointer]:
+                - generic [ref=e272]:
+                  - generic "你好？" [ref=e273]
+                  - generic [ref=e274]: 7天前
+                - text:     
+              - generic [ref=e275] [cursor=pointer]:
+                - generic [ref=e276]:
+                  - generic "新建并删除a.txt" [ref=e277]
+                  - generic [ref=e278]: 7天前
+                - text:     
+              - generic [ref=e279] [cursor=pointer]:
+                - generic [ref=e280]:
+                  - generic "你好" [ref=e281]
+                  - generic [ref=e282]: 7天前
+                - text:     
+              - generic [ref=e283] [cursor=pointer]:
+                - generic [ref=e284]:
+                  - generic "你好" [ref=e285]
+                  - generic [ref=e286]: 9天前
+                - text:     
+              - generic [ref=e287] [cursor=pointer]:
+                - generic [ref=e288]:
+                  - generic "你好" [ref=e289]
+                  - generic [ref=e290]: 9天前
+                - text:     
+              - generic [ref=e291] [cursor=pointer]:
+                - generic [ref=e292]:
+                  - generic "新建并删除a.txt" [ref=e293]
+                  - generic [ref=e294]: 9天前
+                - text:     
+              - generic [ref=e295] [cursor=pointer]:
+                - generic [ref=e296]:
+                  - generic "新建并删除a.txt" [ref=e297]
+                  - generic [ref=e298]: 9天前
+                - text:     
+              - generic [ref=e299] [cursor=pointer]:
+                - generic [ref=e300]:
+                  - generic "新建并删除a.txt" [ref=e301]
+                  - generic [ref=e302]: 9天前
+                - text:     
+              - generic [ref=e303] [cursor=pointer]:
+                - generic [ref=e304]:
+                  - generic "调研美股与投资策略" [ref=e305]
+                  - generic [ref=e306]: 9天前
+                - text:     
+              - generic [ref=e307] [cursor=pointer]:
+                - generic [ref=e308]:
+                  - generic "给我调研下美股股市情况后续投递策略，2轮" [ref=e309]
+                  - generic [ref=e310]: 9天前
+                - text:     
+              - generic [ref=e311] [cursor=pointer]:
+                - generic [ref=e312]:
+                  - generic "这个你帮我看一下怎么回事，附件是 app" [ref=e313]
+                  - generic [ref=e314]: 9天前
+                - text:     
+              - generic [ref=e315] [cursor=pointer]:
+                - generic [ref=e316]:
+                  - generic "查询最新AI资讯" [ref=e317]
+                  - generic [ref=e318]: 9天前
+                - text:     
+              - generic [ref=e319] [cursor=pointer]:
+                - generic [ref=e320]:
+                  - generic "你是什么大漠行？" [ref=e321]
+                  - generic [ref=e322]: 9天前
+                - text:     
+              - generic [ref=e323] [cursor=pointer]:
+                - generic [ref=e324]:
+                  - generic "查询下最新ai资讯" [ref=e325]
+                  - generic [ref=e326]: 9天前
+                - text:     
+              - generic [ref=e327] [cursor=pointer]:
+                - generic [ref=e328]:
+                  - generic "你好" [ref=e329]
+                  - generic [ref=e330]: 9天前
+                - text:     
+              - generic [ref=e331] [cursor=pointer]:
+                - generic [ref=e332]:
+                  - generic "你好" [ref=e333]
+                  - generic [ref=e334]: 9天前
+                - text:     
+              - generic [ref=e335] [cursor=pointer]:
+                - generic [ref=e336]:
+                  - generic "你好" [ref=e337]
+                  - generic [ref=e338]: 9天前
+                - text:     
+              - generic [ref=e339] [cursor=pointer]:
+                - generic [ref=e340]:
+                  - generic "你是什么模型？" [ref=e341]
+                  - generic [ref=e342]: 9天前
+                - text:     
+              - generic [ref=e343] [cursor=pointer]:
+                - generic [ref=e344]:
+                  - generic "你好" [ref=e345]
+                  - generic [ref=e346]: 9天前
+                - text:     
+              - generic [ref=e347] [cursor=pointer]:
+                - generic [ref=e348]:
+                  - generic "你好" [ref=e349]
+                  - generic [ref=e350]: 10天前
+                - text:     
+              - generic [ref=e351] [cursor=pointer]:
+                - generic [ref=e352]:
+                  - generic "给我尝试做一个 \"preview_url" [ref=e353]
+                  - generic [ref=e354]: 10天前
+                - text:     
+              - generic [ref=e355] [cursor=pointer]:
+                - generic [ref=e356]:
+                  - generic "你好呀" [ref=e357]
+                  - generic [ref=e358]: 10天前
+                - text:     
+              - generic [ref=e359] [cursor=pointer]:
+                - generic [ref=e360]:
+                  - generic "哈咯" [ref=e361]
+                  - generic [ref=e362]: 11天前
+                - text:     
+              - generic [ref=e363] [cursor=pointer]:
+                - generic [ref=e364]:
+                  - generic "你好" [ref=e365]
+                  - generic [ref=e366]: 11天前
+                - text:     
+              - generic [ref=e367] [cursor=pointer]:
+                - generic [ref=e368]:
+                  - generic "哈喽" [ref=e369]
+                  - generic [ref=e370]: 11天前
+                - text:     
+              - generic [ref=e371] [cursor=pointer]:
+                - generic [ref=e372]:
+                  - generic "询问我的个人信息 一个问题即可" [ref=e373]
+                  - generic [ref=e374]: 11天前
+                - text:     
+              - generic [ref=e375] [cursor=pointer]:
+                - generic [ref=e376]:
+                  - generic "询问我的个人信息 一个问题即可" [ref=e377]
+                  - generic [ref=e378]: 11天前
+                - text:     
+              - generic [ref=e379] [cursor=pointer]:
+                - generic [ref=e380]:
+                  - generic "你好" [ref=e381]
+                  - generic [ref=e382]: 12天前
+                - text:     
+              - generic [ref=e383] [cursor=pointer]:
+                - generic [ref=e384]:
+                  - generic "哈喽" [ref=e385]
+                  - generic [ref=e386]: 12天前
+                - text:     
+              - generic [ref=e387] [cursor=pointer]:
+                - generic [ref=e388]:
+                  - generic "查询下最新ai资讯 一轮即可" [ref=e389]
+                  - generic [ref=e390]: 12天前
+                - text:     
+              - generic [ref=e391] [cursor=pointer]:
+                - generic [ref=e392]:
+                  - generic "你好呀" [ref=e393]
+                  - generic [ref=e394]: 13天前
+                - text:     
+              - generic [ref=e395] [cursor=pointer]:
+                - generic [ref=e396]:
+                  - generic "哈喽" [ref=e397]
+                  - generic [ref=e398]: 13天前
+                - text:     
+              - generic [ref=e399] [cursor=pointer]:
+                - generic [ref=e400]:
+                  - generic "查询下最新ai资讯" [ref=e401]
+                  - generic [ref=e402]: 13天前
+                - text:     
+              - generic [ref=e403] [cursor=pointer]:
+                - generic [ref=e404]:
+                  - generic "查询下最新ai资讯一次即可" [ref=e405]
+                  - generic [ref=e406]: 13天前
+                - text:     
+              - generic [ref=e407] [cursor=pointer]:
+                - generic [ref=e408]:
+                  - generic "查询下最新ai资讯1次即可" [ref=e409]
+                  - generic [ref=e410]: 13天前
+                - text:     
+              - generic [ref=e411] [cursor=pointer]:
+                - generic [ref=e412]:
+                  - generic "帮我搜索今日国内网最新资讯 两轮搜索即可" [ref=e413]
+                  - generic [ref=e414]: 13天前
+                - text:     
+              - generic [ref=e415] [cursor=pointer]:
+                - generic [ref=e416]:
+                  - generic "这个是什么？" [ref=e417]
+                  - generic [ref=e418]: 13天前
+                - text:     
+              - generic [ref=e419] [cursor=pointer]:
+                - generic [ref=e420]:
+                  - generic "这个文件夹里的 这个文件路径给我看下" [ref=e421]
+                  - generic [ref=e422]: 13天前
+                - text:     
+              - generic [ref=e423] [cursor=pointer]:
+                - generic [ref=e424]:
+                  - generic "你好嗷嗷啊" [ref=e425]
+                  - generic [ref=e426]: 13天前
+                - text:     
+              - generic [ref=e427] [cursor=pointer]:
+                - generic [ref=e428]:
+                  - generic "你好啊" [ref=e429]
+                  - generic [ref=e430]: 13天前
+                - text:     
+              - generic [ref=e431] [cursor=pointer]:
+                - generic [ref=e432]:
+                  - generic "查询下最新ai资讯3轮即可" [ref=e433]
+                  - generic [ref=e434]: 13天前
+                - text:     
+              - generic [ref=e435] [cursor=pointer]:
+                - generic [ref=e436]:
+                  - generic "请在当前工作空间依次调用全部工具做一次演" [ref=e437]
+                  - generic [ref=e438]: 13天前
+                - text:     
+              - generic [ref=e439] [cursor=pointer]:
+                - generic [ref=e440]:
+                  - generic "请在当前工作空间依次调用全部工具做一次演" [ref=e441]
+                  - generic [ref=e442]: 13天前
+                - text:     
+              - generic [ref=e443] [cursor=pointer]:
+                - generic [ref=e444]:
+                  - generic "查询1次新闻 直接给我结论ai的" [ref=e445]
+                  - generic [ref=e446]: 14天前
+                - text:     
+              - generic [ref=e447] [cursor=pointer]:
+                - generic [ref=e448]:
+                  - generic "使用下rg执行下" [ref=e449]
+                  - generic [ref=e450]: 14天前
+                - text:     
+              - generic [ref=e451] [cursor=pointer]:
+                - generic [ref=e452]:
+                  - generic "执行下rg命令执行下" [ref=e453]
+                  - generic [ref=e454]: 14天前
+                - text:     
+              - generic [ref=e455] [cursor=pointer]:
+                - generic [ref=e456]:
+                  - generic "是否可以优化下直接skill的核心内容汇" [ref=e457]
+                  - generic [ref=e458]: 14天前
+                - text:     
+              - generic [ref=e459] [cursor=pointer]:
+                - generic [ref=e460]:
+                  - generic "看下他一次执行了哪些工具为什么这么高效" [ref=e461]
+                  - generic [ref=e462]: 14天前
+                - text:     
+              - generic [ref=e463] [cursor=pointer]:
+                - generic [ref=e464]:
+                  - generic "查询下最新的ai资讯 3轮即可" [ref=e465]
+                  - generic [ref=e466]: 14天前
+                - text:     
+              - generic [ref=e467] [cursor=pointer]:
+                - generic [ref=e468]:
+                  - generic "查询下最新的天气，杭州、北京、上海 做一" [ref=e469]
+                  - generic [ref=e470]: 15天前
+                - text:     
+              - generic [ref=e471] [cursor=pointer]:
+                - generic [ref=e472]:
+                  - generic "查询下最新的天气，杭州、北京、上海 做一" [ref=e473]
+                  - generic [ref=e474]: 15天前
+                - text:     
+              - generic [ref=e475] [cursor=pointer]:
+                - generic [ref=e476]:
+                  - generic "哈咯" [ref=e477]
+                  - generic [ref=e478]: 15天前
+                - text:     
+              - generic [ref=e479] [cursor=pointer]:
+                - generic [ref=e480]:
+                  - generic "查询下最新的ai资讯 3轮即可" [ref=e481]
+                  - generic [ref=e482]: 15天前
+                - text:     
+              - generic [ref=e483] [cursor=pointer]:
+                - generic [ref=e484]:
+                  - generic "查询下最新ai资讯 一轮查询即可" [ref=e485]
+                  - generic [ref=e486]: 15天前
+                - text:     
+              - generic [ref=e487] [cursor=pointer]:
+                - generic [ref=e488]:
+                  - generic "你好" [ref=e489]
+                  - generic [ref=e490]: 16天前
+                - text:     
+              - generic [ref=e491] [cursor=pointer]:
+                - generic [ref=e492]:
+                  - generic "123" [ref=e493]
+                  - generic [ref=e494]: 16天前
+                - text:     
+              - generic [ref=e495] [cursor=pointer]:
+                - generic [ref=e496]:
+                  - generic "哈喽" [ref=e497]
+                  - generic [ref=e498]: 16天前
+                - text:     
+              - generic [ref=e499] [cursor=pointer]:
+                - generic [ref=e500]:
+                  - generic "你好呀" [ref=e501]
+                  - generic [ref=e502]: 16天前
+                - text:     
+              - generic [ref=e503] [cursor=pointer]:
+                - generic [ref=e504]:
+                  - generic "12312" [ref=e505]
+                  - generic [ref=e506]: 16天前
+                - text:     
+              - generic [ref=e507] [cursor=pointer]:
+                - generic [ref=e508]:
+                  - generic "使用下openreach skill，帮" [ref=e509]
+                  - generic [ref=e510]: 16天前
+                - text:     
+              - generic [ref=e511] [cursor=pointer]:
+                - generic [ref=e512]:
+                  - generic "123" [ref=e513]
+                  - generic [ref=e514]: 16天前
+                - text:     
+              - generic [ref=e515] [cursor=pointer]:
+                - generic [ref=e516]:
+                  - generic "这个以及 看下内容是什么？" [ref=e517]
+                  - generic [ref=e518]: 16天前
+                - text:     
+              - generic [ref=e519] [cursor=pointer]:
+                - generic [ref=e520]:
+                  - generic "1" [ref=e521]
+                  - generic [ref=e522]: 16天前
+                - text:     
+              - generic [ref=e523] [cursor=pointer]:
+                - generic [ref=e524]:
+                  - generic "你好" [ref=e525]
+                  - generic [ref=e526]: 16天前
+                - text:     
+              - generic [ref=e527] [cursor=pointer]:
+                - generic [ref=e528]:
+                  - generic "你好啊" [ref=e529]
+                  - generic [ref=e530]: 16天前
+                - text:     
+              - generic [ref=e531] [cursor=pointer]:
+                - generic [ref=e532]:
+                  - generic "你好" [ref=e533]
+                  - generic [ref=e534]: 16天前
+                - text:     
+              - generic [ref=e535] [cursor=pointer]:
+                - generic [ref=e536]:
+                  - generic "你好" [ref=e537]
+                  - generic [ref=e538]: 16天前
+                - text:     
+              - generic [ref=e539] [cursor=pointer]:
+                - generic [ref=e540]:
+                  - generic "你好" [ref=e541]
+                  - generic [ref=e542]: 16天前
+                - text:     
+              - generic [ref=e543] [cursor=pointer]:
+                - generic [ref=e544]:
+                  - generic "你好" [ref=e545]
+                  - generic [ref=e546]: 16天前
+                - text:     
+              - generic [ref=e547] [cursor=pointer]:
+                - generic [ref=e548]:
+                  - generic "你好" [ref=e549]
+                  - generic [ref=e550]: 16天前
+                - text:     
+              - generic [ref=e551] [cursor=pointer]:
+                - generic [ref=e552]:
+                  - generic "你好" [ref=e553]
+                  - generic [ref=e554]: 16天前
+                - text:     
+              - generic [ref=e555] [cursor=pointer]:
+                - generic [ref=e556]:
+                  - generic "你好" [ref=e557]
+                  - generic [ref=e558]: 16天前
+                - text:     
+              - generic [ref=e559] [cursor=pointer]:
+                - generic [ref=e560]:
+                  - generic "23" [ref=e561]
+                  - generic [ref=e562]: 16天前
+                - text:     
+              - generic [ref=e563] [cursor=pointer]:
+                - generic [ref=e564]:
+                  - generic "以及 这个图片看下内容是什么" [ref=e565]
+                  - generic [ref=e566]: 16天前
+                - text:     
+              - generic [ref=e567] [cursor=pointer]:
+                - generic [ref=e568]:
+                  - generic "阅读下这个图片内容情况" [ref=e569]
+                  - generic [ref=e570]: 16天前
+                - text:     
+              - generic [ref=e571] [cursor=pointer]:
+                - generic [ref=e572]:
+                  - generic "你好" [ref=e573]
+                  - generic [ref=e574]: 16天前
+                - text:     
+              - generic [ref=e575] [cursor=pointer]:
+                - generic [ref=e576]:
+                  - generic "你好" [ref=e577]
+                  - generic [ref=e578]: 17天前
+                - text:     
+              - generic [ref=e579] [cursor=pointer]:
+                - generic [ref=e580]:
+                  - generic "这篇文章路径在哪里 还有这个路径" [ref=e581]
+                  - generic [ref=e582]: 17天前
+                - text:     
+              - generic [ref=e583] [cursor=pointer]:
+                - generic [ref=e584]:
+                  - generic "哈喽" [ref=e585]
+                  - generic [ref=e586]: 17天前
+                - text:     
+              - generic [ref=e587] [cursor=pointer]:
+                - generic [ref=e588]:
+                  - generic "这篇文档的路径在哪里" [ref=e589]
+                  - generic [ref=e590]: 17天前
+                - text:     
+              - generic [ref=e591] [cursor=pointer]:
+                - generic [ref=e592]:
+                  - generic "这个图片内容情况" [ref=e593]
+                  - generic [ref=e594]: 17天前
+                - text:     
+              - generic [ref=e595] [cursor=pointer]:
+                - generic [ref=e596]:
+                  - generic "哈哈哈" [ref=e597]
+                  - generic [ref=e598]: 17天前
+                - text:     
+              - generic [ref=e599] [cursor=pointer]:
+                - generic [ref=e600]:
+                  - generic "你好" [ref=e601]
+                  - generic [ref=e602]: 17天前
+                - text:     
+              - generic [ref=e603] [cursor=pointer]:
+                - generic [ref=e604]:
+                  - generic "你好" [ref=e605]
+                  - generic [ref=e606]: 18天前
+                - text:     
+              - generic [ref=e607] [cursor=pointer]:
+                - generic [ref=e608]:
+                  - generic "快速帮我做一个长路java微信公众号主题" [ref=e609]
+                  - generic [ref=e610]: 18天前
+                - text:     
+              - generic [ref=e611] [cursor=pointer]:
+                - generic [ref=e612]:
+                  - generic "使用/Users/edy/changlu" [ref=e613]
+                  - generic [ref=e614]: 18天前
+                - text:     
+              - generic [ref=e615] [cursor=pointer]:
+                - generic [ref=e616]:
+                  - generic "模型列表页面请支持下复制按钮，在编辑左边" [ref=e617]
+                  - generic [ref=e618]: 18天前
+                - text:     
+              - generic [ref=e619] [cursor=pointer]:
+                - generic [ref=e620]:
+                  - generic "调研下最新ai资讯 最近1小时" [ref=e621]
+                  - generic [ref=e622]: 18天前
+                - text:     
+              - generic [ref=e623] [cursor=pointer]:
+                - generic [ref=e624]:
+                  - generic "123‘" [ref=e625]
+                  - generic [ref=e626]: 18天前
+                - text:     
+              - generic [ref=e627] [cursor=pointer]:
+                - generic [ref=e628]:
+                  - generic "你好" [ref=e629]
+                  - generic [ref=e630]: 18天前
+                - text:     
+              - generic [ref=e631] [cursor=pointer]:
+                - generic [ref=e632]:
+                  - generic "你好" [ref=e633]
+                  - generic [ref=e634]: 18天前
+                - text:     
+              - generic [ref=e635] [cursor=pointer]:
+                - generic [ref=e636]:
+                  - generic "你好" [ref=e637]
+                  - generic [ref=e638]: 20天前
+                - text:     
+              - generic [ref=e639] [cursor=pointer]:
+                - generic [ref=e640]:
+                  - generic "你好" [ref=e641]
+                  - generic [ref=e642]: 20天前
+                - text:     
+              - generic [ref=e643] [cursor=pointer]:
+                - generic [ref=e644]:
+                  - generic "查看下当前目录" [ref=e645]
+                  - generic [ref=e646]: 21天前
+                - text:     
+              - generic [ref=e647] [cursor=pointer]:
+                - generic [ref=e648]:
+                  - generic "你可以快速生成一个pptx嘛 精美的介绍" [ref=e649]
+                  - generic [ref=e650]: 21天前
+                - text:     
+              - generic [ref=e651] [cursor=pointer]:
+                - generic [ref=e652]:
+                  - generic "查询下距离现在最近的ai信息 表格给我即" [ref=e653]
+                  - generic [ref=e654]: 22天前
+                - text:     
+              - generic [ref=e655] [cursor=pointer]:
+                - generic [ref=e656]:
+                  - generic "你有什么skill" [ref=e657]
+                  - generic [ref=e658]: 22天前
+                - text:     
+              - generic [ref=e659] [cursor=pointer]:
+                - generic [ref=e660]:
+                  - generic "你好" [ref=e661]
+                  - generic [ref=e662]: 22天前
+                - text:     
+              - generic [ref=e663] [cursor=pointer]:
+                - generic [ref=e664]:
+                  - generic "你好" [ref=e665]
+                  - generic [ref=e666]: 22天前
+                - text:     
+              - generic [ref=e667] [cursor=pointer]:
+                - generic [ref=e668]:
+                  - generic "你好呀" [ref=e669]
+                  - generic [ref=e670]: 23天前
+                - text:     
+              - generic [ref=e671] [cursor=pointer]:
+                - generic [ref=e672]:
+                  - generic "你好呀" [ref=e673]
+                  - generic [ref=e674]: 23天前
+                - text:     
+              - generic [ref=e675] [cursor=pointer]:
+                - generic [ref=e676]:
+                  - generic "你好" [ref=e677]
+                  - generic [ref=e678]: 23天前
+                - text:     
+              - generic [ref=e679] [cursor=pointer]:
+                - generic [ref=e680]:
+                  - generic "你好呀" [ref=e681]
+                  - generic [ref=e682]: 23天前
+                - text:     
+              - generic [ref=e683] [cursor=pointer]:
+                - generic [ref=e684]:
+                  - generic "哈喽" [ref=e685]
+                  - generic [ref=e686]: 23天前
+                - text:     
+              - generic [ref=e687] [cursor=pointer]:
+                - generic [ref=e688]:
+                  - generic "你好" [ref=e689]
+                  - generic [ref=e690]: 23天前
+                - text:     
+              - generic [ref=e691] [cursor=pointer]:
+                - generic [ref=e692]:
+                  - generic "哈喽" [ref=e693]
+                  - generic [ref=e694]: 23天前
+                - text:     
+              - generic [ref=e695] [cursor=pointer]:
+                - generic [ref=e696]:
+                  - generic "你好" [ref=e697]
+                  - generic [ref=e698]: 23天前
+                - text:     
+              - generic [ref=e699] [cursor=pointer]:
+                - generic [ref=e700]:
+                  - generic "哈喽" [ref=e701]
+                  - generic [ref=e702]: 23天前
+                - text:     
+              - generic [ref=e703] [cursor=pointer]:
+                - generic [ref=e704]:
+                  - generic "哈喽" [ref=e705]
+                  - generic [ref=e706]: 23天前
+                - text:     
+              - generic [ref=e707] [cursor=pointer]:
+                - generic [ref=e708]:
+                  - generic "你好" [ref=e709]
+                  - generic [ref=e710]: 23天前
+                - text:     
+              - generic [ref=e711] [cursor=pointer]:
+                - generic [ref=e712]:
+                  - generic "你好呀" [ref=e713]
+                  - generic [ref=e714]: 23天前
+                - text:     
+              - generic [ref=e715] [cursor=pointer]:
+                - generic [ref=e716]:
+                  - generic "hi" [ref=e717]
+                  - generic [ref=e718]: 23天前
+                - text:     
+              - generic [ref=e719] [cursor=pointer]:
+                - generic [ref=e720]:
+                  - generic "你好" [ref=e721]
+                  - generic [ref=e722]: 23天前
+                - text:     
+              - generic [ref=e723] [cursor=pointer]:
+                - generic [ref=e724]:
+                  - generic "你现在在哪个空间呢？" [ref=e725]
+                  - generic [ref=e726]: 23天前
+                - text:     
+              - generic [ref=e727] [cursor=pointer]:
+                - generic [ref=e728]:
+                  - generic "hi" [ref=e729]
+                  - generic [ref=e730]: 23天前
+                - text:     
+              - generic [ref=e731] [cursor=pointer]:
+                - generic [ref=e732]:
+                  - generic "查询下最新的ai资讯 三轮检索即可" [ref=e733]
+                  - generic [ref=e734]: 23天前
+                - text:     
+              - generic [ref=e735] [cursor=pointer]:
+                - generic [ref=e736]:
+                  - generic "查询下最新的ai资讯" [ref=e737]
+                  - generic [ref=e738]: 23天前
+                - text:     
+              - generic [ref=e739] [cursor=pointer]:
+                - generic [ref=e740]:
+                  - generic "你好呀" [ref=e741]
+                  - generic [ref=e742]: 23天前
+                - text:     
+              - generic [ref=e743] [cursor=pointer]:
+                - generic [ref=e744]:
+                  - generic "你在哪个目录下" [ref=e745]
+                  - generic [ref=e746]: 23天前
+                - text:     
+              - generic [ref=e747] [cursor=pointer]:
+                - generic [ref=e748]:
+                  - generic "你是谁？" [ref=e749]
+                  - generic [ref=e750]: 23天前
+                - text:     
+              - generic [ref=e751] [cursor=pointer]:
+                - generic [ref=e752]:
+                  - generic "我现在在哪里" [ref=e753]
+                  - generic [ref=e754]: 24天前
+                - text:     
+              - generic [ref=e755] [cursor=pointer]:
+                - generic [ref=e756]:
+                  - generic "你好" [ref=e757]
+                  - generic [ref=e758]: 24天前
+                - text:     
+              - generic [ref=e759] [cursor=pointer]:
+                - generic [ref=e760]:
+                  - generic "你好呀" [ref=e761]
+                  - generic [ref=e762]: 24天前
+                - text:     
+              - generic [ref=e763] [cursor=pointer]:
+                - generic [ref=e764]:
+                  - generic "你好呀啊" [ref=e765]
+                  - generic [ref=e766]: 24天前
+                - text:     
+              - generic [ref=e767] [cursor=pointer]:
+                - generic [ref=e768]:
+                  - generic "你好呀" [ref=e769]
+                  - generic [ref=e770]: 27天前
+                - text:     
+              - generic [ref=e771] [cursor=pointer]:
+                - generic [ref=e772]:
+                  - generic "你现在在哪个目录下呢？" [ref=e773]
+                  - generic [ref=e774]: 28天前
+                - text:     
+              - generic [ref=e775] [cursor=pointer]:
+                - generic [ref=e776]:
+                  - generic "做一个星光页面并打开" [ref=e777]
+                  - generic [ref=e778]: 29天前
+                - text:     
+              - generic [ref=e779] [cursor=pointer]:
+                - generic [ref=e780]:
+                  - generic "做一个星光页面并打开" [ref=e781]
+                  - generic [ref=e782]: 29天前
+                - text:     
+              - generic [ref=e783] [cursor=pointer]:
+                - generic [ref=e784]:
+                  - generic "你好呀" [ref=e785]
+                  - generic [ref=e786]: 30天前
+                - text:     
+              - generic [ref=e787] [cursor=pointer]:
+                - generic [ref=e788]:
+                  - generic "你好呀" [ref=e789]
+                  - generic [ref=e790]: 30天前
+                - text:     
+              - generic [ref=e791] [cursor=pointer]:
+                - generic [ref=e792]:
+                  - generic "哈喽" [ref=e793]
+                  - generic [ref=e794]: 31天前
+                - text:     
+              - generic [ref=e795] [cursor=pointer]:
+                - generic [ref=e796]:
+                  - generic "查询下最新的ai资讯" [ref=e797]
+                  - generic [ref=e798]: 32天前
+                - text:     
+              - generic [ref=e799] [cursor=pointer]:
+                - generic [ref=e800]:
+                  - generic "查询下最新ai资讯吧" [ref=e801]
+                  - generic [ref=e802]: 33天前
+                - text:     
+              - generic [ref=e803] [cursor=pointer]:
+                - generic [ref=e804]:
+                  - generic "你好呀" [ref=e805]
+                  - generic [ref=e806]: 37天前
+                - text:     
+              - generic [ref=e807] [cursor=pointer]:
+                - generic [ref=e808]:
+                  - generic "哈喽" [ref=e809]
+                  - generic [ref=e810]: 33天前
+                - text:     
+              - generic [ref=e811] [cursor=pointer]:
+                - generic [ref=e812]:
+                  - generic "你是谁？" [ref=e813]
+                  - generic [ref=e814]: 37天前
+                - text:     
+              - generic [ref=e815] [cursor=pointer]:
+                - generic [ref=e816]:
+                  - generic "你是？" [ref=e817]
+                  - generic [ref=e818]: 37天前
+                - text:     
+              - generic [ref=e819] [cursor=pointer]:
+                - generic [ref=e820]:
+                  - generic "你是谁？" [ref=e821]
+                  - generic [ref=e822]: 37天前
+                - text:     
+              - generic [ref=e823] [cursor=pointer]:
+                - generic [ref=e824]:
+                  - generic "你是谁呀？" [ref=e825]
+                  - generic [ref=e826]: 37天前
+                - text:     
+              - generic [ref=e827] [cursor=pointer]:
+                - generic [ref=e828]:
+                  - generic "你是谁呀" [ref=e829]
+                  - generic [ref=e830]: 37天前
+                - text:     
+              - generic [ref=e831] [cursor=pointer]:
+                - generic [ref=e832]:
+                  - generic "你好" [ref=e833]
+                  - generic [ref=e834]: 37天前
+                - text:     
+              - generic [ref=e835] [cursor=pointer]:
+                - generic [ref=e836]:
+                  - generic "你是谁？" [ref=e837]
+                  - generic [ref=e838]: 37天前
+                - text:     
+              - generic [ref=e839] [cursor=pointer]:
+                - generic [ref=e840]:
+                  - generic "你是谁呢？" [ref=e841]
+                  - generic [ref=e842]: 37天前
+                - text:     
+              - generic [ref=e843] [cursor=pointer]:
+                - generic [ref=e844]:
+                  - generic "你是谁呀？" [ref=e845]
+                  - generic [ref=e846]: 38天前
+                - text:     
+              - generic [ref=e847] [cursor=pointer]:
+                - generic [ref=e848]:
+                  - generic "你是谁？" [ref=e849]
+                  - generic [ref=e850]: 38天前
+                - text:     
+              - generic [ref=e851] [cursor=pointer]:
+                - generic [ref=e852]:
+                  - generic "你好" [ref=e853]
+                  - generic [ref=e854]: 38天前
+                - text:     
+              - generic [ref=e855] [cursor=pointer]:
+                - generic [ref=e856]:
+                  - generic "你好" [ref=e857]
+                  - generic [ref=e858]: 38天前
+                - text:     
+          - generic [ref=e31]:
+            - button "工作空间 (18) " [ref=e859] [cursor=pointer]:
+              - generic [ref=e33]: 工作空间 (18)
+              - generic [ref=e34]: 
+            - generic [ref=e35]:
+              - generic [ref=e860]:
+                - button "dtstack-2026-zhounianqing   在此项目空间新建会话" [ref=e861] [cursor=pointer]:
+                  - img [ref=e862]
+                  - generic "/Users/edy/changlu_workspace/daishuyun/活动/2026年周年庆/dtstack-2026-zhounianqing" [ref=e864]: dtstack-2026-zhounianqing
+                  - generic [ref=e865]: 
+                  - generic [ref=e866]:
+                    - button "":
+                      - generic: 
+                    - text:   
+                  - button "在此项目空间新建会话":
+                    - img
+                - text:     
+              - button "内部分享实践   在此项目空间新建会话" [ref=e868] [cursor=pointer]:
+                - img [ref=e869]
+                - generic "/Users/edy/changlu_workspace/daishuyun/code/ai-docs/26年下半年/内部分享实践" [ref=e871]: 内部分享实践
+                - generic [ref=e872]: 
+                - generic [ref=e873]:
+                  - button "":
+                    - generic: 
+                  - text:   
+                - button "在此项目空间新建会话":
+                  - img
+              - generic [ref=e874]:
+                - button "quickuseaiworks   在此项目空间新建会话" [ref=e875] [cursor=pointer]:
+                  - img [ref=e876]
+                  - generic "/Users/edy/changlu_workspace/daishuyun/code/dtstack/quickuseaiworks" [ref=e878]: quickuseaiworks
+                  - generic [ref=e879]: 
+                  - generic [ref=e880]:
+                    - button "":
+                      - generic: 
+                    - text:   
+                  - button "在此项目空间新建会话":
+                    - img
+                - text:     
+              - generic [ref=e881]:
+                - button "sqlparserx   在此项目空间新建会话" [ref=e882] [cursor=pointer]:
+                  - img [ref=e883]
+                  - generic "/Users/edy/changlu_workspace/daishuyun/code/diy/sqlparserx" [ref=e885]: sqlparserx
+                  - generic [ref=e886]: 
+                  - generic [ref=e887]:
+                    - button "":
+                      - generic: 
+                    - text:   
+                  - button "在此项目空间新建会话":
+                    - img
+                - text:          
+              - button "SQLParser   在此项目空间新建会话" [ref=e889] [cursor=pointer]:
+                - img [ref=e890]
+                - generic "/Users/edy/changlu_workspace/daishuyun/code/SQLParser" [ref=e892]: SQLParser
+                - generic [ref=e893]: 
+                - generic [ref=e894]:
+                  - button "":
+                    - generic: 
+                  - text:   
+                - button "在此项目空间新建会话":
+                  - img
+              - generic [ref=e895]:
+                - button "dt-insight   在此项目空间新建会话" [ref=e896] [cursor=pointer]:
+                  - img [ref=e897]
+                  - generic "/Users/edy/changlu_workspace/daishuyun/code/dtstack/dt-insight" [ref=e899]: dt-insight
+                  - generic [ref=e900]: 
+                  - generic [ref=e901]:
+                    - button "":
+                      - generic: 
+                    - text:   
+                  - button "在此项目空间新建会话":
+                    - img
+                - text:     
+              - generic [ref=e902]:
+                - button "dt-public-service(custom)   在此项目空间新建会话" [ref=e903] [cursor=pointer]:
+                  - img [ref=e904]
+                  - generic "/Users/edy/changlu_workspace/daishuyun/code/dtstack/custumitem/dt-public-service" [ref=e906]: dt-public-service(custom)
+                  - generic [ref=e907]: 
+                  - generic [ref=e908]:
+                    - button "":
+                      - generic: 
+                    - text:   
+                  - button "在此项目空间新建会话":
+                    - img
+                - text:                    
+              - generic [ref=e909]:
+                - button "dt-public-service   在此项目空间新建会话" [ref=e910] [cursor=pointer]:
+                  - img [ref=e911]
+                  - generic "/Users/edy/changlu_workspace/daishuyun/code/dtstack/dt-public-service" [ref=e913]: dt-public-service
+                  - generic [ref=e914]: 
+                  - generic [ref=e915]:
+                    - button "":
+                      - generic: 
+                    - text:   
+                  - button "在此项目空间新建会话":
+                    - img
+                - text:                                                       
+              - generic [ref=e916]:
+                - button "Taier   在此项目空间新建会话" [ref=e917] [cursor=pointer]:
+                  - img [ref=e918]
+                  - generic "/Users/edy/changlu_workspace/opensource/Taier" [ref=e920]: Taier
+                  - generic [ref=e921]: 
+                  - generic [ref=e922]:
+                    - button "":
+                      - generic: 
+                    - text:   
+                  - button "在此项目空间新建会话":
+                    - img
+                - text:               
+              - generic [ref=e923]:
+                - button "codes   在此项目空间新建会话" [ref=e924] [cursor=pointer]:
+                  - img [ref=e925]
+                  - generic "/Users/edy/changlu_workspace/daishuyun/kangaroo-cloud/04绩效考核/26年下半年/内部分享/codes" [ref=e927]: codes
+                  - generic [ref=e928]: 
+                  - generic [ref=e929]:
+                    - button "":
+                      - generic: 
+                    - text:   
+                  - button "在此项目空间新建会话":
+                    - img
+                - text:     
+              - generic [ref=e930]:
+                - button "dtstack-skills   在此项目空间新建会话" [ref=e931] [cursor=pointer]:
+                  - img [ref=e932]
+                  - generic "/Users/edy/changlu_workspace/daishuyun/code/dtstack/dtstack-skills" [ref=e934]: dtstack-skills
+                  - generic [ref=e935]: 
+                  - generic [ref=e936]:
+                    - button "":
+                      - generic: 
+                    - text:   
+                  - button "在此项目空间新建会话":
+                    - img
+                - text:          
+              - generic [ref=e937]:
+                - button "AgentForge   在此项目空间新建会话" [ref=e938] [cursor=pointer]:
+                  - img [ref=e939]
+                  - generic "/Users/edy/changlu_workspace/mymd/我的开源项目/AgentForge" [ref=e941]: AgentForge
+                  - generic [ref=e942]: 
+                  - generic [ref=e943]:
+                    - button "":
+                      - generic: 
+                    - text:   
+                  - button "在此项目空间新建会话":
+                    - img
+                - text:                                                       
+              - generic [ref=e944]:
+                - button "AgentForge-Desktop   在此项目空间新建会话" [ref=e945] [cursor=pointer]:
+                  - img [ref=e946]
+                  - generic "/Users/edy/changlu_workspace/mymd/我的开源项目/AgentForge-Desktop" [ref=e948]: AgentForge-Desktop
+                  - generic [ref=e949]: 
+                  - generic [ref=e950]:
+                    - button "":
+                      - generic: 
+                    - text:   
+                  - button "在此项目空间新建会话":
+                    - img
+                - text:                                                                                                                                                                                         
+              - generic [ref=e951]:
+                - button "opencode   在此项目空间新建会话" [ref=e952] [cursor=pointer]:
+                  - img [ref=e953]
+                  - generic "/Users/edy/changlu_workspace/opensource/ai/opencode" [ref=e955]: opencode
+                  - generic [ref=e956]: 
+                  - generic [ref=e957]:
+                    - button "":
+                      - generic: 
+                    - text:   
+                  - button "在此项目空间新建会话":
+                    - img
+                - text:     
+              - generic [ref=e958]:
+                - button "123   在此项目空间新建会话" [ref=e959] [cursor=pointer]:
+                  - img [ref=e960]
+                  - generic "/Users/edy/.agentforge-desktop/workspace/123" [ref=e962]: "123"
+                  - generic [ref=e963]: 
+                  - generic [ref=e964]:
+                    - button "":
+                      - generic: 
+                    - text:   
+                  - button "在此项目空间新建会话":
+                    - img
+                - text:     
+              - generic [ref=e965]:
+                - button "dagschedulex   在此项目空间新建会话" [ref=e966] [cursor=pointer]:
+                  - img [ref=e967]
+                  - generic "/Users/edy/changlu_workspace/daishuyun/code/dtstack/custumitem/dagschedulex" [ref=e969]: dagschedulex
+                  - generic [ref=e970]: 
+                  - generic [ref=e971]:
+                    - button "":
+                      - generic: 
+                    - text:   
+                  - button "在此项目空间新建会话":
+                    - img
+                - text:                                        
+              - generic [ref=e972]:
+                - button "测试   在此项目空间新建会话" [ref=e973] [cursor=pointer]:
+                  - img [ref=e974]
+                  - generic "/Users/edy/.agentforge-desktop/workspace/测试" [ref=e976]: 测试
+                  - generic [ref=e977]: 
+                  - generic [ref=e978]:
+                    - button "":
+                      - generic: 
+                    - text:   
+                  - button "在此项目空间新建会话":
+                    - img
+                - text:     
+              - generic [ref=e979]:
+                - button "红色主题pptx   在此项目空间新建会话" [ref=e980] [cursor=pointer]:
+                  - img [ref=e981]
+                  - generic "/Users/edy/红色主题pptx" [ref=e983]: 红色主题pptx
+                  - generic [ref=e984]: 
+                  - generic [ref=e985]:
+                    - button "":
+                      - generic: 
+                    - text:   
+                  - button "在此项目空间新建会话":
+                    - img
+                - text:     
+        - generic [ref=e37]:
+          - generic "bob · 280 积分（点击管理平台账号）" [ref=e38] [cursor=pointer]:
+            - generic [ref=e39]: 鲍
+            - generic [ref=e40]:
+              - generic [ref=e41]: 鲍勃3
+              - generic [ref=e42]: 280 积分
+          - button "" [ref=e43] [cursor=pointer]:
+            - generic [ref=e44]: 
+      - main [ref=e45]:
+        - generic [ref=e46]:
+          - generic [ref=e48]: 新对话
+          - button "任务看板" [ref=e50] [cursor=pointer]:
+            - img [ref=e51]
+            - generic [ref=e986]: "1"
+        - generic [ref=e55]:
+          - heading "有问题，找AgentForge" [level=2] [ref=e60]
+          - generic [ref=e62]:
+            - generic [ref=e63]:
+              - textbox [ref=e65]: 今天帮你做些什么？
+              - generic [ref=e66]:
+                - button "添加本地资源" [ref=e68] [cursor=pointer]:
+                  - img [ref=e69]
+                - button "默认权限 " [ref=e73] [cursor=pointer]:
+                  - img [ref=e74]
+                  - generic [ref=e77]: 默认权限
+                  - generic [ref=e78]: 
+                - generic [ref=e79]:
+                  - generic:
+                    - generic: 
+                    - generic: glm-5.3
+                    - generic: 
+                  - generic "当前对话模型" [ref=e80]:
+                    - generic [ref=e81]:
+                      - textbox "选择模型" [ref=e82] [cursor=pointer]: glm-5.3
+                      - generic [ref=e84] [cursor=pointer]: 
+                    - text:     
+              - button "发送" [disabled] [ref=e85]:
+                - img [ref=e86]
+            - generic [ref=e89]:
+              - generic [ref=e90]:
+                - text:                      
+                - button " 选择工作空间 " [ref=e92] [cursor=pointer]:
+                  - generic [ref=e93]: 
+                  - generic [ref=e94]: 选择工作空间
+                  - generic [ref=e95]: 
+              - text:  
+          - generic [ref=e96]: AI 生成内容可能不准确，请核对重要信息
+      - text:  
+  - dialog "平台账号" [ref=e988]:
+    - generic [ref=e989]:
+      - text: 平台账号
+      - button "Close" [ref=e990] [cursor=pointer]:
+        - generic [ref=e991]: 
+    - generic [ref=e992]:
+      - generic [ref=e993]:
+        - generic [ref=e994]: 鲍
+        - generic [ref=e995]: 鲍勃3
+      - paragraph [ref=e996]: 账号：bob
+      - paragraph [ref=e997]: 使用积分：280 积分
+      - button "退出登录" [ref=e999] [cursor=pointer]

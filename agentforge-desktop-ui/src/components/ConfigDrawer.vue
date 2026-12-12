@@ -43,12 +43,12 @@
             <el-form-item label="记忆最大消息数"><el-input-number v-model="agentForm.chatMemoryMaxMessages" :min="1" :max="100000" /></el-form-item>
             <el-form-item label="描述" class="form-span-2"><el-input v-model="agentForm.description" type="textarea" :rows="2" /></el-form-item>
             <el-form-item label="可用模型">
-              <el-select v-model="agentForm.modelIds" multiple placeholder="选择可用模型" style="width: 100%">
+            <el-select v-model="localModelIds" multiple placeholder="选择可用的自定义模型" style="width: 100%">
                 <el-option v-for="model in models" :key="model.id" :label="model.name" :value="model.id" />
               </el-select>
             </el-form-item>
             <el-form-item label="默认模型">
-              <el-select v-model="agentForm.defaultModelId" placeholder="选择默认模型" style="width: 100%">
+            <el-select v-model="localDefaultModelId" placeholder="选择默认的自定义模型" style="width: 100%">
                 <el-option v-for="model in selectableModels" :key="model.id" :label="model.name" :value="model.id" />
               </el-select>
             </el-form-item>
@@ -288,9 +288,19 @@ export default {
       if (this.modelCopyFromName) return '复制模型'
       return this.modelForm.id ? '编辑模型' : '新增模型'
     },
+    localModelIds: {
+      get() { return this.agentForm.modelIds.filter(id => id >= 0) },
+      set(ids) {
+        this.agentForm.modelIds = [...this.agentForm.modelIds.filter(id => id < 0), ...ids]
+      }
+    },
+    localDefaultModelId: {
+      get() { return this.agentForm.defaultModelId < 0 ? null : this.agentForm.defaultModelId },
+      set(id) { this.agentForm.defaultModelId = id }
+    },
     selectableModels() {
-      if (!this.agentForm.modelIds.length) return this.models
-      return this.models.filter((model) => this.agentForm.modelIds.includes(model.id))
+      if (!this.localModelIds.length) return this.models
+      return this.models.filter(model => this.localModelIds.includes(model.id))
     },
     canDetect() {
       return Boolean(window.electronAPI && window.electronAPI.detectEnhancement)

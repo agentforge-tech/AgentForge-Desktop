@@ -1,0 +1,17 @@
+# 本地数据库连接（增量 SQL 升级与服务运行共用）
+DB_HOST="127.0.0.1"
+DB_PORT="3306"
+DB_USER="root"
+DB_PASSWORD=""
+
+# 数据库名（需先手动创建；增量建表由 upgrate-sql.sh 执行）
+DB_NAME="agentforge-desktop-manage"
+
+# 本地 JDK 8 路径（留空时自动探测：macOS 用 /usr/libexec/java_home -v 1.8，否则取 PATH 中的 java）
+JAVA_HOME=""
+
+# 后端服务端口
+SERVICE_PORT="17543"
+
+# 固定系统管理员 admin 的初始密码（仅首次启动自举创建，之后可留空移除）
+PLATFORM_ADMIN_PASSWORD="admin12345"

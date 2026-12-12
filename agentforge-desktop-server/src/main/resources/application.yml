@@ -26,6 +26,11 @@ agentforge:
     cancel-wait-timeout-ms: ${AGENTFORGE_CHAT_CANCEL_WAIT_TIMEOUT_MS:15000}
     cancel-poll-interval-ms: ${AGENTFORGE_CHAT_CANCEL_POLL_INTERVAL_MS:200}
     chat-event-store-type: ${AGENTFORGE_CHAT_EVENT_STORE_TYPE:sqlite}
+    account:
+      # 平台接入开关：是否配置了统一后台；false 时前端不展示登录入口，接口按未启用处理
+      platform-enabled: ${AGENTFORGE_DESKTOP_ACCOUNT_PLATFORM_ENABLED:true}
+      # 统一后台根地址（不带 /open/v1 或 /v1）：服务端登录时解析，不向前端暴露
+      platform-base-url: ${AGENTFORGE_DESKTOP_ACCOUNT_BASE_URL:http://127.0.0.1:17543}
 
 logging:
   level:

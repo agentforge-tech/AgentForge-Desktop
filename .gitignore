@@ -15,6 +15,17 @@ dist/
 .vite/
 release/
 
+# agentforge-desktop-backend 编译打包与运行产物
+agentforge-desktop-backend/**/target/
+agentforge-desktop-backend/**/node_modules/
+agentforge-desktop-backend/**/dist/
+agentforge-desktop-backend/**/.vite/
+agentforge-desktop-backend/conf/static/
+agentforge-desktop-backend/bin/quick/deploy.conf
+agentforge-desktop-backend/run/
+agentforge-desktop-backend/backup/
+agentforge-desktop-backend/logs/
+
 # 桌面运行产物
 **/runtime/server/*.jar
 **/runtime/jre/

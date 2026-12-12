@@ -1,0 +1,406 @@
+package com.agentforge.backend.regression;
+
+import com.agentforge.backend.common.platform.PlatformException;
+import com.agentforge.backend.common.platform.Secrets;
+import com.agentforge.backend.config.PlatformErrors;
+import com.agentforge.backend.modules.auth.service.impl.AuthServiceImpl;
+import com.agentforge.backend.modules.credit.dao.UserCreditDao;
+import com.agentforge.backend.modules.credit.domain.pojo.UserCreditPojo;
+import com.agentforge.backend.modules.credit.service.ICreditService;
+import com.agentforge.backend.modules.gateway.service.impl.GatewayBillingServiceImpl;
+import com.agentforge.backend.modules.gateway.domain.dto.GatewayModelDto;
+import com.agentforge.backend.modules.gateway.domain.dto.GatewayGroupDto;
+import com.agentforge.backend.modules.gateway.domain.dto.GatewayUsageDto;
+import com.agentforge.backend.modules.gateway.domain.dto.GatewayReservation;
+import com.agentforge.backend.modules.gateway.service.GatewayService;
+import com.agentforge.backend.modules.gateway.service.IGatewayBillingService;
+import com.agentforge.backend.modules.gateway.service.IGatewayModelService;
+import com.agentforge.backend.modules.gateway.service.impl.GatewayModelServiceImpl;
+import com.agentforge.backend.modules.gateway.store.GatewayModelStoreImpl;
+import com.agentforge.backend.modules.gateway.store.GatewayBillingStoreImpl;
+import com.agentforge.backend.modules.gateway.controller.GatewayController;
+import com.agentforge.backend.modules.channel.domain.dto.ChannelRouteDto;
+import com.agentforge.backend.modules.gateway.domain.dto.GatewayChannelDto;
+import com.agentforge.backend.modules.group.service.IGroupService;
+import com.agentforge.backend.modules.model.service.IModelService;
+import com.agentforge.backend.modules.model.domain.vo.ModelProjectionVo;
+import com.agentforge.backend.modules.model.domain.vo.ModelProjectionListVo;
+import org.mockito.ArgumentCaptor;
+import com.agentforge.backend.modules.group.dao.GroupDao;
+import com.agentforge.backend.modules.group.domain.pojo.GroupPojo;
+import com.agentforge.backend.modules.group.domain.vo.GroupVo;
+import com.agentforge.backend.modules.group.service.impl.GroupServiceImpl;
+import com.agentforge.backend.modules.model.dao.ModelDao;
+import com.agentforge.backend.modules.model.domain.pojo.ModelPojo;
+import com.agentforge.backend.modules.model.domain.vo.ModelVo;
+import com.agentforge.backend.modules.model.service.impl.ModelServiceImpl;
+import com.agentforge.backend.modules.usage.dao.UsageLogDao;
+import com.agentforge.backend.modules.usage.domain.dto.UsageDetailDto;
+import com.agentforge.backend.modules.usage.domain.pojo.UsageLogPojo;
+import com.agentforge.backend.modules.usage.domain.req.UsageQueryReq;
+import com.agentforge.backend.modules.usage.service.impl.UsageServiceImpl;
+import com.agentforge.backend.modules.user.dao.UserDao;
+import com.agentforge.backend.modules.user.domain.pojo.UserPojo;
+import com.agentforge.backend.modules.user.domain.req.UserUpsertReq;
+import com.agentforge.backend.modules.user.domain.vo.UserVo;
+import com.agentforge.backend.modules.user.service.IUserService;
+import com.agentforge.backend.modules.user.service.impl.UserServiceImpl;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.sun.net.httpserver.HttpServer;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import java.io.ByteArrayInputStream;
+import java.io.StringWriter;
+import java.math.BigDecimal;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+/** 针对模块整改的行为回归，不依赖数据库或真实上游渠道。 */
+class ModuleServicesRegressionTest {
+    private final ObjectMapper json = new ObjectMapper();
+
+    @Test
+    void resourceInjectionAndGroupViewRejectDeletedRecords() {
+        GroupDao groupDao = mock(GroupDao.class);
+        GroupPojo group = new GroupPojo();
+        group.setId(1L);
+        group.setName("primary");
+        group.setIsDeleted(0);
+        when(groupDao.selectById(1L)).thenReturn(group);
+        try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext()) {
+            context.registerBean("groupDao", GroupDao.class, () -> groupDao);
+            context.register(GroupServiceImpl.class);
+            context.refresh();
+            GroupServiceImpl service = context.getBean(GroupServiceImpl.class);
+            GroupVo view = service.get(1L);
+            assertEquals("primary", view.getName());
+            group.setIsDeleted(1);
+            assertThrows(PlatformException.class, () -> service.get(1L));
+        }
+    }
+
+    @Test
+    void modelViewKeepsBillingConfigurationAndRejectsDisabledGroup() {
+        ModelDao modelDao = mock(ModelDao.class);
+        GroupDao groupDao = mock(GroupDao.class);
+        ModelServiceImpl service = new ModelServiceImpl();
+        ReflectionTestUtils.setField(service, "modelDao", modelDao);
+        ReflectionTestUtils.setField(service, "groupDao", groupDao);
+        ModelPojo model = new ModelPojo();
+        model.setId(2L);
+        model.setGroupId(1L);
+        model.setCode("public-model");
+        model.setStatus("ACTIVE");
+        model.setCreditMultiplier(new BigDecimal("0.29"));
+        when(modelDao.selectByCode("public-model")).thenReturn(model);
+        GroupPojo group = new GroupPojo();
+        group.setStatus("ACTIVE");
+        group.setIsDeleted(0);
+        when(groupDao.selectById(1L)).thenReturn(group);
+        assertEquals(new BigDecimal("0.29"), service.findActive("public-model").getCreditMultiplier());
+        when(modelDao.selectAvailable()).thenReturn(Collections.singletonList(model));
+        assertEquals(2L, service.projections().getModels().get(0).getModelId());
+        group.setStatus("DISABLED");
+        assertThrows(PlatformException.class, () -> service.findActive("public-model"));
+    }
+
+    @Test
+    void userIdentityViewHidesPasswordAndDoesNotReadCreditAccount() throws Exception {
+        UserDao userDao = mock(UserDao.class);
+        ICreditService creditService = mock(ICreditService.class);
+        UserServiceImpl service = new UserServiceImpl();
+        ReflectionTestUtils.setField(service, "userDao", userDao);
+        ReflectionTestUtils.setField(service, "creditService", creditService);
+        UserPojo user = new UserPojo();
+        user.setId(3L);
+        user.setUsername("alice");
+        user.setStatus("ACTIVE");
+        user.setPasswordHash("private-password-hash");
+        when(userDao.selectById(3L)).thenReturn(user);
+        JsonNode view = json.valueToTree(service.active(3L));
+        assertEquals("alice", view.path("username").asText());
+        assertFalse(view.has("passwordHash"));
+        assertFalse(view.has("role"));
+        assertFalse(view.has("tokenVersion"));
+        verifyNoInteractions(creditService);
+        user.setStatus("DISABLED");
+        assertThrows(PlatformException.class, () -> service.active(3L));
+    }
+
+    @Test
+    void administratorCannotBeRenamed() {
+        UserDao userDao = mock(UserDao.class);
+        UserServiceImpl service = new UserServiceImpl();
+        ReflectionTestUtils.setField(service, "userDao", userDao);
+        UserPojo admin = new UserPojo();
+        admin.setUsername("admin");
+        when(userDao.selectById(1L)).thenReturn(admin);
+        UserUpsertReq request = new UserUpsertReq();
+        request.setId(1L);
+        request.setUsername("renamed");
+        assertThrows(PlatformException.class, () -> service.save(request));
+        verify(userDao, never()).updateById(any());
+    }
+
+    @Test
+    void jwtAuthenticationUsesFixedAdminAndReturnsView() {
+        Secrets secrets = new Secrets("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+                "regression-secret-at-least-32-characters", json);
+        IUserService users = mock(IUserService.class);
+        AuthServiceImpl auth = new AuthServiceImpl();
+        ReflectionTestUtils.setField(auth, "secrets", secrets);
+        ReflectionTestUtils.setField(auth, "userService", users);
+        UserVo user = new UserVo();
+        user.setId(3L);
+        user.setUsername("alice");
+        when(users.active(3L)).thenReturn(user);
+        when(users.profile(user)).thenReturn(user);
+        String token = secrets.token(3L);
+        assertFalse(secrets.verify(token).containsKey("ver"));
+        assertSame(user, auth.authenticate("Bearer " + token, false));
+        assertThrows(PlatformException.class, () -> auth.authenticate("Bearer " + token, true));
+        user.setUsername("admin");
+        assertSame(user, auth.authenticate("Bearer " + token, true));
+    }
+
+    @Test
+    void meteringPreservesCachedTokenDiscountAndFreeAccounting() {
+        GatewayBillingServiceImpl billing = new GatewayBillingServiceImpl();
+        billing.setTokensPerCredit(new BigDecimal("5200"));
+        assertThrows(IllegalArgumentException.class, () -> billing.setTokensPerCredit(BigDecimal.ZERO));
+        GatewayModelDto model = new GatewayModelDto();
+        model.setFree(0);
+        model.setCreditMultiplier(BigDecimal.ONE);
+        model.setCacheRatio(new BigDecimal("0.5"));
+        Map<String, Object> usage = new HashMap<String, Object>();
+        usage.put("prompt_tokens", 5200);
+        usage.put("completion_tokens", 520);
+        usage.put("prompt_tokens_details", Collections.singletonMap("cached_tokens", 1040));
+        GatewayUsageDto log = billing.metering(model, usage, 1, 1);
+        assertEquals(5720, log.getTotalTokens());
+        assertEquals(5200, log.getBilledTokens());
+        assertEquals(new BigDecimal("1.0000"), log.getCredits());
+        assertEquals(0, log.getEstimated());
+        model.setFree(1);
+        log = billing.metering(model, usage, 1, 1);
+        assertEquals(5720, log.getTotalTokens());
+        assertEquals(0, log.getBilledTokens());
+        assertEquals(0, log.getCredits().signum());
+    }
+
+    @Test
+    void reservationRejectsInsufficientBalanceAndRefundRestoresReservedAmount() {
+        UserCreditDao accounts = mock(UserCreditDao.class);
+        GatewayBillingServiceImpl billing = new GatewayBillingServiceImpl();
+        GatewayBillingStoreImpl store = new GatewayBillingStoreImpl();
+        ReflectionTestUtils.setField(store, "userCreditDao", accounts);
+        ReflectionTestUtils.setField(billing, "billingStore", store);
+        UserCreditPojo account = new UserCreditPojo();
+        account.setCreditsBalance(BigDecimal.ONE);
+        account.setUnlimited(0);
+        when(accounts.lockByUserId(3L)).thenReturn(account);
+        assertThrows(PlatformException.class, () -> billing.reserve(3L, new BigDecimal("2"), false));
+        verify(accounts, never()).changeBalance(anyLong(), any());
+        GatewayReservation reservation = billing.reserve(3L, BigDecimal.ONE, false);
+        billing.refund(reservation);
+        verify(accounts).changeBalance(3L, BigDecimal.ONE.negate());
+        verify(accounts).changeBalance(3L, BigDecimal.ONE);
+        account.setUnlimited(1);
+        assertEquals(0, billing.reserve(3L, new BigDecimal("99"), false).amount.signum());
+    }
+
+    @Test
+    void settlementReturnsDifferenceAndSkipsDuplicateRequest() {
+        UserCreditDao accounts = mock(UserCreditDao.class);
+        UsageLogDao logs = mock(UsageLogDao.class);
+        ICreditService credits = mock(ICreditService.class);
+        GatewayBillingServiceImpl billing = new GatewayBillingServiceImpl();
+        GatewayBillingStoreImpl store = new GatewayBillingStoreImpl();
+        ReflectionTestUtils.setField(store, "userCreditDao", accounts);
+        ReflectionTestUtils.setField(billing, "billingStore", store);
+        ReflectionTestUtils.setField(store, "usageLogDao", logs);
+        ReflectionTestUtils.setField(store, "creditService", credits);
+        GatewayUsageDto log = new GatewayUsageDto();
+        log.setRequestId("request-1");
+        log.setCredits(new BigDecimal("0.6"));
+        GatewayReservation reservation = new GatewayReservation(3L, BigDecimal.ONE, false);
+        assertTrue(billing.settle(reservation, log));
+        verify(accounts).changeBalance(3L, new BigDecimal("0.4"));
+        verify(credits).record(3L, new BigDecimal("-0.6"), "CONSUME", "USAGE", "request-1", "模型调用");
+        when(logs.selectByRequestId("request-1")).thenReturn(new UsageLogPojo());
+        assertFalse(billing.settle(reservation, log));
+        ArgumentCaptor<UsageLogPojo> persisted = ArgumentCaptor.forClass(UsageLogPojo.class);
+        verify(logs, times(1)).insert(persisted.capture());
+        assertEquals("request-1", persisted.getValue().getRequestId());
+        assertEquals(new BigDecimal("0.6"), persisted.getValue().getCreditsCharged());
+        verify(accounts, times(1)).changeBalance(anyLong(), any());
+    }
+
+    @Test
+    void usageRejectsInvalidTimeRangeAndEscapesCsvCells() throws Exception {
+        UsageLogDao logs = mock(UsageLogDao.class);
+        UsageServiceImpl service = new UsageServiceImpl();
+        ReflectionTestUtils.setField(service, "usageLogDao", logs);
+        UsageQueryReq request = new UsageQueryReq();
+        request.setStart("2026-12-11 13:00:00");
+        request.setEnd("2026-12-11 12:00:00");
+        assertThrows(PlatformException.class, () -> service.query(request));
+        request.setStart("bad");
+        assertThrows(PlatformException.class, () -> service.query(request));
+        UsageDetailDto row = new UsageDetailDto();
+        row.setUsername("=SUM(1,2)");
+        row.setChannelName("a\"b");
+        when(logs.selectPageList(any())).thenReturn(Collections.singletonList(row));
+        StringWriter writer = new StringWriter();
+        service.exportCsv(new UsageQueryReq(), writer);
+        String csv = writer.toString();
+        assertTrue(csv.startsWith("\ufeffrequestId,"));
+        assertTrue(csv.contains("\"'=SUM(1,2)\""));
+        assertTrue(csv.contains("\"a\"\"b\""));
+    }
+
+    @Test
+    void gatewayStreamRewritesPublicModelAndRequiresCompletionMarker() throws Exception {
+        GatewayService gateway = new GatewayService();
+        ReflectionTestUtils.setField(gateway, "json", json);
+        String chunk = "data: {\"model\":\"upstream-model\",\"choices\":[{\"delta\":{\"content\":\"hello\"}}]}\n\n";
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        ReflectionTestUtils.invokeMethod(gateway, "stream", stream(chunk + "data: [DONE]\n\n"),
+                response, false, "public-model", "request-1");
+        assertTrue(response.getContentAsString().contains("public-model"));
+        assertFalse(response.getContentAsString().contains("upstream-model"));
+        assertThrows(Exception.class, () -> ReflectionTestUtils.invokeMethod(gateway, "stream", stream(chunk),
+                new MockHttpServletResponse(), false, "public-model", "request-1"));
+    }
+
+    @Test
+    void gatewayReturnsUpstreamStatusAndRequestIdAndRefundsWithoutLeakingTheResponse() throws Exception {
+        byte[] errorBody = "{\"error\":{\"message\":\"reflected secret\",\"type\":\"permission_error\"}}"
+                .getBytes(StandardCharsets.UTF_8);
+        HttpServer upstream = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        upstream.createContext("/v1/chat/completions", exchange -> {
+            exchange.sendResponseHeaders(403, errorBody.length);
+            try (java.io.OutputStream out = exchange.getResponseBody()) {
+                out.write(errorBody);
+            }
+        });
+        upstream.start();
+        try {
+            GatewayService gateway = new GatewayService();
+            IGatewayModelService models = mock(IGatewayModelService.class);
+            IGatewayBillingService billing = mock(IGatewayBillingService.class);
+            ReflectionTestUtils.setField(gateway, "json", json);
+            ReflectionTestUtils.setField(gateway, "modelService", models);
+            ReflectionTestUtils.setField(gateway, "billingService", billing);
+            GatewayModelDto model = new GatewayModelDto();
+            model.setGroupId(3L);
+            GatewayGroupDto group = new GatewayGroupDto();
+            group.setId(3L);
+            group.setStrategy(1);
+            GatewayChannelDto channel = new GatewayChannelDto();
+            channel.setId(7L);
+            channel.setBaseUrl("http://127.0.0.1:" + upstream.getAddress().getPort());
+            channel.setProtocol("OPENAI");
+            channel.setUpstreamModelName("private-model");
+            channel.setTimeoutMs(3000);
+            when(models.findActive("public-model")).thenReturn(model);
+            when(models.group(3L)).thenReturn(group);
+            when(models.routes(model)).thenReturn(Collections.singletonList(channel));
+            when(models.decryptChannelKey(any())).thenReturn("test-credential");
+            when(billing.credits(anyLong(), eq(model))).thenReturn(BigDecimal.ONE);
+            GatewayReservation reservation = new GatewayReservation(1L, BigDecimal.ONE, false);
+            when(billing.reserve(1L, BigDecimal.ONE, false)).thenReturn(reservation);
+
+            ObjectNode request = json.createObjectNode().put("model", "public-model").put("stream", true);
+            request.putArray("messages").addObject().put("role", "user").put("content", "test");
+            MockHttpServletResponse response = new MockHttpServletResponse();
+            PlatformException failure = assertThrows(PlatformException.class, () -> gateway.chat(1L, request, response));
+            JsonNode error = json.valueToTree(new PlatformErrors().business(failure,
+                    new MockHttpServletRequest("POST", "/v1/chat/completions")).getBody());
+            assertEquals(502, failure.status);
+            assertEquals(403, error.path("error").path("upstream_status").asInt());
+            assertEquals("PERMISSION_DENIED", error.path("error").path("reason").asText());
+            assertEquals(response.getHeader("X-Request-Id"), error.path("error").path("request_id").asText());
+            assertFalse(error.toString().contains("reflected secret"));
+            verify(billing).refund(reservation);
+            verify(billing, never()).settle(any(), any());
+        } finally {
+            upstream.stop(0);
+        }
+    }
+
+    @Test
+    void gatewayAdapterCopiesOnlyGatewayConfigurationAndRouteFields() {
+        IModelService models = mock(IModelService.class);
+        IGroupService groups = mock(IGroupService.class);
+        GatewayModelStoreImpl store = new GatewayModelStoreImpl();
+        ReflectionTestUtils.setField(store, "modelService", models);
+        ReflectionTestUtils.setField(store, "groupService", groups);
+        GatewayModelServiceImpl adapter = new GatewayModelServiceImpl();
+        ReflectionTestUtils.setField(adapter, "modelStore", store);
+        ModelVo model = new ModelVo();
+        model.setId(2L);
+        model.setGroupId(1L);
+        model.setCode("public-model");
+        model.setCreditMultiplier(new BigDecimal("0.29"));
+        when(models.findActive("public-model")).thenReturn(model);
+        GatewayModelDto snapshot = adapter.findActive("public-model");
+        assertEquals(new BigDecimal("0.29"), snapshot.getCreditMultiplier());
+        GroupVo group = new GroupVo();
+        group.setId(1L);
+        group.setStrategy(2);
+        when(groups.get(1L)).thenReturn(group);
+        assertEquals(2, adapter.group(1L).getStrategy());
+        ChannelRouteDto route = new ChannelRouteDto();
+        route.setId(7L);
+        route.setTimeoutMs(5000);
+        route.setProtocol("OPENAI");
+        route.setApiKeyCipher("cipher");
+        route.setUpstreamModelName("private-model");
+        when(models.routes(any(ModelVo.class))).thenReturn(Collections.singletonList(route));
+        GatewayChannelDto candidate = adapter.routes(snapshot).get(0);
+        assertEquals(7L, candidate.getId());
+        assertEquals("cipher", candidate.getApiKeyCipher());
+        assertEquals(5000, candidate.getTimeoutMs());
+        assertEquals("private-model", candidate.getUpstreamModelName());
+    }
+
+    @Test
+    void gatewayModelEndpointUsesOnlyCoreServiceContract() {
+        IGatewayModelService models = mock(IGatewayModelService.class);
+        when(models.availableModelCodes()).thenReturn(Collections.singletonList("public-model"));
+        GatewayController controller = new GatewayController();
+        ReflectionTestUtils.setField(controller, "modelService", models);
+        assertEquals("public-model", controller.models().getData().get(0).getId());
+
+        IModelService backendModels = mock(IModelService.class);
+        GatewayModelStoreImpl store = new GatewayModelStoreImpl();
+        ReflectionTestUtils.setField(store, "modelService", backendModels);
+        GatewayModelServiceImpl adapter = new GatewayModelServiceImpl();
+        ReflectionTestUtils.setField(adapter, "modelStore", store);
+        ModelProjectionVo model = new ModelProjectionVo();
+        model.setCode("public-model");
+        ModelProjectionListVo projection = new ModelProjectionListVo();
+        projection.setModels(Collections.singletonList(model));
+        when(backendModels.projections()).thenReturn(projection);
+        assertEquals(Collections.singletonList("public-model"), adapter.availableModelCodes());
+    }
+
+    private ByteArrayInputStream stream(String content) {
+        return new ByteArrayInputStream(content.getBytes(StandardCharsets.UTF_8));
+    }
+}

@@ -1,0 +1,3 @@
+package com.agentforge.backend.modules.channel.controller;
+import org.springframework.web.bind.annotation.*;import com.agentforge.backend.domain.common.ResponseResult;import com.agentforge.backend.modules.channel.domain.vo.ChannelTestVo;import com.agentforge.backend.modules.gateway.service.GatewayService;
+@RestController public class ChannelTestController {private final GatewayService gateway;public ChannelTestController(GatewayService gateway){this.gateway=gateway;}@PostMapping("/admin/api/channel/{id}/test")public ResponseResult<ChannelTestVo> test(@PathVariable Long id){return ResponseResult.success(gateway.test(id));}}

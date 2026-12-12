@@ -1,0 +1,30 @@
+server:
+  port: 1793
+
+
+spring:
+#  数据源信息 对应的是mysql数据源类型
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://127.0.0.1:3306/agentforge-desktop?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai
+    username: root
+    password: 123456
+    hikari:
+      connection-init-sql: "SET time_zone = '+08:00'"
+
+# MyBatis 映射（禁止打印含凭证的 SQL 参数）
+mybatis-plus:
+  # 若是有xml配置，需要手动去进行补充配置，参考如下
+  mapper-locations: classpath*:com/agentforge/backend/modules/*/mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    # Do not enable SQL parameter logging: credential hashes/ciphertexts must stay private.
+
+platform:
+  master-key: ${PLATFORM_MASTER_KEY:}
+  jwt-secret: ${PLATFORM_JWT_SECRET:}
+  admin-username: ${PLATFORM_ADMIN_USERNAME:}
+  admin-password: ${PLATFORM_ADMIN_PASSWORD:}
+  tokens-per-credit: 5200
+
+spring.jackson.time-zone: Asia/Shanghai

@@ -1,0 +1,8 @@
+package com.agentforge.backend.modules.user.controller;
+import org.springframework.web.bind.annotation.*;import com.agentforge.backend.domain.common.ResponseResult;import com.agentforge.backend.domain.common.pager.PageResult;import java.util.List;import javax.servlet.http.*;import com.agentforge.backend.modules.user.service.*;import com.agentforge.backend.modules.user.domain.req.*;import com.agentforge.backend.modules.user.domain.vo.*;import com.agentforge.backend.modules.user.domain.pojo.*;import com.agentforge.backend.common.platform.PlatformException;@RestController public class UserController {private final IUserService service;public UserController(IUserService service){this.service=service;}
+private Long user(HttpServletRequest r){return ((UserPojo)r.getAttribute("platform.user")).getId();}
+@GetMapping("/admin/api/user/list") public ResponseResult<PageResult<List<UserVo>>> list(UserPageQueryReq req){return ResponseResult.success(service.page(req));}
+@PostMapping("/admin/api/user/upsert") public ResponseResult<UserSavedVo> save(@RequestBody UserUpsertReq req,HttpServletRequest r){if(java.util.Objects.equals(req.getId(),user(r))&&req.getStatus()!=null&&!"ACTIVE".equals(req.getStatus()))throw PlatformException.bad("不能禁用当前管理员");return ResponseResult.success(service.save(req));}
+@DeleteMapping("/admin/api/user/{id}") public ResponseResult<Void> delete(@PathVariable Long id,HttpServletRequest r){service.delete(id,user(r));return ResponseResult.success();}
+@PostMapping("/admin/api/user/{id}/reset-password") public ResponseResult<Void> password(@PathVariable Long id,@RequestBody ResetPasswordReq req){service.resetPassword(id,req);return ResponseResult.success();}
+}

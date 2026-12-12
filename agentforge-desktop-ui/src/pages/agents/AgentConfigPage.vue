@@ -25,12 +25,12 @@
             <el-input v-model="form.avatar" placeholder="可留空" />
           </el-form-item>
           <el-form-item label="可用模型">
-            <el-select v-model="form.modelIds" multiple placeholder="选择工作台可切换的模型" style="width: 100%">
+            <el-select v-model="localModelIds" multiple placeholder="选择可用的自定义模型" style="width: 100%">
               <el-option v-for="model in models" :key="model.id" :label="model.name + ' · ' + model.modelName" :value="model.id" />
             </el-select>
           </el-form-item>
           <el-form-item label="默认模型">
-            <el-select v-model="form.defaultModelId" placeholder="选择默认模型" style="width: 100%">
+            <el-select v-model="localDefaultModelId" placeholder="选择默认的自定义模型" style="width: 100%">
               <el-option v-for="model in selectableModels" :key="model.id" :label="model.name + ' · ' + model.modelName" :value="model.id" />
             </el-select>
           </el-form-item>
@@ -51,7 +51,7 @@
       <aside class="config-side">
         <div class="side-card">
           <h3>配置说明</h3>
-          <p>可用模型决定工作台右上角模型下拉的候选集合；默认模型是首次进入时选中的模型。</p>
+          <p>可用模型用于限定工作台可选的本地模型。默认模型是首次进入时选中的本地模型。</p>
           <p>保存后写入 <code>~/.agentforge-desktop/conf/config.json</code>，并清理运行时缓存后重新初始化。</p>
         </div>
         <div class="side-card" v-if="form.aid">
@@ -91,9 +91,19 @@ export default {
     form: emptyForm()
   }),
   computed: {
+    localModelIds: {
+      get() { return this.form.modelIds.filter(id => id >= 0) },
+      set(ids) {
+        this.form.modelIds = [...this.form.modelIds.filter(id => id < 0), ...ids]
+      }
+    },
+    localDefaultModelId: {
+      get() { return this.form.defaultModelId < 0 ? null : this.form.defaultModelId },
+      set(id) { this.form.defaultModelId = id }
+    },
     selectableModels() {
-      if (!this.form.modelIds.length) return this.models
-      return this.models.filter((model) => this.form.modelIds.includes(model.id))
+      if (!this.localModelIds.length) return this.models
+      return this.models.filter(model => this.localModelIds.includes(model.id))
     }
   },
   created() {

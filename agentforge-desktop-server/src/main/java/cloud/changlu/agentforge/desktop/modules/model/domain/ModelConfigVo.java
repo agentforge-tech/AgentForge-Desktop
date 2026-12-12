@@ -1,6 +1,11 @@
 package cloud.changlu.agentforge.desktop.modules.model.domain;
 
 public class ModelConfigVo {
+    private ModelSource source = ModelSource.LOCAL;
+    private String priceLabel;
+    public ModelSource getSource() { return source; }
+    public void setSource(ModelSource source) { this.source = source; }
+    public String getPriceLabel(){return priceLabel;} public void setPriceLabel(String v){priceLabel=v;}
     private Long id;
     private String name;
     private Integer provider;
