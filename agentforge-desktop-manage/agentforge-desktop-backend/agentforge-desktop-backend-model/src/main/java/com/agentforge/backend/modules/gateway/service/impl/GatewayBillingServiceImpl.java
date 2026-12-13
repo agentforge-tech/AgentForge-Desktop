@@ -3,6 +3,7 @@ package com.agentforge.backend.modules.gateway.service.impl;
 import static com.agentforge.backend.common.platform.Values.dec;
 import static com.agentforge.backend.common.platform.Values.yes;
 
+import com.agentforge.backend.common.config.IPlatformConfig;
 import com.agentforge.backend.common.platform.PlatformException;
 import com.agentforge.backend.modules.gateway.domain.dto.GatewayCreditAccountDto;
 import com.agentforge.backend.modules.gateway.domain.dto.GatewayModelDto;
@@ -12,7 +13,6 @@ import com.agentforge.backend.modules.gateway.service.IGatewayBillingService;
 import com.agentforge.backend.modules.gateway.store.IGatewayBillingStore;
 import com.agentforge.backend.modules.gateway.util.TokenUtil;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,15 +37,16 @@ public class GatewayBillingServiceImpl implements IGatewayBillingService {
     @Resource
     private IGatewayBillingStore billingStore;
 
-    /** 积分兑换率：多少计费 token 折算 1 积分，必须为正值。 */
-    private BigDecimal tokensPerCredit;
+    @Resource
+    private IPlatformConfig platformConfig;
 
-    @Value("${platform.tokens-per-credit:5200}")
-    public void setTokensPerCredit(BigDecimal tokensPerCredit) {
-        if (tokensPerCredit.signum() <= 0) {
-            throw new IllegalArgumentException("tokens-per-credit must be positive");
-        }
-        this.tokensPerCredit = tokensPerCredit;
+    /** 积分兑换率兜底：配置缺失或非法时使用。 */
+    private static final BigDecimal DEFAULT_TOKENS_PER_CREDIT = new BigDecimal("5200");
+
+    /** 读取积分兑换率（多少计费 token 折算 1 积分），必须为正，否则回退兜底值。 */
+    private BigDecimal tokensPerCredit() {
+        BigDecimal value = platformConfig.getDecimal("platform.tokens-per-credit", DEFAULT_TOKENS_PER_CREDIT);
+        return value != null && value.signum() > 0 ? value : DEFAULT_TOKENS_PER_CREDIT;
     }
 
     /** token → 积分：除以兑换率后乘模型倍率；免费模型恒为 0。 */
@@ -55,7 +56,7 @@ public class GatewayBillingServiceImpl implements IGatewayBillingService {
             return BigDecimal.ZERO;
         }
         return BigDecimal.valueOf(tokens)
-                .divide(tokensPerCredit, 4, RoundingMode.HALF_UP)
+                .divide(tokensPerCredit(), 4, RoundingMode.HALF_UP)
                 .multiply(model.getCreditMultiplier())
                 .setScale(4, RoundingMode.HALF_UP);
     }

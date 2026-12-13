@@ -49,6 +49,11 @@ const router = new VueRouter({
           component: () => import("../views/usage/index.vue"),
           meta: { title: "用量明细" },
         },
+        {
+          path: "credit-center",
+          component: () => import("../views/config/index.vue"),
+          meta: { title: "积分换算中心" },
+        },
       ],
     },
     { path: "*", redirect: "/dashboard" },

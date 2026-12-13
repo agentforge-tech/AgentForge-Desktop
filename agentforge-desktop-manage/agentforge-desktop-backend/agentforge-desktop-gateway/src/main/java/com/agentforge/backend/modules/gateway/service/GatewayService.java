@@ -303,7 +303,9 @@ public class GatewayService {
         }
         long cursor =
                 cursors.computeIfAbsent(groupId, k -> new AtomicLong()).getAndIncrement();
-        return routes.get((int) Math.floorMod(cursor, routes.size()));
+        // 使用 floorMod(long, long) 重载：Java 8 没有 floorMod(long, int)（Java 9 才新增），
+        // 若命中 Java 9+ 签名，在 JDK 8 运行时会抛 NoSuchMethodError。
+        return routes.get((int) Math.floorMod(cursor, (long) routes.size()));
     }
 
     /**

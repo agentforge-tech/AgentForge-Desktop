@@ -49,6 +49,7 @@ import usersIcon from "../../assets/navigation/users.svg";
 import modelsIcon from "../../assets/navigation/models.svg";
 import groupsIcon from "../../assets/navigation/groups.svg";
 import channelsIcon from "../../assets/navigation/channels.svg";
+import creditIcon from "../../assets/navigation/credit.svg";
 
 const navGroups = [
   {
@@ -72,6 +73,11 @@ const navGroups = [
     id: "accounts",
     title: "账户管理",
     items: [{ path: "/users", name: "用户账号", icon: usersIcon }],
+  },
+  {
+    id: "system",
+    title: "系统设置",
+    items: [{ path: "/credit-center", name: "积分换算中心", icon: creditIcon }],
   },
 ];
 

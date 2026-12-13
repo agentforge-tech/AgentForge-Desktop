@@ -11,11 +11,16 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import javax.servlet.http.HttpServletRequest;
 
 @RestControllerAdvice(basePackages = "com.agentforge.backend.modules")
 @Order(-100)
 public class PlatformErrors {
+    private static final Logger LOGGER = LoggerFactory.getLogger(PlatformErrors.class);
+
     @ExceptionHandler(PlatformException.class)
     public ResponseEntity<?> business(PlatformException e, HttpServletRequest r) {
         return ResponseEntity.status(e.status)
@@ -51,6 +56,7 @@ public class PlatformErrors {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<?> error(Exception e, HttpServletRequest r) {
+        LOGGER.error("未处理异常 uri={} method={}", r.getRequestURI(), r.getMethod(), e);
         return business(new PlatformException(500, "INTERNAL_ERROR", "操作失败，请联系管理员"), r);
     }
 }

@@ -1,5 +1,6 @@
 package com.agentforge.backend.regression;
 
+import com.agentforge.backend.common.config.IPlatformConfig;
 import com.agentforge.backend.common.platform.PlatformException;
 import com.agentforge.backend.common.platform.Secrets;
 import com.agentforge.backend.config.PlatformErrors;
@@ -180,8 +181,7 @@ class ModuleServicesRegressionTest {
     @Test
     void meteringPreservesCachedTokenDiscountAndFreeAccounting() {
         GatewayBillingServiceImpl billing = new GatewayBillingServiceImpl();
-        billing.setTokensPerCredit(new BigDecimal("5200"));
-        assertThrows(IllegalArgumentException.class, () -> billing.setTokensPerCredit(BigDecimal.ZERO));
+        ReflectionTestUtils.setField(billing, "platformConfig", stubConfig("platform.tokens-per-credit", "5200"));
         GatewayModelDto model = new GatewayModelDto();
         model.setFree(0);
         model.setCreditMultiplier(BigDecimal.ONE);
@@ -402,5 +402,30 @@ class ModuleServicesRegressionTest {
 
     private ByteArrayInputStream stream(String content) {
         return new ByteArrayInputStream(content.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** 简易内存配置桩：给定值按 NUMBER 解析，其余键返回默认值。 */
+    private IPlatformConfig stubConfig(String key, String value) {
+        return new IPlatformConfig() {
+            @Override
+            public String get(String k, String def) {
+                return key.equals(k) ? value : def;
+            }
+
+            @Override
+            public BigDecimal getDecimal(String k, BigDecimal def) {
+                return key.equals(k) ? new BigDecimal(value) : def;
+            }
+
+            @Override
+            public int getInt(String k, int def) {
+                return key.equals(k) ? Integer.parseInt(value) : def;
+            }
+
+            @Override
+            public boolean getBool(String k, boolean def) {
+                return key.equals(k) ? Boolean.parseBoolean(value) : def;
+            }
+        };
     }
 }

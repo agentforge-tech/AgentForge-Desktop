@@ -20,7 +20,12 @@
         </el-form-item>
         <el-form-item>
           <el-select v-model="source">
-            <el-option v-for="s in sources" :key="s" :value="s" :label="s" />
+            <el-option
+              v-for="s in sources"
+              :key="s.value"
+              :value="s.value"
+              :label="s.label"
+            />
           </el-select>
         </el-form-item>
         <el-form-item>
@@ -39,9 +44,9 @@
         <el-select v-model="recordSource" clearable placeholder="流水来源">
           <el-option
             v-for="s in recordSources"
-            :key="s"
-            :value="s"
-            :label="s"
+            :key="s.value"
+            :value="s.value"
+            :label="s.label"
           />
         </el-select>
         <el-button @click="filterRecords">筛选流水</el-button>
@@ -49,8 +54,12 @@
       <el-table :data="records">
         <el-table-column prop="createTime" label="时间" min-width="170" />
         <el-table-column prop="changeCredits" label="增减积分" />
-        <el-table-column prop="type" label="类型" />
-        <el-table-column prop="source" label="来源" />
+        <el-table-column label="类型">
+          <template slot-scope="{ row }">{{ typeLabel(row.type) }}</template>
+        </el-table-column>
+        <el-table-column label="来源">
+          <template slot-scope="{ row }">{{ sourceLabel(row.source) }}</template>
+        </el-table-column>
         <el-table-column
           prop="requestId"
           label="请求号"
@@ -71,12 +80,32 @@
 </template>
 <script>
 import * as api from "../../../api/credits";
+
+/** 积分流水来源编码 → 中文展示。 */
+const SOURCE_LABELS = {
+  ADMIN: "管理员调整",
+  BASE: "基础额度",
+  DAILY_FREE: "每日免费",
+  ACTIVITY: "活动奖励",
+  PROMO: "营销赠送",
+  COMPENSATE: "补偿",
+  RECHARGE: "充值",
+  USAGE: "用量消费",
+};
+const TYPE_LABELS = {
+  ADD: "增加",
+  CONSUME: "消费",
+  ADJUST: "调整",
+};
+const sourceOptions = (codes) =>
+  codes.map((value) => ({ value, label: SOURCE_LABELS[value] || value }));
+
 export default {
   props: { user: Object },
   data: () => ({
     range: null,
     recordSource: "",
-    recordSources: [
+    recordSources: sourceOptions([
       "ADMIN",
       "BASE",
       "DAILY_FREE",
@@ -85,10 +114,10 @@ export default {
       "COMPENSATE",
       "RECHARGE",
       "USAGE",
-    ],
+    ]),
     amount: 100,
     source: "ADMIN",
-    sources: [
+    sources: sourceOptions([
       "ADMIN",
       "BASE",
       "DAILY_FREE",
@@ -96,7 +125,7 @@ export default {
       "PROMO",
       "COMPENSATE",
       "RECHARGE",
-    ],
+    ]),
     remark: "",
     records: [],
     page: 1,
@@ -115,6 +144,12 @@ export default {
     },
   },
   methods: {
+    sourceLabel(code) {
+      return SOURCE_LABELS[code] || code || "—";
+    },
+    typeLabel(code) {
+      return TYPE_LABELS[code] || code || "—";
+    },
     filterRecords() {
       this.page = 1;
       this.load();

@@ -8,13 +8,59 @@
       :fields="fields"
       :columns="columns"
       :choices="choices"
+      :action-width="240"
       @saved="saved"
-    ></resource-table>
+    >
+      <template #actions="{ row }">
+        <el-button type="text" @click="openChannels(row)">查看渠道绑定</el-button>
+      </template>
+    </resource-table>
+
+    <el-dialog
+      :title="channelGroup ? channelGroup.name + ' · 绑定渠道' : '绑定渠道'"
+      :visible.sync="channelsVisible"
+      width="min(960px, calc(100% - 32px))"
+      :close-on-click-modal="false"
+      append-to-body
+    >
+      <el-table :data="channels" v-loading="channelsLoading" stripe size="small">
+        <el-table-column type="index" label="序号" width="60" align="center" />
+        <el-table-column prop="name" label="渠道名称" min-width="140" show-overflow-tooltip />
+        <el-table-column prop="provider" label="厂商标识" width="120" />
+        <el-table-column label="协议" width="120">
+          <template slot-scope="{ row }">
+            {{ row.protocol === "ANTHROPIC" ? "Anthropic" : "OpenAI 兼容" }}
+          </template>
+        </el-table-column>
+        <el-table-column prop="baseUrl" label="上游地址" min-width="220" show-overflow-tooltip />
+        <el-table-column prop="priority" label="优先级" width="90" />
+        <el-table-column label="状态" width="90">
+          <template slot-scope="{ row }">
+            <el-tag
+              size="small"
+              :type="row.status === 'ACTIVE' ? 'success' : 'info'"
+            >
+              {{ row.status === "ACTIVE" ? "启用" : "禁用" }}
+            </el-tag>
+          </template>
+        </el-table-column>
+      </el-table>
+      <div v-if="!channelsLoading && !channels.length" class="empty-tip">
+        该分组暂无绑定渠道
+      </div>
+      <p class="channels-hint">
+        渠道在上游渠道页归属到本分组后即视为绑定；同分组下的启用渠道参与网关选路。
+      </p>
+      <div slot="footer">
+        <el-button @click="channelsVisible = false">关闭</el-button>
+      </div>
+    </el-dialog>
   </div>
 </template>
 <script>
 import ResourceTable from "../../components/ResourceTable.vue";
 import * as api from "../../api/modelGroups";
+import * as channelsApi from "../../api/channels";
 import { statuses, allOptions } from "../../utils/options";
 
 export default {
@@ -67,7 +113,52 @@ export default {
       { key: "remark", label: "备注" },
     ],
     choices: {},
+    channelsVisible: false,
+    channelsLoading: false,
+    channelGroup: null,
+    channels: [],
   }),
-  methods: { saved(data) {} },
+  methods: {
+    saved(data) {},
+    async openChannels(row) {
+      this.channelGroup = row;
+      this.channelsVisible = true;
+      this.channelsLoading = true;
+      this.channels = [];
+      try {
+        const pageSize = 200;
+        let page = 1;
+        const all = [];
+        while (true) {
+          const res = await channelsApi.list({
+            groupId: row.id,
+            currentPage: page,
+            pageSize,
+          });
+          all.push(...(res.data || []));
+          if (page * pageSize >= (res.totalCount || 0)) break;
+          page++;
+        }
+        this.channels = all;
+      } catch (e) {
+      } finally {
+        this.channelsLoading = false;
+      }
+    },
+  },
 };
 </script>
+<style scoped>
+.empty-tip {
+  padding: 24px 0;
+  text-align: center;
+  color: #909399;
+  font-size: 13px;
+}
+.channels-hint {
+  margin: 12px 0 0;
+  color: #909399;
+  font-size: 12px;
+  line-height: 1.6;
+}
+</style>
