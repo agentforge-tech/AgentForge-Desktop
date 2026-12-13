@@ -139,6 +139,11 @@ body {
   justify-content: space-between;
   margin-bottom: 24px;
 }
+.heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
 h1 {
   font-size: 25px;
   margin: 0 0 10px;

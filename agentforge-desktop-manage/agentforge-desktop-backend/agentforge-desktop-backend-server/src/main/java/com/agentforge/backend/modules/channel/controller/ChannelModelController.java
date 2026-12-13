@@ -36,4 +36,16 @@ public class ChannelModelController {
         service.delete(id);
         return ResponseResult.success();
     }
+
+    /** 拉取上游模型候选（已过滤该渠道已配置的映射），供前端一键列出。 */
+    @PostMapping("/admin/api/channel/{channelId}/model-candidates")
+    public ResponseResult<ChannelModelCandidatesVo> candidates(@PathVariable Long channelId) {
+        return ResponseResult.success(service.candidates(channelId));
+    }
+
+    /** 批量保存渠道模型映射，模型编码与上游真实名称一致。 */
+    @PostMapping("/admin/api/channel-model/batch")
+    public ResponseResult<Integer> batchSave(@RequestBody ChannelModelBatchSaveReq req) {
+        return ResponseResult.success(service.batchSave(req));
+    }
 }

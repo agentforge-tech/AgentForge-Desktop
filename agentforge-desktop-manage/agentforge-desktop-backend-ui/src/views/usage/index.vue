@@ -17,7 +17,11 @@
         :label="c[1]"
         :min-width="c[2] || 125"
         show-overflow-tooltip
-      />
+      >
+        <template slot-scope="{ row }">
+          {{ formatCell(row, c[0]) }}
+        </template>
+      </el-table-column>
     </el-table>
     <el-pagination
       :current-page.sync="page"
@@ -30,6 +34,7 @@
 </template>
 <script>
 import UsageFilters from "../../components/UsageFilters.vue";
+import { formatToken } from "../../utils/format";
 import * as api from "../../api/usage";
 export default {
   components: { UsageFilters },
@@ -45,12 +50,11 @@ export default {
       ["username", "账号"],
       ["modelCode", "模型", 180],
       ["channelName", "渠道"],
+      ["totalTokens", "合计 token"],
       ["inputTokens", "输入 token"],
       ["cachedTokens", "缓存命中"],
-      ["cacheCreationTokens", "缓存写入"],
       ["outputTokens", "输出 token"],
       ["reasoningTokens", "推理 token"],
-      ["totalTokens", "合计 token"],
       ["billedTokens", "计费 token"],
       ["creditsCharged", "实扣积分"],
       ["credits", "参考积分"],
@@ -61,6 +65,29 @@ export default {
     ],
   }),
   methods: {
+    /** 缓存命中列补充百分比：命中 token / 输入 token，无输入时显示 —。 */
+    formatCell(row, key) {
+      const value = row[key];
+      if (key === "cachedTokens") {
+        const cached = Number(value) || 0;
+        const input = Number(row.inputTokens) || 0;
+        if (!input)
+          return cached ? formatToken(cached) : "—";
+        const percent = ((cached / input) * 100).toFixed(1).replace(/\.0$/, "");
+        return `${formatToken(cached)} (${percent}%)`;
+      }
+      if (
+        key === "totalTokens" ||
+        key === "inputTokens" ||
+        key === "outputTokens" ||
+        key === "reasoningTokens" ||
+        key === "billedTokens"
+      ) {
+        return formatToken(value);
+      }
+      if (value === null || value === undefined || value === "") return "—";
+      return value;
+    },
     filter(p) {
       this.params = p;
       this.page = 1;

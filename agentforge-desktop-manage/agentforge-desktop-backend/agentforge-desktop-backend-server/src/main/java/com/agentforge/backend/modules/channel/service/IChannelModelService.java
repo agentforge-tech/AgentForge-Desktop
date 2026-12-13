@@ -1,8 +1,10 @@
 package com.agentforge.backend.modules.channel.service;
 
 import com.agentforge.backend.domain.common.pager.PageResult;
+import com.agentforge.backend.modules.channel.domain.req.ChannelModelBatchSaveReq;
 import com.agentforge.backend.modules.channel.domain.req.ChannelModelPageQueryReq;
 import com.agentforge.backend.modules.channel.domain.req.ChannelModelUpsertReq;
+import com.agentforge.backend.modules.channel.domain.vo.ChannelModelCandidatesVo;
 import com.agentforge.backend.modules.channel.domain.vo.ChannelModelVo;
 
 import java.util.List;
@@ -20,4 +22,10 @@ public interface IChannelModelService {
 
     /** 查询渠道模型映射详情，不返回内部持久化字段。 */
     ChannelModelVo get(Long id);
+
+    /** 拉取上游模型并过滤该渠道已配置的映射，返回可直接保存的候选（编码=上游名称）。 */
+    ChannelModelCandidatesVo candidates(Long channelId);
+
+    /** 批量保存渠道模型映射，按渠道 + 模型编码幂等写入，返回写入条数。 */
+    int batchSave(ChannelModelBatchSaveReq req);
 }

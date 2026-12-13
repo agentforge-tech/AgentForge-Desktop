@@ -1,6 +1,0 @@
-package com.agentforge.backend.modules.channel.service;
-import static com.agentforge.backend.common.platform.BusinessSupport.*;
-import com.agentforge.backend.common.platform.*;import com.agentforge.backend.domain.common.pager.*;
-import org.springframework.stereotype.Service;import org.springframework.transaction.annotation.Transactional;
-import java.util.*;import java.math.*;
-import com.agentforge.backend.modules.channel.domain.req.*;import com.agentforge.backend.modules.channel.domain.vo.*;import com.agentforge.backend.modules.channel.domain.pojo.*;import com.agentforge.backend.modules.channel.domain.dto.*;import com.agentforge.backend.modules.channel.dao.*;import com.agentforge.backend.modules.group.dao.GroupDao;import com.agentforge.backend.modules.group.domain.pojo.GroupPojo;import com.agentforge.backend.modules.channel.dao.ChannelModelDao;public interface IChannelService {PageResult<List<ChannelVo>> page(ChannelPageQueryReq req);ChannelVo save(ChannelUpsertReq req);void delete(Long id);ChannelPojo get(Long id);}

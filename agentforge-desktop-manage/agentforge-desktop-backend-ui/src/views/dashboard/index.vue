@@ -31,7 +31,9 @@
         <h3>Top 用户 · 实扣积分</h3>
         <el-table :data="users" @row-click="userUsage">
           <el-table-column prop="name" label="账号" />
-          <el-table-column prop="totalTokens" label="Token" />
+          <el-table-column prop="totalTokens" label="Token">
+            <template slot-scope="{ row }">{{ fmtToken(row.totalTokens) }}</template>
+          </el-table-column>
           <el-table-column prop="creditsCharged" label="积分" />
         </el-table>
       </el-card>
@@ -49,7 +51,9 @@
       <el-table :data="channels">
         <el-table-column prop="name" label="渠道" />
         <el-table-column prop="requests" label="请求" />
-        <el-table-column prop="totalTokens" label="Token" />
+        <el-table-column prop="totalTokens" label="Token">
+          <template slot-scope="{ row }">{{ fmtToken(row.totalTokens) }}</template>
+        </el-table-column>
         <el-table-column prop="creditsCharged" label="实扣积分" />
         <el-table-column prop="latencyMs" label="平均延迟 ms" />
       </el-table>
@@ -59,6 +63,7 @@
 <script>
 import UsageFilters from "../../components/UsageFilters.vue";
 import UsageChart from "../../components/UsageChart.vue";
+import { formatToken } from "../../utils/format";
 import * as api from "../../api/dashboard";
 export default {
   components: { UsageFilters, UsageChart },
@@ -71,13 +76,12 @@ export default {
     channels: [],
   }),
   computed: {
-    metrics() {
-      const o = this.overview;
+    metrics() {      const o = this.overview;
       const n = (v) =>
         Number(v || 0).toLocaleString("zh-CN", { maximumFractionDigits: 4 });
       return [
         { label: "成功请求数", value: n(o.requests) },
-        { label: "总 Token", value: n(o.totalTokens) },
+        { label: "总 Token", value: this.fmtToken(o.totalTokens) },
         {
           label: "缓存命中率",
           value: (Number(o.cacheHitRate || 0) * 100).toFixed(1) + "%",
@@ -101,11 +105,32 @@ export default {
     },
     trendOption() {
       return {
-        tooltip: { trigger: "axis" },
+        tooltip: {
+          trigger: "axis",
+          formatter: (items) =>
+            items
+              .map((i) => {
+                const v =
+                  i.seriesName === "Token"
+                    ? this.fmtToken(i.value)
+                    : Number(i.value).toLocaleString("zh-CN");
+                return `${i.marker}${i.seriesName}: ${v}`;
+              })
+              .join("<br/>"),
+        },
         legend: { data: ["请求数", "Token", "积分"] },
         grid: { left: 65, right: 65, bottom: 40 },
         xAxis: { type: "category", data: this.trend.map((r) => r.label) },
-        yAxis: [{ type: "value" }, { type: "value" }],
+        yAxis: [
+          {
+            type: "value",
+            axisLabel: { formatter: (v) => Number(v).toLocaleString("zh-CN") },
+          },
+          {
+            type: "value",
+            axisLabel: { formatter: (v) => this.fmtToken(v) },
+          },
+        ],
         series: [
           {
             name: "请求数",
@@ -149,6 +174,7 @@ export default {
     },
   },
   methods: {
+    fmtToken: formatToken,
     async load(p) {
       this.loading = true;
       try {

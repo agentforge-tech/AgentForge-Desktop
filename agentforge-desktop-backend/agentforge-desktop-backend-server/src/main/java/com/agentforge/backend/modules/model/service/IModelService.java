@@ -1,6 +1,0 @@
-package com.agentforge.backend.modules.model.service;
-import static com.agentforge.backend.common.platform.BusinessSupport.*;
-import com.agentforge.backend.common.platform.*;import com.agentforge.backend.domain.common.pager.*;
-import org.springframework.stereotype.Service;import org.springframework.transaction.annotation.Transactional;
-import java.util.*;import java.math.*;
-import com.agentforge.backend.modules.model.domain.req.*;import com.agentforge.backend.modules.model.domain.vo.*;import com.agentforge.backend.modules.model.domain.pojo.*;import com.agentforge.backend.modules.model.domain.dto.*;import com.agentforge.backend.modules.model.dao.*;import com.agentforge.backend.modules.group.dao.GroupDao;import com.agentforge.backend.modules.group.domain.pojo.GroupPojo;import com.agentforge.backend.modules.channel.dao.ChannelModelDao;import com.agentforge.backend.modules.channel.dao.ChannelDao;import com.agentforge.backend.modules.channel.domain.dto.ChannelRouteDto;public interface IModelService {PageResult<List<ModelVo>> page(ModelPageQueryReq req);ModelVo save(ModelUpsertReq req);void delete(Long id);ModelPojo get(Long id);ModelPojo findActive(String code);List<ChannelRouteDto> routes(ModelPojo model);ModelProjectionListVo projections();}

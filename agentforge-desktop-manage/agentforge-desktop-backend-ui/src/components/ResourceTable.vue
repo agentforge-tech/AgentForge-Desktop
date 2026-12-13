@@ -5,9 +5,12 @@
         <h1>{{ title }}</h1>
         <p>{{ description }}</p>
       </div>
-      <el-button type="primary" icon="el-icon-plus" @click="edit()">
-        新建
-      </el-button>
+      <div class="heading-actions">
+        <slot name="header-extra" :reload="load" />
+        <el-button type="primary" icon="el-icon-plus" @click="onCreate">
+          新建
+        </el-button>
+      </div>
     </header>
     <el-input
       v-model="search"
@@ -63,6 +66,12 @@
       :close-on-click-modal="false"
       @opened="focusEditor"
     >
+      <slot
+        name="dialog-extra"
+        :form="form"
+        :reload="load"
+        :close="() => (visible = false)"
+      />
       <el-form ref="form" :model="form" label-position="top">
         <div class="form-grid">
           <el-form-item
@@ -149,6 +158,8 @@ export default {
     copyAdjust: { type: Function, default: null },
     /** 复制保存接口：(form, sourceRow) => Promise；提供时复制保存走该接口（由后端原子完成关联数据复制）。 */
     copyApi: { type: Function, default: null },
+    /** 自定义「新建」：为 true 时点击新建只触发 create 事件，由父组件接管弹窗。 */
+    customCreate: { type: Boolean, default: false },
   },
   data: () => ({
     rows: [],
@@ -177,6 +188,13 @@ export default {
     this.load();
   },
   methods: {
+    onCreate() {
+      if (this.customCreate) {
+        this.$emit("create");
+        return;
+      }
+      this.edit();
+    },
     focusEditor() {
       this.$refs.editorFocus?.[0]?.focus();
     },
