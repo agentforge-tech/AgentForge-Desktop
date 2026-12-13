@@ -17,6 +17,12 @@
 
 > 「涉及方案与提交」最好单独提交，不放在正文里。
 
+### 本次落地能力摘要
+
+- **统一平台管控模型**：桌面端登录后拉取脱敏模型投影，内置模型经统一网关调用，上游密钥不下发。
+- **内置模型配置能力**：`LOCAL` 自定义模型与 `PLATFORM` 内置模型双来源合并展示，负数 ID 隔离。
+- **开关配置**：`agentforge.desktop.account.platform-enabled` 控制平台接入；关闭时前端不展示登录入口，接口按未启用处理。
+
 ---
 
 ## 2. 按最初要求落地的做法
@@ -26,6 +32,7 @@
 3. **「涉及方案与提交」单独发评论**：正文只保留一句指引，方案文档与 commit 记录放到评论中。
 4. **文档链接用完整 commit SHA**：功能分支上的文档未合入主干前，用 `master` 会 404。
 5. **完成后关闭 Issue**。
+6. **同步 CHANGELOG**：按 `Added / Changed / Fixed` 记录本次能力与文档变更，保证 Issue、提交与发布记录一致。
 
 ---
 
@@ -165,11 +172,30 @@ python3 scripts/github_skill.py issue-create \
 
 ---
 
-## 7. 自检清单
+## 7. CHANGELOG 同步
+
+- 位置：仓库根目录 `CHANGELOG.md`，新能力放在 `# release_1.0.x` 下对应版本段（未发布用 `Unreleased`）。
+- 分类：新增能力写 `### Added`，行为调整写 `### Changed`，缺陷修复写 `### Fixed`。
+- 条目格式：`- [<commit 短 SHA 或 feat_1.0.x_N>] <中文说明>：<关键实现 / 行为变化>`。
+- 能力与文档同批更新：功能提交、增量 SQL、设计文档、Issue 评论与 CHANGELOG 保持一致。
+
+示例：
+
+```markdown
+### Added
+
+- [feat_1.0.x_5] 本地工作台统一后台管理系统：新增账号登录、用户 API Key、模型分组与渠道、渠道模型映射、内置模型、积分账户与流水、OpenAI 兼容网关、模型投影与 LOCAL/PLATFORM 双来源；支持 `agentforge.desktop.account.platform-enabled` 平台接入开关
+- [docs] 新增《快捷 Issue 创建与 Commit 规范》：沉淀一页式 Issue 结构、涉及方案与提交独立评论、快捷命令与 Commit 标题格式
+```
+
+---
+
+## 8. 自检清单
 
 - [ ] 背景、目标与最初的核心目的（登录 / 模型入口管控 / 内置模型能力）一致。
 - [ ] 需求范围编号成条，验收标准可测试。
 - [ ] 非目标已列出。
 - [ ] 「涉及方案与提交」作为独立评论，文档链接用完整 commit SHA。
 - [ ] Commit 标题符合 `[type_version_seq][scope][摘要]`。
+- [ ] CHANGELOG 已按 `Added / Changed / Fixed` 同步更新。
 - [ ] 已 `git status` / `git diff` 确认无多余文件与密钥。

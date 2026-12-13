@@ -11,6 +11,21 @@
 
 # release_1.0.x
 
+## Unreleased - 2026.12.13
+
+状态：开发中 🚧
+
+### Added
+
+- [feat_1.0.x_5] 本地工作台统一后台管理系统：新增 `agentforge-desktop-manage` 控制面与网关，覆盖账号登录（JWT 默认 1 天）、用户 API Key（仅存 hash、明文一次性展示）、模型分组/渠道/渠道模型映射、内置模型、积分账户与流水、OpenAI 兼容网关（流式/非流式、预扣+多退少补结算、`request_id` 幂等）；桌面端通过 `/open/v1/desktop/models` 拉取脱敏模型投影，`LOCAL` 自定义模型与 `PLATFORM` 内置模型双来源合并展示，并使用负数 ID 隔离
+- [feat_1.0.x_5] 统一平台管控模型与开关配置：桌面端登录后按账号拉取模型投影并展示积分，内置模型统一经网关代发、上游密钥不下发；`agentforge.desktop.account.platform-enabled` 控制平台接入，关闭时前端不展示登录入口、接口按未启用处理；后台模型/渠道提供状态开关，内置模型支持免费、积分倍率、视觉/工具能力与标签配置
+- [feat_1.0.x_5] 系统配置与积分换算中心：新增 `system_config` 系统参数表与增量 SQL，落地 `SystemConfig` 模块与 `PlatformConfigProvider`（读取优先级 DB > yaml > 代码默认、默认值兜底）；网关计费去除 `@Value`，改由 `IPlatformConfig` 动态读取 `platform.tokens-per-credit`；后台新增积分换算中心页面与导航入口，积分流水来源/类型改中文展示，模型分组新增查看渠道绑定弹窗
+- [docs] 新增《快捷 Issue 创建与 Commit 规范》：沉淀一页式 Issue 结构、涉及方案与提交独立评论、gh/skill 快捷命令与 Commit 标题格式，并加入 CHANGELOG 同步要求
+
+### Fixed
+
+- [feat_1.0.x_5] 修复 `GatewayService` `floorMod` 在 JDK8 下命中级联签名导致的 `NoSuchMethodError`；`PlatformErrors` 补充未处理异常日志
+
 ## v0.1.0 - 2026.11.01-2026.11.24
 
 状态：开发中 🚧
