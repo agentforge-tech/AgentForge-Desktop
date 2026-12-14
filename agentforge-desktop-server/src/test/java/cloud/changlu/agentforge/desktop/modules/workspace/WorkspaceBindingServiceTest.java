@@ -60,4 +60,24 @@ class WorkspaceBindingServiceTest {
                 "agt_default", "workspace-managed-" + UUID.randomUUID(), workspace.getId(), null);
         assertEquals(first.getWorkspacePath(), second.getWorkspacePath());
     }
+
+    @Test
+    void explicitWorkspaceOverridesExistingSessionBinding() {
+        WorkspacePojo workspace = workspaceService.create("workspace-override-" + UUID.randomUUID(), null);
+        String sessionId = "workspace-override-session-" + UUID.randomUUID();
+
+        WorkspaceBindingService.Binding defaultBinding =
+                bindingService.prepare("agt_default", sessionId, null, null);
+        sessionService.initChat("agt_default", sessionId, "hello", 1L, 1L,
+                defaultBinding.getWorkspaceId(), defaultBinding.getWorkspacePath());
+
+        // 定时任务复用会话时显式指定任务级工作空间，应更新既有会话绑定。
+        WorkspaceBindingService.Binding override =
+                bindingService.prepare("agt_default", sessionId, workspace.getId(), null);
+
+        assertEquals(workspace.getId(), override.getWorkspaceId());
+        AgentSessionPojo session = sessionMapper.selectBySessionIdAndAid(sessionId, "agt_default");
+        assertEquals(workspace.getId(), session.getWorkspaceId());
+        assertEquals(override.getWorkspacePath(), session.getWorkspacePath());
+    }
 }

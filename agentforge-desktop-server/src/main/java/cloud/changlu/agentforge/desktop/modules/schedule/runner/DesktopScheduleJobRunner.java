@@ -54,7 +54,12 @@ public class DesktopScheduleJobRunner implements ScheduleJobRunner {
                 throw new IllegalArgumentException("定时任务缺少 aid 或 pointDesc");
             }
             ScheduledAgentRunService.RunOutcome outcome =
-                    runService.runBlocking(jobClient.getTaskId(), aid, prompt);
+                    runService.runBlocking(
+                            jobClient.getTaskId(),
+                            aid,
+                            prompt,
+                            conf.getModelId(),
+                            conf.getWorkspaceId());
             result.setSessionId(outcome.getSessionId());
             result.setRes(outcome.isSuccess() ? outcome.getContent() : outcome.getError());
             result.setState(

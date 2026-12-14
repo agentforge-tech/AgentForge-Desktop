@@ -534,6 +534,9 @@
     <ScheduledTaskDialog
       :visible.sync="scheduleDialogVisible"
       :aid="selectedAid"
+      :models="availableModels"
+      :workspaces="workspaces"
+      @workspace-created="onScheduledWorkspaceCreated"
     />
   </div>
 </template>
@@ -2636,6 +2639,12 @@ export default {
     onComposerWorkspaceChanged() {
       this.closeSkillShortcut()
       this.loadAvailableSkills()
+    },
+    onScheduledWorkspaceCreated(item) {
+      if (!item) return
+      const index = this.workspaces.findIndex((workspace) => workspace.id === item.id)
+      if (index >= 0) this.$set(this.workspaces, index, item)
+      else this.workspaces.unshift(item)
     },
     onWorkspaceCreated(item) {
       if (!item) return

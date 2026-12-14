@@ -177,6 +177,31 @@
             placeholder="请输入需要 Agent 定时执行的完整任务描述"
           />
         </el-form-item>
+        <el-form-item label="执行模型（可选）">
+          <el-select
+            v-model="form.modelId"
+            class="full-width"
+            clearable
+            placeholder="默认模型（跟随 Agent 配置）"
+          >
+            <el-option
+              v-for="m in models"
+              :key="m.id"
+              :label="m.name || m.modelName || String(m.id)"
+              :value="m.id"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="工作空间（可选）">
+          <WorkspacePicker
+            :workspaces="workspaces"
+            :selected-id="form.workspaceId"
+            :locked="false"
+            @select="onWorkspaceSelect"
+            @clear="form.workspaceId = null"
+            @created="onWorkspaceCreated"
+          />
+        </el-form-item>
         <el-form-item label="生效配置" required>
           <QuartzCronBuilder
             :key="cronKey"
@@ -200,6 +225,7 @@
 
 <script>
 import QuartzCronBuilder from './QuartzCronBuilder.vue'
+import WorkspacePicker from './WorkspacePicker.vue'
 import MarkdownView from './MarkdownView.vue'
 import {
   deleteAgentScheduleTask,
@@ -214,14 +240,16 @@ import {
 } from '../api/schedule'
 
 const emptySchedule = () => ({ scheduleType: 1, cronType: 1, displayType: 'day', conf: '' })
-const emptyForm = () => ({ id: null, taskName: '', pointDesc: '', frozen: false })
+const emptyForm = () => ({ id: null, taskName: '', pointDesc: '', modelId: null, workspaceId: null, frozen: false })
 
 export default {
   name: 'ScheduledTaskDialog',
-  components: { QuartzCronBuilder, MarkdownView },
+  components: { QuartzCronBuilder, MarkdownView, WorkspacePicker },
   props: {
     visible: { type: Boolean, default: false },
-    aid: { type: String, default: '' }
+    aid: { type: String, default: '' },
+    models: { type: Array, default: () => [] },
+    workspaces: { type: Array, default: () => [] }
   },
   data() {
     return {
@@ -397,10 +425,18 @@ export default {
       this.editorVisible = true
     },
     openEdit(task) {
+      let taskConf = {}
+      if (task.taskConf) {
+        try { taskConf = JSON.parse(task.taskConf) || {} } catch (_) { taskConf = {} }
+      }
+      const confModelId = task.modelId != null ? task.modelId : taskConf.modelId
+      const confWorkspaceId = task.workspaceId != null ? task.workspaceId : taskConf.workspaceId
       this.form = {
         id: task.id,
         taskName: task.taskName || '',
         pointDesc: task.pointDesc || '',
+        modelId: confModelId != null ? Number(confModelId) : null,
+        workspaceId: confWorkspaceId != null ? Number(confWorkspaceId) : null,
         frozen: this.isTaskFrozen(task)
       }
       const conf = task.scheduleConfObj || {}
@@ -412,6 +448,14 @@ export default {
       }
       this.cronKey += 1
       this.editorVisible = true
+    },
+    onWorkspaceSelect(item) {
+      this.form.workspaceId = item && item.id != null ? Number(item.id) : null
+    },
+    onWorkspaceCreated(item) {
+      if (!item || item.id == null) return
+      this.form.workspaceId = Number(item.id)
+      this.$emit('workspace-created', item)
     },
     handleCronChange(value) {
       this.scheduleForm.conf = value.cron || ''
@@ -437,11 +481,18 @@ export default {
       if (!this.validate() || !this.aid) return
       this.saving = true
       try {
+        const taskConf = { aid: this.aid, pointDesc: this.form.pointDesc.trim() }
+        if (this.form.modelId != null && this.form.modelId !== '') {
+          taskConf.modelId = Number(this.form.modelId)
+        }
+        if (this.form.workspaceId != null && this.form.workspaceId !== '') {
+          taskConf.workspaceId = Number(this.form.workspaceId)
+        }
         const id = await upsertAgentScheduleTask({
           id: this.form.id,
           aid: this.aid,
           taskName: this.form.taskName.trim(),
-          taskConf: JSON.stringify({ aid: this.aid, pointDesc: this.form.pointDesc.trim() }),
+          taskConf: JSON.stringify(taskConf),
           scheduleType: this.form.frozen ? 1 : 0,
           scheduleConf: JSON.stringify(this.scheduleForm)
         })
@@ -680,6 +731,18 @@ export default {
   display: flex;
   justify-content: flex-end;
   padding-top: 8px;
+}
+.sched-form .full-width,
+.sched-form .el-select {
+  width: 100%;
+}
+.sched-form .workspace-picker-shell {
+  display: flex !important;
+  width: 100% !important;
+  max-width: none !important;
+}
+.sched-form .workspace-picker-shell .workspace-picker {
+  width: 100% !important;
 }
 .sched-form {
   max-height: 67vh;

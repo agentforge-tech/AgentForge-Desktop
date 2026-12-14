@@ -64,7 +64,8 @@ public class ScheduledAgentRunService {
         this.timeoutMs = Math.max(this.pollIntervalMs * 2, timeoutMs);
     }
 
-    public RunOutcome runBlocking(Long taskId, String aid, String prompt) {
+    public RunOutcome runBlocking(
+            Long taskId, String aid, String prompt, Long modelId, Long workspaceId) {
         Object lock = taskLocks.computeIfAbsent(taskId, key -> new Object());
         synchronized (lock) {
             ChatStreamRequest request = new ChatStreamRequest();
@@ -72,6 +73,8 @@ public class ScheduledAgentRunService {
             request.setMessage(prompt);
             request.setSessionId("sched-" + taskId);
             request.setMode(DesktopPermissionMode.BYPASS.getCode());
+            request.setModelId(modelId);
+            request.setWorkspaceId(workspaceId);
             request.setHeadless(Boolean.TRUE);
             ChatTaskSubmitVo submitted = chatTaskService.submit(request);
             return await(submitted.getMessageId(), submitted.getSessionId());

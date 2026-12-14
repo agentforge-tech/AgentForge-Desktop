@@ -30,6 +30,19 @@ public class WorkspaceBindingService {
 
     public Binding prepare(String aid, String sessionId, Long workspaceId, String legacyProjectPath) {
         AgentSessionPojo existing = sessionMapper.selectBySessionIdAndAid(sessionId, aid);
+        // 显式指定工作空间优先（定时任务级选择 / 会话切换工作空间）：即使会话已存在也更新绑定。
+        if (workspaceId != null) {
+            Binding binding = bindRegisteredWorkspace(workspaceId);
+            if (existing != null
+                    && !binding.getWorkspacePath().equals(existing.getWorkspacePath())) {
+                sessionMapper.updateWorkspace(
+                        existing.getId(),
+                        binding.getWorkspaceId(),
+                        binding.getWorkspacePath(),
+                        LocalDateTime.now().format(DB_FORMATTER));
+            }
+            return binding;
+        }
         if (existing != null) {
             if (existing.getWorkspacePath() == null || existing.getWorkspacePath().trim().isEmpty()) {
                 return createDefault();
@@ -38,13 +51,16 @@ public class WorkspaceBindingService {
             if (!Files.isDirectory(path)) throw new IllegalStateException("会话工作目录不存在: " + path);
             return new Binding(existing.getWorkspaceId(), path.toString());
         }
-        if (workspaceId == null && legacyProjectPath != null && !legacyProjectPath.trim().isEmpty()) {
+        if (legacyProjectPath != null && !legacyProjectPath.trim().isEmpty()) {
             Path legacy = Paths.get(legacyProjectPath.trim()).toAbsolutePath().normalize();
             if (!Files.isDirectory(legacy)) throw new IllegalArgumentException("所选工作目录不可用: " + legacy);
             WorkspacePojo registered = workspaceMapper.selectByFolderPath(legacy.toString());
             return new Binding(registered == null ? null : registered.getId(), legacy.toString());
         }
-        if (workspaceId == null) return createDefault();
+        return createDefault();
+    }
+
+    private Binding bindRegisteredWorkspace(Long workspaceId) {
         WorkspacePojo workspace = workspaceMapper.selectById(workspaceId);
         if (workspace == null) throw new IllegalArgumentException("工作空间不存在或已移除");
         Path path = Paths.get(workspace.getFolderPath()).toAbsolutePath().normalize();
