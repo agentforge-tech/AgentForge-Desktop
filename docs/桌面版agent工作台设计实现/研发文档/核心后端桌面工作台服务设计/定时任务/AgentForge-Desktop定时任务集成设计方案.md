@@ -6,8 +6,8 @@
 > - 后端（改动）：`AgentForgeDesktopServerApplication`、`application.yml`、`DesktopDataSourceConfig`/MyBatis、`DesktopSchemaMigrator` 增量脚本、`DesktopPermissionModule`/`AgentRuntimeService`（headless 运行）
 > - 前端（新增）：`src/api/schedule.js`、`src/components/ScheduledTaskDialog.vue`、`src/components/QuartzCronBuilder.vue`
 > - 前端（改动）：`src/pages/workbench/ChatWorkbench.vue`（入口）、`src/api/client.js`（响应码兼容）
-> 版本：v1.1 · 2026-12-13
-> 实现状态：**已实现 P0（后端启动冒烟通过：建表/自动装配/Mapper 装载/接口 code 200/启动补偿均验证）**
+> 版本：v1.2 · 2026-12-14
+> 实现状态：**已实现（P0 + Agent Tool + 会话渠道 + task_conf/模型工作空间 + 系统代理适配；单测与接口 E2E 通过）**
 
 **一句话结论**：直接复用 `agentforge-service-schedule`（SQLite 方言）作为调度内核，桌面后端只补三件事——**① SQLite 建表与 Mapper 装载；② 一个「阻塞式」`DesktopScheduleJobRunner` 把到点实例交给本地 Agent 执行并等待终态；③ 启动补偿以适配桌面端「应用不常驻」的生命周期**；前端按 agentx 的 `SandboxScheduleTaskDialog + QuartzCronBuilder` 移植，保持列表单卡、当天/明天生效、冻结恢复、运行记录、查看结果、重跑的一致交互。调度内核、实例生成、CAS 抢占、队列、状态流转全部不重写。
 
@@ -195,8 +195,8 @@ public interface ScheduleJobRunner {
 
 | 表 | 归属 | 作用 |
 | --- | --- | --- |
-| `ai_agent_task_shade` | 调度模块 | 编辑态任务（`task_name`、`point_desc`、`schedule_conf`、`schedule_type`、`is_commit`） |
-| `schedule_task_shade` | 调度模块 | 已提交周期任务（`task_id` 指回草稿，`task_conf={aid,pointDesc}`） |
+| `ai_agent_task_shade` | 调度模块 | 编辑态任务（`task_name`、`task_conf`、`schedule_conf`、`schedule_type`、`is_commit`；已去 `point_desc`） |
+| `schedule_task_shade` | 调度模块 | 已提交周期任务（`task_id` 指回草稿，`task_conf={aid,pointDesc,modelId?,workspaceId?}`） |
 | `schedule_job` | 调度模块 | 每条待执行实例（`cyc_time`、`status`、`application_id`） |
 | `schedule_job_expand` | 调度模块 | 运行结果（`log_info=JSON{sessionId,res}`） |
 | `schedule_job_build_trigger` | 调度模块 | 日构建幂等记录 |
@@ -814,7 +814,7 @@ tool/
 | 位置 | 动作 |
 | --- | --- |
 | `DesktopScheduleToolConfiguration` | `@ComponentScan("...service.schedule.tool")` 装配模块 Bean；提供单用户 `ScheduleToolPrincipal`（no-op） |
-| `AgentRuntimeService` | 交互运行时构建 `CapabilityToolAssembly`，把工具加入 `LocalToolFactory`、提示词追加到 systemPrompt；**headless 运行关闭**（`scheduleEnabled=false`），避免递归自主调度 |
+| `AgentRuntimeService` | `bindScheduleCapability` 统一收集 tools/systemPrompt/permissionRules 并注入 `LocalToolFactory`；默认全部安装（`scheduleEnabled` 默认 true） |
 | `DesktopPermissionModule` | 5 个写工具（create/update/state/delete/rerun）注册 `ASK`，只读工具直接执行（与 agentx 一致） |
 | `DesktopInterruptEventContentFactory` | 对 `PERMISSION_APPROVAL` 的定时写工具注入 `approval{markdown,html}` |
 | `PermissionApprovalStep.vue` | 渲染 `item.approval.markdown`（复用 `MarkdownView`） |
@@ -826,7 +826,34 @@ tool/
 - `InterruptRequest`/`AgentSuspendInfo` 为**不可变对象**，middleware 的 `onInterruptRequested` 无法回写描述。
 - 因此审批描述由**宿主的中断事件内容工厂**注入（桌面即 `DesktopInterruptEventContentFactory`），模块只提供 `ScheduleApprovalDescriptionResolver` 与 `ToolApprovalContentEnricher`（对中断内容 Map 做通用增强）。
 
-> 验证：`agent-tool` 以 JDK8 目标编译，单测 **17** 个通过；`agentforge-service-schedule` reactor `package` 通过；桌面 `mvn test` **53** 个通过、`package` 通过；启动冒烟无循环依赖/Bean 冲突，`/api/local/health` 与 `/api/schedule/agent-task/page` 正常；前端 `npm run build` 通过。
+> 验证：`agent-tool` 以 JDK8 目标编译，单测 **21** 个通过；`agentforge-service-schedule` reactor `package` 通过；桌面 `mvn test` 累计 **64** 个通过、`package` 通过；启动冒烟无循环依赖/Bean 冲突，`/api/local/health` 与 `/api/schedule/agent-task/page` 正常；前端 `npm run build` 通过。
+
+---
+
+## 7.5 任务执行配置 task_conf 与任务级模型/工作空间（2026-12-14）
+
+### 表结构统一：草稿表改用 task_conf
+
+- `ai_agent_task_shade` 移除 `point_desc`，新增 `task_conf`（JSON：`{aid, pointDesc, modelId?, workspaceId?}`），与 `schedule_task_shade.task_conf` 同构。
+- 增量 SQL：
+  - AgentForge：`agentforge-service/sql/{increment,sqllite}/1.0.x/20261215000000_v1.0.x.sql`（MySQL/SQLite，旧数据回填 `task_conf` 后 DROP `point_desc`）。
+  - 桌面：`agentforge-desktop-server/sql/sqllite/1.0.x/20261215000000_desktop_schedule_task_conf.sql`。
+- 前端保存：`ScheduledTaskDialog.saveTask` 传 `taskConf: JSON.stringify({aid, pointDesc, modelId?, workspaceId?})`；后端列表/编辑回显仍派生平铺 `pointDesc` 及 `modelId/workspaceId`，前端无需自行解析。
+
+### 任务级可选模型与工作空间
+
+| 层 | 实现 |
+| --- | --- |
+| 数据 | `AgentTaskConfModel` 增加可选 `modelId`、`workspaceId`；`ScheduleTaskVo` 增加对应字段（草稿与已提交均由 `taskConf` 派生） |
+| 前端 | 弹窗新增「执行模型（可选）」下拉与「工作空间（可选）」`WorkspacePicker`（搜索/新建/打开本地文件夹/输入路径添加/取消选择），两者均可留空；`ChatWorkbench` 传入 `availableModels`、`workspaces`，新建工作空间通过 `workspace-created` 回写列表并自动选中 |
+| 执行 | `DesktopScheduleJobRunner` 解析 `taskConf` → `ScheduledAgentRunService.runBlocking(taskId, aid, prompt, modelId, workspaceId)` → 写入 `ChatStreamRequest.modelId/workspaceId`；模型由 `effectiveModelId` 生效，工作空间由 `WorkspaceBindingService.prepare` 绑定 |
+| 会话复用 | `WorkspaceBindingService.prepare` 改为「显式 `workspaceId` 优先」：即使定时任务复用 `sched-<taskId>` 会话，也会校验并更新会话工作空间绑定，保证任务级工作空间切换生效 |
+
+验证：E2E 创建 workspace + 带 `modelId/workspaceId` 的 `taskConf` → 草稿/已提交分页均正确回显 → 提交生成实例 → 清空选择后回显 `null`；单测新增 `explicitWorkspaceOverridesExistingSessionBinding`。
+
+### 执行链路稳定性：系统代理自动适配
+
+详见同级目录 `默认后端启动后系统代理优化/默认后端启动后系统代理优化方案.md`：`DesktopSystemProxySupport` 在 `main()` 启动前自动配置 `http(s).proxyHost/Port`（显式 JVM 参数 → 环境变量 → macOS `scutil --proxy` → `useSystemProxies` 兜底），并设置 `http.nonProxyHosts` 排除本地地址，避免 `HttpURLConnection` 直连导致模型中转域名 TLS 握手失败。
 
 ---
 
@@ -852,8 +879,12 @@ tool/
 - `agentforge-desktop-server/src/main/java/cloud/changlu/agentforge/desktop/modules/schedule/runner/DesktopScheduleJobRunner.java`
 - `.../modules/schedule/service/ScheduledAgentRunService.java`
 - `.../modules/schedule/DesktopScheduleStartupRunner.java`
-- `.../config/DesktopScheduleRuntimeConfig.java`（可选）
+- `.../modules/schedule/config/DesktopScheduleRuntimeConfiguration.java`、`DesktopScheduleRuntimeProperties.java`、`DesktopScheduleToolConfiguration.java`
+- `.../config/DesktopSystemProxySupport.java`、`.../config/mybatis/SqliteDateTypeHandler.java`、`DesktopMyBatisConfiguration.java`
+- `.../modules/chat/governance/DesktopPermissionMode.java`
 - `agentforge-desktop-server/sql/sqllite/1.0.x/20261213000000_desktop_scheduled_task.sql`
+- `agentforge-desktop-server/sql/sqllite/1.0.x/20261214000000_desktop_session_channel.sql`
+- `agentforge-desktop-server/sql/sqllite/1.0.x/20261215000000_desktop_schedule_task_conf.sql`
 
 **后端（改动）**
 - `agentforge-desktop-server/pom.xml`（新增 SQLite starter 依赖）
@@ -880,6 +911,8 @@ tool/
 
 - 《任务看板（右上角任务视角）设计》：本方案的定时会话会进入任务看板，二者互补——看板看「当前所有会话状态」，定时任务管「未来按节奏自动发起会话」。
 - 《定时任务会话渠道类别（channel_type）设计实现》：见同目录 `定时任务会话渠道类别设计实现.md`；说明 `ai_agent_session.channel_type` 枚举（0=正常对话、1=定时任务）、增量 SQL、`initChat` 写入与左侧列表 `channel_type=0` 过滤。
+- 《定时任务工具名与前端展示映射》：见同目录 `定时任务工具名与前端展示映射.md`；8 个 Schedule Tool 的中文展示名/图标/只读与 ASK 权限对照表。
+- 《默认后端启动后系统代理优化》：见同级目录 `默认后端启动后系统代理优化/默认后端启动后系统代理优化方案.md`；后端启动期系统代理自动适配，解决模型链路 TLS 握手失败。
 - 《AgentForge-Desktop 对话交互、HITL 与停止实现详解》：Runner 复用其 `ChatTaskService.submit` 与消息终态机制；headless 需规避其 HITL 挂起路径。
 - 《AgentForge-Desktop 任务计划 Todo 列表展示设计实现方案》：Todo 是单次运行内的计划，与定时调度无冲突。
 - 《任务完成提醒（Dock 跳动与任务栏闪烁）》：可作为定时任务执行完成的提醒复用点（P1）。

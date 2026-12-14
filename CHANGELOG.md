@@ -17,6 +17,9 @@
 
 ### Added
 
+- [feat_1.0.x_4] 本地工作台定时任务能力：复用 `agentforge-service-schedule`（SQLite）接入调度内核，新增 `DesktopScheduleJobRunner`（阻塞执行本地 Agent，headless/BYPASS）、`ScheduledAgentRunService`（轮询消息终态与超时取消）、`DesktopScheduleStartupRunner`（启动补偿）、SQLite `Date` 类型处理器与 6 张调度表增量迁移；前端移植 `ScheduledTaskDialog`/`QuartzCronBuilder`，支持列表/新建编辑/冻结恢复/删除/运行记录/运行结果/重跑；接入 `agentforge-service-schedule-agent-tool`（JDK8 化、`AgentCapability`/`AgentCapabilityContribution` 能力 SPI、权限规则与审批描述注入）、`ai_agent_session.channel_type` 会话渠道类别（定时会话不进左侧列表）与 `DesktopScheduleRuntimeProperties`（`cleanupLeadMinutes=0`）
+- [feat_1.0.x_4] 定时任务模型工作空间与系统代理优化：`ai_agent_task_shade` 去 `point_desc` 增 `task_conf`（增量 SQL 与前端 `taskConf` 传参），任务级可选 `modelId/workspaceId` 随 `task_conf` 透传 `ChatStreamRequest`（`WorkspacePicker` 选择与回显、显式工作空间覆盖既有会话绑定）；新增 `DesktopSystemProxySupport` 在启动前自动适配显式 JVM 参数/环境变量/macOS `scutil --proxy`/`useSystemProxies` 兜底并排除本地地址
+- [docs_1.0.x_19] 定时任务与系统代理设计文档补充：新增《定时任务工具名与前端展示映射》《定时任务会话渠道类别设计实现》《默认后端启动后系统代理优化方案》，并在《AgentForge-Desktop定时任务集成设计方案》补充 `task_conf`、任务级模型/工作空间、系统代理适配章节与关键文件索引
 - [feat_1.0.x_5] 本地工作台统一后台管理系统：新增 `agentforge-desktop-manage` 控制面与网关，覆盖账号登录（JWT 默认 1 天）、用户 API Key（仅存 hash、明文一次性展示）、模型分组/渠道/渠道模型映射、内置模型、积分账户与流水、OpenAI 兼容网关（流式/非流式、预扣+多退少补结算、`request_id` 幂等）；桌面端通过 `/open/v1/desktop/models` 拉取脱敏模型投影，`LOCAL` 自定义模型与 `PLATFORM` 内置模型双来源合并展示，并使用负数 ID 隔离
 - [feat_1.0.x_5] 统一平台管控模型与开关配置：桌面端登录后按账号拉取模型投影并展示积分，内置模型统一经网关代发、上游密钥不下发；`agentforge.desktop.account.platform-enabled` 控制平台接入，关闭时前端不展示登录入口、接口按未启用处理；后台模型/渠道提供状态开关，内置模型支持免费、积分倍率、视觉/工具能力与标签配置
 - [feat_1.0.x_5] 系统配置与积分换算中心：新增 `system_config` 系统参数表与增量 SQL，落地 `SystemConfig` 模块与 `PlatformConfigProvider`（读取优先级 DB > yaml > 代码默认、默认值兜底）；网关计费去除 `@Value`，改由 `IPlatformConfig` 动态读取 `platform.tokens-per-credit`；后台新增积分换算中心页面与导航入口，积分流水来源/类型改中文展示，模型分组新增查看渠道绑定弹窗
