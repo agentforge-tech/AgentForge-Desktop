@@ -1,6 +1,6 @@
 # AgentForge-Desktop 定时任务集成设计方案
 
-> 对应仓库：`AgentForge-Desktop`、`AgentForge`（`agentforge-service-schedule`）、`agentx-platform-desktop-ui`（UI/交互参考）
+> 对应仓库：`AgentForge-Desktop`、`AgentForge`（`agentforge-service-schedule`）
 > 涉及模块：
 > - 后端（新增）：`agentforge-desktop-server` 依赖 `agentforge-service-schedule-sqlite-spring-boot-starter`；新增 `DesktopScheduleJobRunner`、`ScheduledAgentRunService`、调度运行参数与启动补偿配置
 > - 后端（改动）：`AgentForgeDesktopServerApplication`、`application.yml`、`DesktopDataSourceConfig`/MyBatis、`DesktopSchemaMigrator` 增量脚本、`DesktopPermissionModule`/`AgentRuntimeService`（headless 运行）
@@ -9,7 +9,7 @@
 > 版本：v1.2 · 2026-12-14
 > 实现状态：**已实现（P0 + Agent Tool + 会话渠道 + task_conf/模型工作空间 + 系统代理适配；单测与接口 E2E 通过）**
 
-**一句话结论**：直接复用 `agentforge-service-schedule`（SQLite 方言）作为调度内核，桌面后端只补三件事——**① SQLite 建表与 Mapper 装载；② 一个「阻塞式」`DesktopScheduleJobRunner` 把到点实例交给本地 Agent 执行并等待终态；③ 启动补偿以适配桌面端「应用不常驻」的生命周期**；前端按 agentx 的 `SandboxScheduleTaskDialog + QuartzCronBuilder` 移植，保持列表单卡、当天/明天生效、冻结恢复、运行记录、查看结果、重跑的一致交互。调度内核、实例生成、CAS 抢占、队列、状态流转全部不重写。
+**一句话结论**：直接复用 `agentforge-service-schedule`（SQLite 方言）作为调度内核，桌面后端只补三件事——**① SQLite 建表与 Mapper 装载；② 一个「阻塞式」`DesktopScheduleJobRunner` 把到点实例交给本地 Agent 执行并等待终态；③ 启动补偿以适配桌面端「应用不常驻」的生命周期**；前端采用 AgentForge 统一交互组件 `ScheduledTaskDialog + QuartzCronBuilder`，支持列表单卡、当天/明天生效、冻结恢复、运行记录、查看结果、重跑。调度内核、实例生成、CAS 抢占、队列、状态流转全部不重写。
 
 ---
 
@@ -34,7 +34,7 @@ AgentForge-Desktop 是「Electron 外壳 + Vue2 渲染层 + 内嵌 Spring Boot(J
 | 目标 | 说明 |
 | --- | --- |
 | 复用调度内核 | 任务配置、实例生成、到期扫描、CAS 抢占、按 `aid` 队列、状态流转、恢复、重跑全部用公共模块 |
-| 对齐 agentx 交互 | 列表单卡 + 新建/编辑弹窗（当天/明天生效、分钟/小时/天/周/月周期）+ 冻结/恢复 + 删除 + 运行记录 + 查看结果 + 重跑 |
+| AgentForge 统一交互 | 列表单卡 + 新建/编辑弹窗（当天/明天生效、分钟/小时/天/周/月周期）+ 冻结/恢复 + 删除 + 运行记录 + 查看结果 + 重跑 |
 | 真正跑通本地 Agent | 到点后由本地 Agent 无人工执行 `pointDesc`，结果、会话 ID、状态落 `schedule_job_expand` |
 | 适配桌面生命周期 | 应用关闭期间不执行；重启后按策略补齐/恢复，避免「静默丢任务」或「启动即风暴」 |
 | 不改调度模块 | 平台与桌面的差异只在 Runner、数据库方言与少量宿主适配器 |
@@ -62,25 +62,25 @@ AgentForge-Desktop 是「Electron 外壳 + Vue2 渲染层 + 内嵌 Spring Boot(J
 | 任务完成提醒 | 前端 Dock 闪烁 | 否 | 可复用为「定时任务执行完成」提醒 |
 | **定时任务（本方案）** | `ai_agent_task_shade` / `schedule_*` | **是** | 新增：按 cron 触发本地 Agent |
 
-## 2.2 agentx 定时任务 UI / 交互（移植基准）
+## 2.2 AgentForge 定时任务 UI / 交互规范
 
-参考仓库为 Vue2 + Element UI（与本项目前端同栈，可直接移植）：
+前端采用 Vue2 + Element UI（与 AgentForge 桌面工作台同栈）：
 
-| 能力 | agentx 实现要点 | 移植结论 |
+| 能力 | 交互要求 | 本方案实现 |
 | --- | --- | --- |
-| 入口 | `SandboxConsole` 左侧「定时任务」入口 + 数量徽标 | 改为 `ChatWorkbench` 工具栏入口 + 数量徽标 |
-| 列表 | `el-dialog` 顶部工具条 + 卡片列表（名称/描述/周期文案/下次执行/冻结徽标）+ 分页 | 直接复用 |
-| 新建/编辑 | 680px 弹窗，字段：任务名称(≤100)、目标描述 Prompt(≤10000)、生效配置 | 直接复用 |
-| 生效配置 | `QuartzCronBuilder`：当天/明天生效 + 分钟/小时/天/周/月 + 生成 6 位 Quartz cron | 组件原样移植 |
-| 保存语义 | 确认 = upsert + 设置冻结位 + submit（无草稿态，立即生效） | 保留 |
-| 冻结/恢复 | `updateSubmittedScheduleType` 切换 `scheduleType`，确认后刷新 | 保留 |
-| 删除 | 二次确认「当天未执行的安排取消、历史保留」 | 保留 |
-| 运行记录 | 先按 `taskId` 找到已提交任务 id，再分页查实例；支持时间范围 | 保留 |
-| 查看结果 | `getJobLogInfo` 取文本，尝试 JSON 解析 `{sessionId,res}`，`res` 按 Markdown 渲染 | 保留（复用 `markdown-it`） |
-| 重跑 | `rerunScheduleJob({id})` | 保留 |
-| 状态徽标 | 前端硬编码状态映射 | 需按本模块 `JobStatusEnum` 重排（见 §5.6） |
+| 入口 | 位于左侧能力区「技能管理」下方 | `ChatWorkbench` 左侧 `session-head` 增加「定时任务」入口；不展示数量角标 |
+| 列表 | `el-dialog` 顶部工具条 + 卡片列表（名称/描述/周期文案/下次执行/冻结徽标）+ 分页 | 已实现 |
+| 新建/编辑 | 680px 弹窗，字段：任务名称(≤100)、目标描述 Prompt(≤10000)、生效配置 | 已实现 |
+| 生效配置 | `QuartzCronBuilder`：当天/明天生效 + 分钟/小时/天/周/月 + 生成 6 位 Quartz cron | 已实现 |
+| 保存语义 | 确认 = upsert + 设置冻结位 + submit（无草稿态，立即生效） | 已实现 |
+| 冻结/恢复 | `updateSubmittedScheduleType` 切换 `scheduleType`，确认后刷新 | 已实现 |
+| 删除 | 二次确认「当天未执行的安排取消、历史保留」 | 已实现 |
+| 运行记录 | 先按 `taskId` 找到已提交任务 id，再分页查实例；支持时间范围 | 已实现 |
+| 查看结果 | `getJobLogInfo` 取文本，尝试 JSON 解析 `{sessionId,res}`，`res` 按 Markdown 渲染 | 已实现（复用 `MarkdownView`） |
+| 重跑 | `rerunScheduleJob({id})` | 已实现 |
+| 状态徽标 | 前端状态映射 | 按本模块 `JobStatusEnum` 映射（见 §5.6） |
 
-> agentx 桌面端**没有任何本地 cron**，调度全在后端 `/api/schedule/*`；本方案的接口契约与之同源，可最大程度复用其前端逻辑。
+> 桌面端不维护本地 cron；调度由 AgentForge 调度模块统一完成，前端仅通过 `/api/schedule/*` 接口交互。
 
 ## 2.3 `agentforge-service-schedule` 能力与边界（复用内核）
 
@@ -214,7 +214,7 @@ public interface ScheduleJobRunner {
 | 无人值守 | headless：BYPASS + 关闭 ask_user | 避免长期挂起；代价是定时运行不做人工审批 |
 | 会话策略 | 每任务一个稳定 sessionId（`sched-<taskId>`）+ 任务级串行锁 | 历史集中、不刷屏；不同任务可并行 |
 | 关闭期间 | 不执行；重启后按「近 3 天断点补发 + 生成今日/次日实例」补齐 | 明确语义，避免静默丢失，也避免无界风暴 |
-| 前端 | 移植 agentx 组件 | 交互一致；仅重排状态徽标映射 |
+| 前端 | 采用 AgentForge 统一组件 | 交互一致；仅重排状态徽标映射 |
 
 ---
 
@@ -480,7 +480,7 @@ public class DesktopScheduleJobRunner implements ScheduleJobRunner {
 }
 ```
 
-> 结果 `sessionId + res` 会被模块序列化进 `schedule_job_expand.log_info`，前端「查看运行结果」按 `{sessionId,res}` 解析即可（与 agentx 一致）。`res` 建议为 Markdown，前端用 `markdown-it` 渲染。
+> 结果 `sessionId + res` 会被模块序列化进 `schedule_job_expand.log_info`，前端「查看运行结果」按 `{sessionId,res}` 解析即可（与 AgentForge 运行结果格式一致）。`res` 建议为 Markdown，前端用 `markdown-it` 渲染。
 
 ## 4.5 会话归属策略
 
@@ -576,31 +576,34 @@ public class DesktopScheduleRuntimeConfig {
 
 ---
 
-# 五、前端 UI 集成（对齐 agentx）
+# 五、前端 UI 集成（AgentForge 统一交互）
 
 ## 5.1 入口与布局
 
-在 `ChatWorkbench.vue` 的 `.chat-toolbar` 内、任务看板入口旁新增「定时任务」入口 + 数量徽标（与 agentx 的 `section-count` 一致）：
+在 `ChatWorkbench.vue` 左侧能力区（`session-head` 内「技能管理」下方）新增「定时任务」入口，点击打开定时任务弹窗；不展示数量角标（右上角时钟入口已移除）：
 
 ```vue
-<!-- ChatWorkbench.vue 工具栏 -->
-<button class="toolbar-entry" @click="scheduleDialogVisible = true">
-  <i class="el-icon-alarm-clock" />
-  <span>定时任务</span>
-  <span class="entry-count">{{ scheduleTaskCount }}</span>
-</button>
+<!-- ChatWorkbench.vue 左侧入口 -->
+<el-button size="small" class="schedule-manager-btn" @click="scheduleDialogVisible = true">
+  <svg class="sidebar-action-icon" viewBox="0 0 20 20" aria-hidden="true">
+    <circle cx="10" cy="10" r="7.25" />
+    <path d="M10 6.5V10l2.6 1.7" />
+  </svg>
+  定时任务
+</el-button>
 
 <ScheduledTaskDialog
   :visible.sync="scheduleDialogVisible"
-  :aid="currentAid"
-  @count-change="scheduleTaskCount = $event" />
+  :aid="selectedAid"
+  :models="availableModels"
+  :workspaces="workspaces"
+  @workspace-created="onScheduledWorkspaceCreated"
+/>
 ```
-
-数量来源：`pageAgentScheduleTasks({currentPage:1,pageSize:1,aid})` 取 `data.totalCount`。
 
 ## 5.2 任务列表弹窗
 
-移植 `SandboxScheduleTaskDialog.vue`：
+组件为 `ScheduledTaskDialog.vue`：
 
 - `el-dialog` 980px（`min(980px, calc(100vw-48px))`），`top=7vh`，`append-to-body`，`@open="loadTasks"`。
 - 顶部工具条：左侧标题「当前 Agent 的定时任务 + 说明」，右侧「新建任务」。
@@ -610,7 +613,7 @@ public class DesktopScheduleRuntimeConfig {
 
 ## 5.3 新建/编辑（含 QuartzCronBuilder）
 
-字段与校验同 agentx：
+字段与校验要求：
 
 | 字段 | 组件 | 约束 |
 | --- | --- | --- |
@@ -654,7 +657,7 @@ public class DesktopScheduleRuntimeConfig {
 
 ## 5.7 API 模块与响应码适配
 
-新增 `src/api/schedule.js`（与 agentx `scheduleApi.js` 同构）：
+新增 `src/api/schedule.js`（封装调度模块 REST 接口）：
 
 ```js
 import { post, request } from './client'
@@ -685,8 +688,8 @@ if (body && typeof body === 'object' && 'code' in body) {
 
 ## 5.8 主题与样式
 
-- 桌面工作台存在深/浅色主题，移植 agentx 的弹窗样式时，同样使用 `append-to-body` 下的**非 scoped** 全局类，并按根节点属性（如 `html[data-workbench-theme]`）切换配色。
-- 复用 agentx 的卡片、空态、徽标、遮罩模糊样式；主色沿用桌面现有主题（不引入 agentx 的 `#10a37f` 除非主题一致）。
+- 桌面工作台存在深/浅色主题，弹窗样式使用 `append-to-body` 下的**非 scoped** 全局类，并按根节点属性（如 `html[data-workbench-theme]`）切换配色。
+- 卡片、空态、徽标、遮罩模糊样式沿用 AgentForge 工作台主题配色。
 
 ---
 
@@ -815,7 +818,7 @@ tool/
 | --- | --- |
 | `DesktopScheduleToolConfiguration` | `@ComponentScan("...service.schedule.tool")` 装配模块 Bean；提供单用户 `ScheduleToolPrincipal`（no-op） |
 | `AgentRuntimeService` | `bindScheduleCapability` 统一收集 tools/systemPrompt/permissionRules 并注入 `LocalToolFactory`；默认全部安装（`scheduleEnabled` 默认 true） |
-| `DesktopPermissionModule` | 5 个写工具（create/update/state/delete/rerun）注册 `ASK`，只读工具直接执行（与 agentx 一致） |
+| `DesktopPermissionModule` | 5 个写工具（create/update/state/delete/rerun）注册 `ASK`，只读工具直接执行（与 AgentForge 统一权限规范一致） |
 | `DesktopInterruptEventContentFactory` | 对 `PERMISSION_APPROVAL` 的定时写工具注入 `approval{markdown,html}` |
 | `PermissionApprovalStep.vue` | 渲染 `item.approval.markdown`（复用 `MarkdownView`） |
 | `DesktopScheduleJobRunner` | 对 `ScheduledAgentRunService` 使用 `@Lazy`，断开 `Runner→RunService→ChatTask→Runtime→…→JobManager→Runner` 循环依赖 |
@@ -895,7 +898,7 @@ tool/
 **前端（新增）**
 - `agentforge-desktop-ui/src/api/schedule.js`
 - `agentforge-desktop-ui/src/components/ScheduledTaskDialog.vue`
-- `agentforge-desktop-ui/src/components/QuartzCronBuilder.vue`（移植自 agentx）
+- `agentforge-desktop-ui/src/components/QuartzCronBuilder.vue`（定时周期构建器）
 
 **前端（改动）**
 - `agentforge-desktop-ui/src/pages/workbench/ChatWorkbench.vue`（入口 + 角标 + 挂载）
@@ -903,7 +906,7 @@ tool/
 
 **参考源码**
 - 调度内核：`AgentForge/agentforge-service/agentforge-service-backend/agentforge-service-schedule/`（README + `-service`/`-web`/`-spring-boot-starter`）
-- UI 参考：`agentx-platform-desktop-ui/src/views/sandbox/components/SandboxScheduleTaskDialog.vue`、`src/components/QuartzCronBuilder.vue`、`src/api/scheduleApi.js`
+- UI 组件：本仓库 `ScheduledTaskDialog.vue`、`QuartzCronBuilder.vue`、`src/api/schedule.js`
 
 ---
 

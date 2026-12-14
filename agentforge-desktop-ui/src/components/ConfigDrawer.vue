@@ -76,6 +76,7 @@
                 <el-button type="text" @click="editModel(model)">编辑</el-button>
                 <el-button type="text" @click="copyModel(model)">复制</el-button>
                 <test-action-button :loading="isTesting(model.id)" @click="testModel(model)" />
+                <el-button type="text" class="danger-text" @click="removeModel(model)">删除</el-button>
               </div>
             </div>
             <el-button class="add-model-btn" icon="el-icon-plus" @click="newModel">新增模型</el-button>
@@ -217,7 +218,7 @@
 </template>
 
 <script>
-import { fetchModels, upsertModel, testConnectivity } from '../api/model'
+import { fetchModels, upsertModel, deleteModel, testConnectivity } from '../api/model'
 import { getAgent, upsertAgent } from '../api/agent'
 import { invalidateServerInfo } from '../api/client'
 import { keepFeedbackVisible } from '../utils/feedbackTiming'
@@ -631,6 +632,21 @@ export default {
     },
     isTesting(modelId) {
       return this.testingModelIds.includes(modelId)
+    },
+    async removeModel(model) {
+      try {
+        await this.$confirm(`确定删除模型「${model.name}」吗？`, '删除模型', { type: 'warning' })
+      } catch (_error) {
+        return
+      }
+      try {
+        await deleteModel(model.id)
+        this.$message.success('已删除')
+        await this.load()
+        this.$emit('saved')
+      } catch (error) {
+        this.$message.error(error.message || '删除失败')
+      }
     },
     async testModel(model) {
       if (this.isTesting(model.id)) return
