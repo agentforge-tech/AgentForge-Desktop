@@ -6,6 +6,10 @@
     </div>
     <small class="interrupt-question__hint">允许后 Agent 将按所选策略执行该工具</small>
 
+    <div v-if="approvalMarkdown" class="approval-desc">
+      <MarkdownView :content="approvalMarkdown" mode="instant" />
+    </div>
+
     <div class="approval-args">
       <div class="approval-args-head" @click="argsOpen = !argsOpen">
         <span class="approval-args-title">调用参数</span>
@@ -25,8 +29,12 @@
 </template>
 
 <script>
+import MarkdownView from './MarkdownView.vue'
+import { toolLabel } from '../constants/toolMeta'
+
 export default {
   name: 'PermissionApprovalStep',
+  components: { MarkdownView },
   props: {
     item: { type: Object, required: true },
     action: { type: String, default: '' },
@@ -36,7 +44,8 @@ export default {
     return { argsOpen: false }
   },
   computed: {
-    toolName() { return this.item?.toolRequest?.name || '' },
+    toolName() { return toolLabel(this.item?.toolRequest?.name) || '' },
+    approvalMarkdown() { return this.item?.approval?.markdown || '' },
     rawArguments() {
       const tool = this.item?.toolRequest || {}
       const payload = this.item?.payload || {}
@@ -88,6 +97,10 @@ export default {
 .interrupt-step ::v-deep .el-radio__input.is-checked .el-radio__inner { border-color: var(--interrupt-primary, #4f46e5); background: var(--interrupt-primary, #4f46e5); }
 .interrupt-step ::v-deep .approval-option--reject .el-radio__input.is-checked .el-radio__inner { border-color: var(--interrupt-danger, #c66b60); background: var(--interrupt-danger, #c66b60); }
 
+.approval-desc { padding: 6px 9px; border: 1px solid #e4e8ef; border-radius: 7px; background: #fafbfc; color: #4b5563; font-size: 12px; line-height: 1.55; }
+.approval-desc ::v-deep .markdown-body { font-size: 12px; line-height: 1.55; }
+.approval-desc ::v-deep .markdown-body p { margin: 0 0 4px; }
+.approval-desc ::v-deep .markdown-body ul { margin: 4px 0; padding-left: 18px; }
 .approval-args { border: 1px solid #e4e8ef; border-radius: 7px; background: #fafbfc; overflow: hidden; }
 .approval-args-head { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 5px 9px; cursor: pointer; user-select: none; }
 .approval-args-title { flex: 0 0 auto; color: #667085; font-size: 11.5px; font-weight: 600; }

@@ -61,6 +61,11 @@
         <path d="M4 6h16v9H9l-4 3z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
         <path d="M11 9.5a1.5 1.5 0 1 1 2 1.4v1M12 14.3h.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
       </svg>
+      <!-- 定时任务能力 -->
+      <svg v-else-if="iconKey === 'schedule'" class="elegant-tool-icon elegant-tool-glyph" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="8.2" stroke="currentColor" stroke-width="1.6" />
+        <path d="M12 7.4V12l3 1.9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
       <!-- 未映射工具兜底：通用扳手 -->
       <svg v-else class="elegant-tool-icon elegant-tool-wrench" viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <path

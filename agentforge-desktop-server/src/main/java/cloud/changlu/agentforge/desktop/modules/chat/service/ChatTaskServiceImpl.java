@@ -37,6 +37,7 @@ import cloud.changlu.agentforge.desktop.modules.session.dao.AgentSessionMapper;
 import cloud.changlu.agentforge.desktop.modules.session.dao.AgentSessionMessageMapper;
 import cloud.changlu.agentforge.desktop.modules.session.domain.AgentSessionMessagePojo;
 import cloud.changlu.agentforge.desktop.modules.session.domain.AgentSessionPojo;
+import cloud.changlu.agentforge.desktop.modules.session.enums.SessionChannelTypeEnum;
 import cloud.changlu.agentforge.desktop.modules.session.enums.SessionMessageRoleEnum;
 import cloud.changlu.agentforge.desktop.modules.session.enums.SessionMessageStatusEnum;
 import cloud.changlu.agentforge.desktop.modules.session.enums.SessionStatusEnum;
@@ -160,12 +161,23 @@ public class ChatTaskServiceImpl implements ChatTaskService {
                 ? UUID.randomUUID().toString() : body.getSessionId().trim();
         WorkspaceBindingService.Binding binding = workspaceBindingService.prepare(
                 body.getAid().trim(), sessionId, body.getWorkspaceId(), body.getProjectPath());
+        boolean headless = Boolean.TRUE.equals(body.getHeadless());
         AgentSessionService.SessionInitResult init = sessionService.initChat(
                 body.getAid().trim(), sessionId, displayMessage, modelId, 1L,
-                binding.getWorkspaceId(), binding.getWorkspacePath(), reqJson);
+                binding.getWorkspaceId(), binding.getWorkspacePath(), reqJson,
+                headless
+                        ? SessionChannelTypeEnum.SCHEDULED.getCode()
+                        : SessionChannelTypeEnum.NORMAL.getCode());
         PermissionMode permissionMode = DesktopPermissionModule.resolveMode(body.getMode());
-        HarnessAgent runtime = runtimeService.getOrCreate(
-                agent, model, binding.getWorkspacePath(), permissionMode);
+        if (headless) {
+            permissionMode = PermissionMode.BYPASS;
+        }
+        HarnessAgent runtime =
+                headless
+                        ? runtimeService.getOrCreateHeadless(
+                                agent, model, binding.getWorkspacePath())
+                        : runtimeService.getOrCreate(
+                                agent, model, binding.getWorkspacePath(), permissionMode);
         String executionId = runtimeService.createExecutionId(runtime);
         DesktopExecutionContext executionContext =
                 new DesktopExecutionContext(

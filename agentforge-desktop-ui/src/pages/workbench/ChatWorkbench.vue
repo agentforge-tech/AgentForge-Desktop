@@ -30,6 +30,13 @@
           </svg>
           技能管理
         </el-button>
+        <el-button size="small" class="schedule-manager-btn" @click="scheduleDialogVisible = true">
+          <svg class="sidebar-action-icon" viewBox="0 0 20 20" aria-hidden="true">
+            <circle cx="10" cy="10" r="7.25" />
+            <path d="M10 6.5V10l2.6 1.7" />
+          </svg>
+          定时任务
+        </el-button>
       </div>
 
       <div ref="sessionScroll" class="session-scroll" :class="{ 'has-pinned-panel': pinnedTaskSessions.length, 'workspace-groups-collapsed': expandedWorkspaceIds.length === 0, 'tasks-collapsed': !normalTasksOpen }">
@@ -523,6 +530,11 @@
       @load-more="loadMoreDone"
       @update:visible="onBoardVisibleChange"
     />
+
+    <ScheduledTaskDialog
+      :visible.sync="scheduleDialogVisible"
+      :aid="selectedAid"
+    />
   </div>
 </template>
 
@@ -540,6 +552,7 @@ import SkillShortcutPanel from '../../components/SkillShortcutPanel.vue'
 import UserMessageContent from '../../components/UserMessageContent.vue'
 import MessageNavigator from '../../components/MessageNavigator.vue'
 import TaskBoardDialog from '../../components/TaskBoardDialog.vue'
+import ScheduledTaskDialog from '../../components/ScheduledTaskDialog.vue'
 import chatAutoScroll from '../../utils/chatAutoScroll'
 import chatAnchorNav from '../../utils/chatAnchorNav'
 import { groupSessions, formatRelativeActivity } from '../../utils/taskBoardGroup'
@@ -614,7 +627,7 @@ function parseSessionDate(item) {
 
 export default {
   name: 'ChatWorkbench',
-  components: { AgentMessageContent, ConfigDrawer, InterruptCard, WorkspacePicker, SkillManager, ComposerInput, ComposerAddMenu, ComposerResourceChip, ComposerSkillChip, SkillShortcutPanel, UserMessageContent, MessageNavigator, TaskBoardDialog },
+  components: { AgentMessageContent, ConfigDrawer, InterruptCard, WorkspacePicker, SkillManager, ComposerInput, ComposerAddMenu, ComposerResourceChip, ComposerSkillChip, SkillShortcutPanel, UserMessageContent, MessageNavigator, TaskBoardDialog, ScheduledTaskDialog },
   // chatAnchorNav 需在 chatAutoScroll 之后：它复用 scrollToBottom / followScroll 状态
   // chatCatchUp 排最后：它读 followScroll / isUserScrolledUp，并在追平后负责落底收敛
   mixins: [chatAutoScroll, chatAnchorNav, chatCatchUp],
@@ -688,6 +701,8 @@ export default {
     boardLoadingMore: false,
     boardCounts: null,
     boardTimer: null,
+    // 定时任务入口弹窗
+    scheduleDialogVisible: false,
     // 平台账号（左下角展示；由 AccountPanel 广播 /api/account/status 维护）
     platformAccount: null
   }),

@@ -17,6 +17,14 @@ spring:
 mybatis:
   configuration:
     map-underscore-to-camel-case: true
+  # 定时任务（agentforge-service-schedule）的 SQLite Mapper XML 位于 sqlliteMapper/schedule，
+  # 不在默认 mapper/** 下，必须显式装载，否则调度 DAO 会报 BindingException。
+  mapper-locations: classpath*:sqlliteMapper/schedule/*.xml
+
+agent:
+  schedule:
+    # 调度模块通过 @Value 读取：到期实例扫描间隔（毫秒）
+    dispatch-fixed-delay-ms: 2000
 
 agentforge:
   desktop:
@@ -26,9 +34,17 @@ agentforge:
     cancel-wait-timeout-ms: ${AGENTFORGE_CHAT_CANCEL_WAIT_TIMEOUT_MS:15000}
     cancel-poll-interval-ms: ${AGENTFORGE_CHAT_CANCEL_POLL_INTERVAL_MS:200}
     chat-event-store-type: ${AGENTFORGE_CHAT_EVENT_STORE_TYPE:sqlite}
+    model:
+      # 单次模型请求读超时（秒）：默认 600s=10分钟；避免 provider/网络卡死导致长时间挂起
+      timeout-seconds: ${AGENTFORGE_DESKTOP_MODEL_TIMEOUT_SECONDS:600}
+    schedule:
+      # 定时任务状态轮询间隔（毫秒）：默认 1000ms=1秒，运行时下限 200ms
+      run-poll-interval-ms: ${AGENTFORGE_DESKTOP_SCHEDULE_RUN_POLL_INTERVAL_MS:1000}
+      # 单次定时执行最长等待（毫秒）：默认 1800000ms=30分钟，运行时下限为轮询间隔*2
+      run-timeout-ms: ${AGENTFORGE_DESKTOP_SCHEDULE_RUN_TIMEOUT_MS:1800000}
     account:
       # 平台接入开关：是否配置了统一后台；false 时前端不展示登录入口，接口按未启用处理
-      platform-enabled: ${AGENTFORGE_DESKTOP_ACCOUNT_PLATFORM_ENABLED:true}
+      platform-enabled: ${AGENTFORGE_DESKTOP_ACCOUNT_PLATFORM_ENABLED:false}
       # 统一后台根地址（不带 /open/v1 或 /v1）：服务端登录时解析，不向前端暴露
       platform-base-url: ${AGENTFORGE_DESKTOP_ACCOUNT_BASE_URL:http://127.0.0.1:17543}
 

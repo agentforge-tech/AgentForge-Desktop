@@ -22,8 +22,8 @@ public interface AgentSessionMapper {
     @Select("SELECT * FROM ai_agent_session WHERE session_id=#{sessionId} AND is_deleted=0 LIMIT 1")
     AgentSessionPojo selectBySessionId(@Param("sessionId") String sessionId);
 
-    @Insert("INSERT INTO ai_agent_session(session_id,aid,title,status,model_id,workspace_id,workspace_path,pin_order,create_user_id,is_deleted,create_time,modify_time)"
-            + " VALUES(#{sessionId},#{aid},#{title},#{status},#{modelId},#{workspaceId},#{workspacePath},#{pinOrder},#{createUserId},#{isDeleted},#{createTime},#{modifyTime})")
+    @Insert("INSERT INTO ai_agent_session(session_id,aid,title,status,model_id,workspace_id,workspace_path,pin_order,create_user_id,is_deleted,channel_type,create_time,modify_time)"
+            + " VALUES(#{sessionId},#{aid},#{title},#{status},#{modelId},#{workspaceId},#{workspacePath},#{pinOrder},#{createUserId},#{isDeleted},#{channelType},#{createTime},#{modifyTime})")
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(AgentSessionPojo pojo);
 
@@ -32,8 +32,8 @@ public interface AgentSessionMapper {
      *
      * <p>不能复用 {@link #insert}：后者不写 context，分支会丢掉源会话的模型、权限模式等上下文配置。
      */
-    @Insert("INSERT INTO ai_agent_session(session_id,aid,title,status,model_id,workspace_id,workspace_path,context,pin_order,create_user_id,is_deleted,create_time,modify_time)"
-            + " VALUES(#{sessionId},#{aid},#{title},#{status},#{modelId},#{workspaceId},#{workspacePath},#{context},#{pinOrder},#{createUserId},#{isDeleted},#{createTime},#{modifyTime})")
+    @Insert("INSERT INTO ai_agent_session(session_id,aid,title,status,model_id,workspace_id,workspace_path,context,pin_order,create_user_id,is_deleted,channel_type,create_time,modify_time)"
+            + " VALUES(#{sessionId},#{aid},#{title},#{status},#{modelId},#{workspaceId},#{workspacePath},#{context},#{pinOrder},#{createUserId},#{isDeleted},#{channelType},#{createTime},#{modifyTime})")
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insertWithContext(AgentSessionPojo pojo);
 
@@ -52,7 +52,7 @@ public interface AgentSessionMapper {
     @Update("UPDATE ai_agent_session SET workspace_id=NULL, modify_time=#{modifyTime} WHERE workspace_id=#{workspaceId} AND is_deleted=0")
     int clearWorkspace(@Param("workspaceId") Long workspaceId, @Param("modifyTime") String modifyTime);
 
-    @Select("SELECT * FROM ai_agent_session WHERE is_deleted=0 AND aid=#{aid} AND pin_order=0 ORDER BY modify_time DESC LIMIT #{limit} OFFSET #{offset}")
+    @Select("SELECT * FROM ai_agent_session WHERE is_deleted=0 AND aid=#{aid} AND pin_order=0 AND channel_type=0 ORDER BY modify_time DESC LIMIT #{limit} OFFSET #{offset}")
     List<AgentSessionPojo> selectNormalList(
             @Param("aid") String aid, @Param("limit") int limit, @Param("offset") int offset);
 
@@ -82,10 +82,10 @@ public interface AgentSessionMapper {
      *
      * <p>左栏任务分组与工作空间分组需要完整展示历史会话，避免窗口外的会话“凭空消失”。
      */
-    @Select("SELECT * FROM ai_agent_session WHERE is_deleted=0 AND aid=#{aid} AND pin_order=0 ORDER BY modify_time DESC")
+    @Select("SELECT * FROM ai_agent_session WHERE is_deleted=0 AND aid=#{aid} AND pin_order=0 AND channel_type=0 ORDER BY modify_time DESC")
     List<AgentSessionPojo> selectAllNormalList(@Param("aid") String aid);
 
-    @Select("SELECT * FROM ai_agent_session WHERE is_deleted=0 AND aid=#{aid} AND pin_order>0 ORDER BY pin_order DESC")
+    @Select("SELECT * FROM ai_agent_session WHERE is_deleted=0 AND aid=#{aid} AND pin_order>0 AND channel_type=0 ORDER BY pin_order DESC")
     List<AgentSessionPojo> selectTopList(@Param("aid") String aid);
 
     @Update("UPDATE ai_agent_session SET pin_order=#{pinOrder}, modify_time=#{modifyTime} WHERE id=#{id}")

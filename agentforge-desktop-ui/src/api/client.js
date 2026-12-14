@@ -37,7 +37,8 @@ export async function request(path, options = {}) {
     throw new Error((body && (body.msg || body.message)) || `HTTP ${response.status}`)
   }
   if (body && typeof body === 'object' && 'code' in body) {
-    if (body.code !== 0) throw new Error(body.msg || '请求失败')
+    // 桌面自身接口成功码为 0；定时任务（agentforge-service-schedule）成功码为 200。
+    if (body.code !== 0 && body.code !== 200) throw new Error(body.msg || '请求失败')
     return body.data
   }
   return body

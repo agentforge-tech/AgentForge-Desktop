@@ -10,6 +10,12 @@ public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
+    @ExceptionHandler(cloud.changlu.agentforge.service.schedule.exception.ScheduleValidationException.class)
+    public ApiResponse<Void> handleScheduleValidation(
+            cloud.changlu.agentforge.service.schedule.exception.ScheduleValidationException e) {
+        return ApiResponse.fail(400, message(e));
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ApiResponse<Void> handleBadRequest(IllegalArgumentException e) {
         return ApiResponse.fail(400, message(e));

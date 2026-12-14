@@ -53,6 +53,8 @@
 </template>
 
 <script>
+import { toolLabel } from '../constants/toolMeta'
+
 const TYPE_LABELS = { SINGLE_CHOICE: '单选', MULTIPLE_CHOICE: '多选', TEXT: '填空' }
 const ACTION_LABELS = { APPROVE_ONCE: '允许', APPROVE_ALWAYS: '本次运行一直允许', REJECT: '拒绝' }
 
@@ -114,7 +116,7 @@ export default {
           interruptId: interrupt.interruptId,
           typeLabel: interrupt.type === 'ASK_USER' ? 'ASK_USER' : 'PERMISSION_APPROVAL',
           isPermission,
-          toolName: interrupt.toolRequest?.name || '',
+          toolName: toolLabel(interrupt.toolRequest?.name || ''),
           arguments: interrupt.toolRequest?.arguments || '',
           questions,
           actionLabel: action ? (ACTION_LABELS[action] || action) : '',

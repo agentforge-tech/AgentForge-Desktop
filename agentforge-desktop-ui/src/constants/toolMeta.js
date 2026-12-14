@@ -27,7 +27,16 @@ export const TOOL_META = {
   skill: { label: '加载技能', iconKey: 'skill' },
   read_resource: { label: '读取资源', iconKey: 'resource' },
   todoplan: { label: '更新任务计划', iconKey: 'todo' },
-  ask_user: { label: '询问确认', iconKey: 'ask' }
+  ask_user: { label: '询问确认', iconKey: 'ask' },
+  // 定时任务能力（agentforge-service-schedule-agent-tool 提供）
+  list_schedule_tasks: { label: '查询定时任务', iconKey: 'schedule' },
+  create_schedule_task: { label: '创建定时任务', iconKey: 'schedule' },
+  update_schedule_task: { label: '更新定时任务', iconKey: 'schedule' },
+  set_schedule_task_state: { label: '冻结/恢复定时任务', iconKey: 'schedule' },
+  delete_schedule_task: { label: '删除定时任务', iconKey: 'schedule' },
+  list_schedule_runs: { label: '查询运行记录', iconKey: 'schedule' },
+  rerun_schedule_run: { label: '重跑定时任务', iconKey: 'schedule' },
+  get_schedule_run_result: { label: '查看运行结果', iconKey: 'schedule' }
 }
 
 /**

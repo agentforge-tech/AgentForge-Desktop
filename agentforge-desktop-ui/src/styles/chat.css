@@ -182,6 +182,31 @@
   text-align: left;
 }
 
+/* 左侧「定时任务」能力入口：与技能管理同风格，右侧显示任务数量 */
+.schedule-manager-btn {
+  width: 100%;
+  margin-left: 0 !important;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #4b5563;
+  font-weight: 600;
+  text-align: left;
+}
+
+.schedule-manager-btn > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.schedule-manager-btn:hover,
+.schedule-manager-btn:focus-visible {
+  background: #e5e7ea;
+  color: #252a31;
+}
+
+
 .session-scroll {
   flex: 1;
   min-height: 0;
@@ -2219,6 +2244,7 @@
 .task-board-badge.is-urgent {
   background: #ea8c15;
 }
+
 
 /* ---- 弹窗骨架 ---- */
 .task-board-dialog {

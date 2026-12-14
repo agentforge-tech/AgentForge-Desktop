@@ -9,6 +9,7 @@ import cloud.changlu.agentforge.desktop.modules.session.domain.SessionBoardCount
 import cloud.changlu.agentforge.desktop.modules.session.domain.SessionForkVo;
 import cloud.changlu.agentforge.desktop.modules.session.domain.SessionMessageVo;
 import cloud.changlu.agentforge.desktop.modules.session.domain.SessionVo;
+import cloud.changlu.agentforge.desktop.modules.session.enums.SessionChannelTypeEnum;
 import cloud.changlu.agentforge.desktop.modules.session.enums.SessionMessageRoleEnum;
 import cloud.changlu.agentforge.desktop.modules.session.enums.SessionMessageStatusEnum;
 import cloud.changlu.agentforge.desktop.modules.session.enums.SessionStatusEnum;
@@ -65,6 +66,18 @@ public class AgentSessionService {
     public SessionInitResult initChat(
             String aid, String sessionId, String message, Long modelId, Long userId,
             Long workspaceId, String workspacePath, String reqJson) {
+        return initChat(
+                aid, sessionId, message, modelId, userId, workspaceId, workspacePath, reqJson, null);
+    }
+
+    /**
+     * @param channelType 会话渠道类别（{@link SessionChannelTypeEnum}）；仅新建会话时写入，
+     *                    已存在会话不改动。为空时默认正常对话。
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public SessionInitResult initChat(
+            String aid, String sessionId, String message, Long modelId, Long userId,
+            Long workspaceId, String workspacePath, String reqJson, Integer channelType) {
         if (aid == null || aid.trim().isEmpty()) {
             throw new IllegalArgumentException("aid 不能为空");
         }
@@ -95,6 +108,10 @@ public class AgentSessionService {
             session.setPinOrder(0);
             session.setCreateUserId(user);
             session.setIsDeleted(0);
+            session.setChannelType(
+                    channelType == null
+                            ? SessionChannelTypeEnum.NORMAL.getCode()
+                            : channelType);
             session.setCreateTime(now);
             session.setModifyTime(now);
             sessionMapper.insert(session);
@@ -414,6 +431,8 @@ public class AgentSessionService {
         target.setPinOrder(0);
         target.setCreateUserId(source.getCreateUserId());
         target.setIsDeleted(0);
+        // 分支会话由用户操作产生，归入正常对话渠道。
+        target.setChannelType(SessionChannelTypeEnum.NORMAL.getCode());
         target.setCreateTime(now);
         target.setModifyTime(now);
         return target;

@@ -13,6 +13,8 @@ public class AgentSessionPojo {
     private Integer pinOrder;
     private Long createUserId;
     private Integer isDeleted;
+    /** 会话渠道类别：0=正常对话，1=定时任务。 */
+    private Integer channelType;
     private String createTime;
     private String modifyTime;
 
@@ -40,6 +42,8 @@ public class AgentSessionPojo {
     public void setCreateUserId(Long createUserId) { this.createUserId = createUserId; }
     public Integer getIsDeleted() { return isDeleted; }
     public void setIsDeleted(Integer isDeleted) { this.isDeleted = isDeleted; }
+    public Integer getChannelType() { return channelType; }
+    public void setChannelType(Integer channelType) { this.channelType = channelType; }
     public String getCreateTime() { return createTime; }
     public void setCreateTime(String createTime) { this.createTime = createTime; }
     public String getModifyTime() { return modifyTime; }

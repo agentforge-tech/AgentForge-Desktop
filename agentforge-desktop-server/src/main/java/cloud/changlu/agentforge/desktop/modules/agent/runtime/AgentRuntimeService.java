@@ -34,6 +34,10 @@ import cloud.changlu.agentforge.desktop.store.DesktopConfigStore;
 import cloud.changlu.agentforge.desktop.store.SqliteChatMemoryStore;
 import cloud.changlu.agentforge.harness.agent.HarnessAgent;
 import cloud.changlu.agentforge.harness.runtime.local.LocalRuntime;
+import cloud.changlu.agentforge.service.schedule.tool.ScheduleAgentCapabilityFactory;
+import cloud.changlu.agentforge.service.schedule.tool.domain.capability.AgentCapabilityContribution;
+import cloud.changlu.agentforge.service.schedule.tool.domain.context.ScheduleAgentToolContext;
+import cloud.changlu.agentforge.service.schedule.tool.domain.permission.PermissionRule;
 import cloud.changlu.agentforge.harness.runtime.local.config.LocalRuntimeOptions;
 import cloud.changlu.agentforge.harness.runtime.local.workspace.Workspace;
 import cloud.changlu.agentforge.model.chat.ChatModel;
@@ -50,7 +54,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.Arrays;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
@@ -70,6 +75,7 @@ public class AgentRuntimeService {
     private final AgentExecutionMemoryMapper executionMemoryMapper;
     private final SkillLoader skillLoader;
     private final DesktopModelCapabilities modelCapabilities;
+    private final ScheduleAgentCapabilityFactory scheduleAgentCapabilityFactory;
     private static final LlmModelConfigRegistryApi MODEL_CONFIG_REGISTRY =
             LlmModelConfigRegistry.registry();
 
@@ -87,7 +93,8 @@ public class AgentRuntimeService {
             AgentInterruptStore agentInterruptStore,
             AgentExecutionMemoryMapper executionMemoryMapper,
             SkillLoader skillLoader,
-            DesktopModelCapabilities modelCapabilities) {
+            DesktopModelCapabilities modelCapabilities,
+            ScheduleAgentCapabilityFactory scheduleAgentCapabilityFactory) {
         this.configStore = configStore;
         this.properties = properties;
         this.memoryStore = memoryStore;
@@ -99,6 +106,7 @@ public class AgentRuntimeService {
         this.executionMemoryMapper = executionMemoryMapper;
         this.skillLoader = skillLoader;
         this.modelCapabilities = modelCapabilities;
+        this.scheduleAgentCapabilityFactory = scheduleAgentCapabilityFactory;
     }
 
     public HarnessAgent getOrCreate(
@@ -113,10 +121,29 @@ public class AgentRuntimeService {
             DesktopConfigStore.ModelConfig model,
             String projectPath,
             PermissionMode permissionMode) {
+        return getOrCreate(agent, model, projectPath, permissionMode, false);
+    }
+
+    /**
+     * 定时任务等无人值守场景：BYPASS 权限 + 关闭 ask_user，避免运行挂在 WAITING_HITL。
+     */
+    public HarnessAgent getOrCreateHeadless(
+            DesktopConfigStore.AgentConfig agent,
+            DesktopConfigStore.ModelConfig model,
+            String projectPath) {
+        return getOrCreate(agent, model, projectPath, PermissionMode.BYPASS, true);
+    }
+
+    public HarnessAgent getOrCreate(
+            DesktopConfigStore.AgentConfig agent,
+            DesktopConfigStore.ModelConfig model,
+            String projectPath,
+            PermissionMode permissionMode,
+            boolean headless) {
         refreshIfNeeded();
         Workspace workspace = resolveWorkspace(agent.aid, projectPath);
         PermissionMode mode = permissionMode == null ? PermissionMode.DEFAULT : permissionMode;
-        String key = key(agent.aid, model.id, mode, workspace.root());
+        String key = key(agent.aid, model.id, mode, workspace.root(), headless);
         HarnessAgent existing = cache.get(key);
         if (existing != null) {
             return existing;
@@ -126,7 +153,7 @@ public class AgentRuntimeService {
             if (existing != null) {
                 return existing;
             }
-            HarnessAgent created = build(agent, model, workspace, mode);
+            HarnessAgent created = build(agent, model, workspace, mode, headless);
             cache.put(key, created);
             return created;
         }
@@ -226,27 +253,59 @@ public class AgentRuntimeService {
         }
     }
 
+    /**
+     * 定时任务能力装配：在构建 Agent 前统一完成 systemPrompt 追加、tools 绑定与 permissionRules 收集。
+     *
+     * <p>能力模块（如定时任务）只需返回 {@code AgentCapability}/{@code CapabilityToolAssembly}，由
+     * {@link AgentCapabilityContribution} 汇总三类产物；默认全部安装，后续新增能力时在本方法内追加一行即可，
+     * 主装配流程无需感知具体能力的工具、提示词或权限细节。
+     */
+    private void bindScheduleCapability(
+            String aid,
+            StringBuilder systemPrompt,
+            List<Object> toolBeans,
+            List<PermissionRule> permissionRules) {
+        ScheduleAgentToolContext scheduleContext =
+                ScheduleAgentToolContext.builder()
+                        .aid(aid)
+                        .userId(1L)
+                        .timezone("Asia/Shanghai")
+                        .build();
+        AgentCapabilityContribution contribution =
+                AgentCapabilityContribution.collect(
+                        scheduleAgentCapabilityFactory.buildToolAssembly(scheduleContext));
+        toolBeans.addAll(contribution.getTools());
+        permissionRules.addAll(contribution.getPermissionRules());
+        if (!contribution.getSystemPrompt().isEmpty()) {
+            systemPrompt.append(contribution.getSystemPrompt());
+        }
+    }
+
     private HarnessAgent build(
             DesktopConfigStore.AgentConfig agent,
             DesktopConfigStore.ModelConfig model,
             Workspace workspace,
-            PermissionMode permissionMode) {
+            PermissionMode permissionMode,
+            boolean headless) {
 //        LlmModelConfig modelAdvancedConfig =
 //                MODEL_CONFIG_REGISTRY.getConfig(llmConfig.getUrl(), llmConfig.getModelName());
-        ChatModelProperties properties =
-                ChatModelProperties.builder().timeout(2 * 60 * 60)
-//                        .maxTokens(
-//                                toActualTokens(
-//                                        chatModelConfig.getMaxOutputKTokens(),
-//                                        modelAdvancedConfig.getMaxOutputTokens()))
-                        .returnThinking(true).build();
+        // 模型读超时改为可配置（默认 600s），避免 provider/网络卡死时按 2 小时挂起。
+        int modelTimeoutSeconds = this.properties.getModel().getTimeoutSeconds();
+        if (modelTimeoutSeconds <= 0) {
+            modelTimeoutSeconds = 600;
+        }
+        ChatModelProperties modelProperties =
+                ChatModelProperties.builder()
+                        .timeout(modelTimeoutSeconds)
+                        .returnThinking(true)
+                        .build();
         LlmBasicConfig llm =
                 LlmBasicConfig.builder()
                         .provider(model.provider)
                         .url(model.url)
                         .modelName(model.modelName)
                         .apiKey(configStore.effectiveApiKey(model))
-                        .props(properties.toProperties())
+                        .props(modelProperties.toProperties())
                         .build();
 
         int maxMessages = resolveMaxMessages(agent);
@@ -264,32 +323,45 @@ public class AgentRuntimeService {
                         .shell(resolveShell())
                         .build())
                 .workspace(workspace).build();
-        String systemPrompt = TodoPlanTool.appendSystemPrompt(
-                DesktopAgentPrompt.render(null, skillLoader.loadSkillIndex(workspace.root())));
+        StringBuilder systemPrompt =
+                new StringBuilder(
+                        TodoPlanTool.appendSystemPrompt(
+                                DesktopAgentPrompt.render(
+                                        null, skillLoader.loadSkillIndex(workspace.root()))));
+
         ReadArtifactMiddleware readArtifactMiddleware =
                 ReadArtifactMiddleware.builder()
                         .supportsImage(modelCapabilities.supportsImage(model))
                         .requiresInlineImage(modelCapabilities.requiresInlineImage(model))
                         .build();
 
-        // 桌面附加工具：技能、资源阅读和任务计划。
-        Map<ToolSpecification, ToolExecutor> toolSpecificationToolExecutorMap = LocalToolFactory.buildLocalToolsWithThought(Arrays.asList(
-                new DesktopSkillTool(skillLoader, workspace.root()),
-                new DesktopReadResourceTool(),
-                new TodoPlanTool()
-        ), true);
+        // 桌面附加工具：技能、资源阅读、任务计划。
+        List<Object> localToolBeans = new ArrayList<Object>();
+        localToolBeans.add(new DesktopSkillTool(skillLoader, workspace.root()));
+        localToolBeans.add(new DesktopReadResourceTool());
+        localToolBeans.add(new TodoPlanTool());
+
+        // 构建 Agent 之前，统一装配定时任务能力：systemPrompt / tools / permissionRules。
+        List<PermissionRule> capabilityRules = new ArrayList<PermissionRule>();
+        bindScheduleCapability(agent.aid, systemPrompt, localToolBeans, capabilityRules);
+
+        Map<ToolSpecification, ToolExecutor> toolSpecificationToolExecutorMap =
+                LocalToolFactory.buildLocalToolsWithThought(localToolBeans, true);
 
         try {
             return HarnessAgent.builder()
                     .runtime(runtime)
                     .additionalTools(toolSpecificationToolExecutorMap)
                     .agentName(agent.name)
-                    .systemPrompt(systemPrompt)
+                    .systemPrompt(systemPrompt.toString())
                     .chatModel(chatModel)
                     .streamingChatModel(streamingChatModel)
                     .chatMemoryProvider(memoryProvider)
                     .permissionInterruptModule(
-                            DesktopPermissionModule.build(agentInterruptStore, permissionMode))
+                            DesktopPermissionModule.build(
+                                    agentInterruptStore,
+                                    headless ? PermissionMode.BYPASS : permissionMode,
+                                    capabilityRules))
                     .agentSettings(
                             AgentSettings.builder().maxSteps(10000).aiCallRetry(3).build())
                     .middleware(new UserMessageAppendMiddleware(appendService, appendEventListener))
@@ -382,7 +454,12 @@ public class AgentRuntimeService {
     }
 
     private static String key(
-            String aid, Long modelId, PermissionMode permissionMode, Path workspaceRoot) {
-        return aid + "::" + modelId + "::" + permissionMode.name() + "::" + workspaceRoot;
+            String aid,
+            Long modelId,
+            PermissionMode permissionMode,
+            Path workspaceRoot,
+            boolean headless) {
+        return aid + "::" + modelId + "::" + permissionMode.name() + "::"
+                + (headless ? "headless" : "interactive") + "::" + workspaceRoot;
     }
 }

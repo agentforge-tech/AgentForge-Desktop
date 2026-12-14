@@ -5,12 +5,16 @@ import cloud.changlu.agentforge.agent.domain.req.AgentRequest;
 import cloud.changlu.agentforge.agent.component.governance.PermissionInterruptModule;
 import cloud.changlu.agentforge.agent.component.governance.interrupt.support.InMemoryAgentInterruptStore;
 import cloud.changlu.agentforge.agent.component.governance.interrupt.domain.InterruptType;
+import cloud.changlu.agentforge.agent.component.governance.permission.domain.PermissionMode;
 import cloud.changlu.agentforge.agent.component.governance.permission.domain.PermissionPreflightResult;
 import cloud.changlu.agentforge.model.chat.message.ToolExecutionRequest;
+import cloud.changlu.agentforge.service.schedule.tool.domain.permission.PermissionBehavior;
+import cloud.changlu.agentforge.service.schedule.tool.domain.permission.PermissionRule;
 import org.junit.jupiter.api.Test;
 
 import java.util.Collections;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -57,6 +61,47 @@ class DesktopPermissionModuleTest {
         assertTrue(result.isSuspended());
         assertTrue(
                 result.getSuspendInfo().getInterrupts().get(0).getType() == InterruptType.ASK_USER);
+    }
+
+    @Test
+    void bypassModeDisablesAskUserAndRules() {
+        PermissionInterruptModule module =
+                DesktopPermissionModule.build(
+                        new InMemoryAgentInterruptStore(), PermissionMode.BYPASS);
+
+        assertFalse(module.isAskUserEnabled());
+        PermissionPreflightResult result =
+                module.preflight(
+                        1, Collections.singletonList(bash("rm -rf build")), context());
+        assertFalse(result.isSuspended());
+    }
+
+    @Test
+    void capabilityRuleAddsAskForTool() {
+        PermissionRule rule =
+                PermissionRule.builder()
+                        .toolName("create_schedule_task")
+                        .ruleContent("")
+                        .behavior(PermissionBehavior.ASK)
+                        .build();
+        PermissionInterruptModule module =
+                DesktopPermissionModule.build(
+                        new InMemoryAgentInterruptStore(),
+                        PermissionMode.DEFAULT,
+                        Collections.singletonList(rule));
+
+        PermissionPreflightResult result =
+                module.preflight(
+                        1,
+                        Collections.singletonList(
+                                ToolExecutionRequest.from(
+                                        "call_sched", "create_schedule_task", "{}")),
+                        context());
+
+        assertTrue(result.isSuspended());
+        assertEquals(
+                InterruptType.PERMISSION_APPROVAL,
+                result.getSuspendInfo().getInterrupts().get(0).getType());
     }
 
     @Test

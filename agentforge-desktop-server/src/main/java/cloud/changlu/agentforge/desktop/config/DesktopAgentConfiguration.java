@@ -17,6 +17,7 @@ import cloud.changlu.agentforge.desktop.modules.chat.middleware.SessionLifecycle
 import cloud.changlu.agentforge.desktop.modules.session.dao.AgentSessionMapper;
 import cloud.changlu.agentforge.desktop.modules.session.dao.AgentSessionMessageMapper;
 import cloud.changlu.agentforge.desktop.store.SqliteChatMemoryStore;
+import cloud.changlu.agentforge.service.schedule.tool.approval.ToolApprovalContentEnricher;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -31,8 +32,10 @@ public class DesktopAgentConfiguration {
 
     @Bean
     public DesktopInterruptEventContentFactory desktopInterruptEventContentFactory(
-            DesktopAgentContextAccessor contextAccessor) {
-        return new DesktopInterruptEventContentFactory(contextAccessor);
+            DesktopAgentContextAccessor contextAccessor,
+            ToolApprovalContentEnricher toolApprovalContentEnricher) {
+        return new DesktopInterruptEventContentFactory(
+                contextAccessor, toolApprovalContentEnricher);
     }
 
     @Bean

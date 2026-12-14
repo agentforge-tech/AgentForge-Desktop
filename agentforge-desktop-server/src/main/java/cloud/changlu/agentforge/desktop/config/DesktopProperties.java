@@ -19,6 +19,28 @@ public class DesktopProperties {
     // Agent 工具命令使用的 shell：桌面端会传入"自带 PATH 的包装脚本"，保证 rg 等工具一定能被解析到。
     private String shell = "";
     private final Account account = new Account(true, "http://127.0.0.1:17543");
+    private final Model model = new Model();
+
+    /** 模型调用配置。 */
+    public static class Model {
+        /**
+         * 单次模型请求的读超时（秒）。默认 600s（10 分钟）；用于尽快发现 provider/网络卡死的流式调用，
+         * 避免默认的 2 小时读超时导致任务长时间挂起。
+         */
+        private int timeoutSeconds = 600;
+
+        public int getTimeoutSeconds() {
+            return timeoutSeconds;
+        }
+
+        public void setTimeoutSeconds(int timeoutSeconds) {
+            this.timeoutSeconds = timeoutSeconds;
+        }
+    }
+
+    public Model getModel() {
+        return model;
+    }
 
     /** 平台账号接入配置：是否配置了统一后台，以及登录表单预填的后台根地址。 */
     public static class Account {
