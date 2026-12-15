@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fromUi, uiDir } from '../lib/paths.mjs'
@@ -28,6 +29,26 @@ if (process.platform !== spec.platform && !(cross && target === 'win-x64' && pro
 }
 if (cross && target !== 'win-x64') throw new Error('--cross is supported only for win-x64')
 
+// Electron 会缓存 ASAR 文件偏移量，覆盖运行中的包会导致页面读到其他资源。
+function checkMacOutput() {
+  if (spec.platform !== 'darwin') return
+  const output = fromUi('release', target === 'mac-arm64' ? 'mac-arm64' : 'mac')
+  if (!fs.existsSync(output)) return
+  const prefix = fs.realpathSync(output).normalize() + '/'
+  const processes = execFileSync('/bin/ps', ['-axww', '-o', 'pid=,comm='], {
+    encoding: 'utf8',
+    env: { ...process.env, LC_ALL: 'en_US.UTF-8' }
+  })
+  for (const line of processes.split('\n')) {
+    const match = line.match(/^\s*(\d+)\s+(.+)$/)
+    if (!match || !match[2].normalize().startsWith(prefix)) continue
+    console.error(`[AgentForge] ${output} 中的应用仍在运行 (PID ${match[1]})，请按 Command+Q 完全退出后重新打包。`)
+    process.exit(1)
+  }
+}
+
+checkMacOutput()
+
 // 2、提前读取并校验应用名称和图标配置。
 const { appLogo, appName } = loadPackageConfig()
 console.log(`[AgentForge] package name: ${appName}`)
@@ -57,6 +78,7 @@ if (cross && process.platform === 'darwin') {
 }
 
 // 5、传入应用名称与图标，生成目标平台的桌面安装包。
+checkMacOutput()
 const electronDist = path.join(uiDir, 'node_modules', 'electron', 'dist')
 run(process.execPath, [
   path.join(uiDir, 'node_modules', 'electron-builder', 'out', 'cli', 'cli.js'),
