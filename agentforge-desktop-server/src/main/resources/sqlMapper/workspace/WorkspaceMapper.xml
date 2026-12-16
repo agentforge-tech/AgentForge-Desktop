@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cloud.changlu.agentforge.desktop.modules.workspace.dao.WorkspaceMapper">
+
+    <insert id="insert" parameterType="cloud.changlu.agentforge.desktop.modules.workspace.domain.WorkspacePojo"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO ai_workspace(
+            name, folder_path, workspace_type, status, remark, sort_order, create_time, modify_time
+        )
+        VALUES(
+            #{name}, #{folderPath}, #{workspaceType}, #{status}, #{remark}, #{sortOrder}, #{createTime}, #{modifyTime}
+        )
+    </insert>
+
+    <select id="selectById"
+            resultType="cloud.changlu.agentforge.desktop.modules.workspace.domain.WorkspacePojo">
+        SELECT * FROM ai_workspace WHERE id = #{id} AND status &lt;&gt; 3
+    </select>
+
+    <select id="selectByFolderPath"
+            resultType="cloud.changlu.agentforge.desktop.modules.workspace.domain.WorkspacePojo">
+        SELECT * FROM ai_workspace WHERE folder_path = #{folderPath} AND status &lt;&gt; 3 LIMIT 1
+    </select>
+
+    <select id="selectList"
+            resultType="cloud.changlu.agentforge.desktop.modules.workspace.domain.WorkspacePojo">
+        SELECT * FROM ai_workspace WHERE status &lt;&gt; 3 ORDER BY sort_order DESC, modify_time DESC
+    </select>
+
+    <update id="updateStatus">
+        UPDATE ai_workspace SET status = #{status}, modify_time = #{modifyTime} WHERE id = #{id}
+    </update>
+
+    <update id="updateName">
+        UPDATE ai_workspace SET name = #{name}, modify_time = #{modifyTime}
+        WHERE id = #{id} AND status &lt;&gt; 3
+    </update>
+
+</mapper>

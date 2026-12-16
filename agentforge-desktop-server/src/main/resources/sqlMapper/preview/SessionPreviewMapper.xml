@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cloud.changlu.agentforge.desktop.modules.preview.dao.SessionPreviewMapper">
+
+    <select id="selectBySessionId"
+            resultType="cloud.changlu.agentforge.desktop.modules.preview.domain.SessionPreviewPojo">
+        SELECT * FROM ai_agent_session_preview WHERE session_id = #{sessionId} LIMIT 1
+    </select>
+
+    <insert id="insert"
+            parameterType="cloud.changlu.agentforge.desktop.modules.preview.domain.SessionPreviewPojo"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO ai_agent_session_preview(session_id, preview_content, create_time, modify_time)
+        VALUES(#{sessionId}, #{previewContent}, #{createTime}, #{modifyTime})
+    </insert>
+
+    <update id="updateContentById">
+        UPDATE ai_agent_session_preview
+        SET preview_content = #{previewContent}, modify_time = #{modifyTime}
+        WHERE id = #{id}
+    </update>
+
+</mapper>

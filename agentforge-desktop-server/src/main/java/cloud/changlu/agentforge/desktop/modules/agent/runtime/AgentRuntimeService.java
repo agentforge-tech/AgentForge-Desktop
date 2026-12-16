@@ -22,6 +22,8 @@ import cloud.changlu.agentforge.agent.stream.TokenStream;
 import cloud.changlu.agentforge.desktop.config.DesktopProperties;
 import cloud.changlu.agentforge.desktop.config.DesktopAgentPrompt;
 import cloud.changlu.agentforge.desktop.modules.agent.attachment.DesktopModelCapabilities;
+import cloud.changlu.agentforge.desktop.modules.agent.middlewares.context.ContextTokenEstimator;
+import cloud.changlu.agentforge.desktop.modules.agent.middlewares.context.ContextUsageMiddleware;
 import cloud.changlu.agentforge.desktop.modules.chat.governance.DesktopPermissionModule;
 import cloud.changlu.agentforge.desktop.modules.chat.middleware.ServiceStreamingMiddleware;
 import cloud.changlu.agentforge.desktop.modules.chat.dao.AgentExecutionMemoryMapper;
@@ -32,6 +34,8 @@ import cloud.changlu.agentforge.desktop.modules.resource.read.DesktopReadResourc
 import cloud.changlu.agentforge.desktop.modules.preview.middleware.DesktopPreviewArtifactMiddleware;
 import cloud.changlu.agentforge.desktop.modules.preview.tool.DesktopPreviewTool;
 import cloud.changlu.agentforge.desktop.modules.skill.tool.DesktopSkillTool;
+import cloud.changlu.agentforge.desktop.modules.trace.middleware.DesktopTraceMiddleware;
+import cloud.changlu.agentforge.desktop.modules.trace.service.DesktopAgentTraceCollector;
 import cloud.changlu.agentforge.desktop.store.DesktopConfigStore;
 import cloud.changlu.agentforge.desktop.store.SqliteChatMemoryStore;
 import cloud.changlu.agentforge.harness.agent.HarnessAgent;
@@ -78,6 +82,7 @@ public class AgentRuntimeService {
     private final SkillLoader skillLoader;
     private final DesktopModelCapabilities modelCapabilities;
     private final ScheduleAgentCapabilityFactory scheduleAgentCapabilityFactory;
+    private final DesktopAgentTraceCollector traceCollector;
     private static final LlmModelConfigRegistryApi MODEL_CONFIG_REGISTRY =
             LlmModelConfigRegistry.registry();
 
@@ -96,7 +101,8 @@ public class AgentRuntimeService {
             AgentExecutionMemoryMapper executionMemoryMapper,
             SkillLoader skillLoader,
             DesktopModelCapabilities modelCapabilities,
-            ScheduleAgentCapabilityFactory scheduleAgentCapabilityFactory) {
+            ScheduleAgentCapabilityFactory scheduleAgentCapabilityFactory,
+            DesktopAgentTraceCollector traceCollector) {
         this.configStore = configStore;
         this.properties = properties;
         this.memoryStore = memoryStore;
@@ -109,6 +115,7 @@ public class AgentRuntimeService {
         this.skillLoader = skillLoader;
         this.modelCapabilities = modelCapabilities;
         this.scheduleAgentCapabilityFactory = scheduleAgentCapabilityFactory;
+        this.traceCollector = traceCollector;
     }
 
     public HarnessAgent getOrCreate(
@@ -379,8 +386,16 @@ public class AgentRuntimeService {
                     .middleware(new LoggingIAgentMiddleware())
                     .middleware(streamingMiddleware)
                     .middleware(sessionLifecycleMiddleware)
+                    // 每轮 LLM 完成推送上下文用量；放在会话/流式中间件之后，复用其 SSE 与事件持久化。
+                    .middleware(
+                            new ContextUsageMiddleware(
+                                    streamingMiddleware,
+                                    sessionLifecycleMiddleware,
+                                    new ContextTokenEstimator()))
                     // 执行记忆快照必须最后装配：其它中间件收口完成后再读最终记忆，避免拿到中间态。
                     .middleware(new ExecutionMemorySnapshotMiddleware(executionMemoryMapper))
+                    // 链路追踪只观察不改写，放在最后记录前序中间件处理后的最终结果。
+                    .middleware(new DesktopTraceMiddleware(traceCollector))
                     .build();
         } catch (RuntimeException e) {
             runtime.close();

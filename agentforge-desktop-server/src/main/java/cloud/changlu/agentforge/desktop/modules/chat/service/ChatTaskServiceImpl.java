@@ -44,6 +44,7 @@ import cloud.changlu.agentforge.desktop.modules.session.enums.SessionStatusEnum;
 import cloud.changlu.agentforge.desktop.modules.session.enums.SessionStatusTransfer;
 import cloud.changlu.agentforge.desktop.modules.session.service.AgentSessionService;
 import cloud.changlu.agentforge.desktop.modules.session.title.SessionTitleGenerationService;
+import cloud.changlu.agentforge.desktop.modules.trace.middleware.DesktopTraceMiddleware;
 import cloud.changlu.agentforge.desktop.modules.workspace.service.WorkspaceBindingService;
 import cloud.changlu.agentforge.desktop.store.DesktopConfigStore;
 import cloud.changlu.agentforge.harness.agent.HarnessAgent;
@@ -324,6 +325,8 @@ public class ChatTaskServiceImpl implements ChatTaskService {
         // 本轮 AI 消息的 seq_num：执行记忆快照用它作为 boundary_seq_num，分支据此定位边界所属执行。
         extensions.put(SessionLifecycleMiddleware.EXT_SEQ_NUM, init.getAiSeqNum());
         extensions.put("session.sessionPk", init.getSessionPk());
+        extensions.put(DesktopTraceMiddleware.EXT_AID, executionContext.getAid());
+        extensions.put(DesktopTraceMiddleware.EXT_QUESTION_ROUND, Math.max(1, init.getAiSeqNum() / 2));
         contextAccessor.write(extensions, executionContext);
         AgentRequest request = AgentRequest.builder()
                 .memoryId(init.getSessionId())

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cloud.changlu.agentforge.desktop.modules.chat.dao.AgentExecutionMemoryMapper">
+
+    <insert id="upsert"
+            parameterType="cloud.changlu.agentforge.desktop.modules.chat.domain.AgentExecutionMemoryPojo">
+        INSERT INTO ai_agent_execution_memory(
+            memory_id, execution_id, ai_message_id, boundary_seq_num, state, message_count, content, create_time
+        )
+        VALUES(
+            #{memoryId}, #{executionId}, #{aiMessageId}, #{boundarySeqNum}, #{state},
+            #{messageCount}, #{content}, #{createTime}
+        )
+        ON CONFLICT(memory_id, execution_id) DO UPDATE SET
+            ai_message_id = excluded.ai_message_id,
+            boundary_seq_num = excluded.boundary_seq_num,
+            state = excluded.state,
+            message_count = excluded.message_count,
+            content = excluded.content
+    </insert>
+
+    <select id="selectFirstCovering"
+            resultType="cloud.changlu.agentforge.desktop.modules.chat.domain.AgentExecutionMemoryPojo">
+        SELECT * FROM ai_agent_execution_memory
+        WHERE memory_id = #{memoryId} AND boundary_seq_num &gt;= #{boundarySeqNum}
+        ORDER BY boundary_seq_num ASC
+        LIMIT 1
+    </select>
+
+    <select id="selectByExecution"
+            resultType="cloud.changlu.agentforge.desktop.modules.chat.domain.AgentExecutionMemoryPojo">
+        SELECT * FROM ai_agent_execution_memory
+        WHERE memory_id = #{memoryId} AND execution_id = #{executionId}
+        LIMIT 1
+    </select>
+
+</mapper>

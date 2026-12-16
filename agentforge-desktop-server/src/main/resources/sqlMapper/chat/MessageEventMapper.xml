@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cloud.changlu.agentforge.desktop.modules.chat.dao.MessageEventMapper">
+
+    <insert id="insert" parameterType="cloud.changlu.agentforge.desktop.modules.chat.event.store.StoredMessageEvent"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO ai_agent_session_message_event(message_id, event_seq, event_type, payload)
+        VALUES(#{messageId}, #{eventSeq}, #{eventType}, #{payload})
+    </insert>
+
+    <select id="selectAfter"
+            resultType="cloud.changlu.agentforge.desktop.modules.chat.event.store.StoredMessageEvent">
+        SELECT id, message_id, event_seq, event_type, payload
+        FROM ai_agent_session_message_event
+        WHERE message_id = #{messageId} AND event_seq > #{afterSeq}
+        ORDER BY event_seq ASC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectAll"
+            resultType="cloud.changlu.agentforge.desktop.modules.chat.event.store.StoredMessageEvent">
+        SELECT id, message_id, event_seq, event_type, payload
+        FROM ai_agent_session_message_event
+        WHERE message_id = #{messageId}
+        ORDER BY event_seq ASC
+    </select>
+
+    <select id="selectMaxSeq" resultType="java.lang.Long">
+        SELECT MAX(event_seq) FROM ai_agent_session_message_event WHERE message_id = #{messageId}
+    </select>
+
+    <delete id="deleteByMessageId">
+        DELETE FROM ai_agent_session_message_event WHERE message_id = #{messageId}
+    </delete>
+
+</mapper>

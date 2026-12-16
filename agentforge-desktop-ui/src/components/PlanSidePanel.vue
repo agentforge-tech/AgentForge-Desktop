@@ -43,8 +43,8 @@
         <i class="el-icon-arrow-down plan-context-chevron" :class="{ open: contextOpen }"></i>
       </button>
       <div v-show="contextOpen" class="plan-context-body">
-        <div class="plan-context-line">{{ contextTokens }} tokens</div>
-        <div class="plan-context-line">{{ contextUsed }} cache used</div>
+        <div class="plan-context-line">{{ formattedTokens }} tokens</div>
+        <div class="plan-context-line">{{ formattedCacheUsed }} cache used</div>
       </div>
     </div>
   </aside>
@@ -55,16 +55,15 @@ export default {
   name: 'PlanSidePanel',
   props: {
     state: { type: Object, default: null },
-    showContext: { type: Boolean, default: false }
+    showContext: { type: Boolean, default: false },
+    contextUsage: { type: Object, default: null }
   },
   data() {
     const total = this.state && this.state.summary ? this.state.summary.total : 0
     return {
       open: total > 0,
       userToggled: false,
-      contextOpen: true,
-      contextTokens: '152,336',
-      contextUsed: '0%'
+      contextOpen: true
     }
   },
   computed: {
@@ -84,6 +83,18 @@ export default {
     headTitle() {
       if (this.open) return '收拢计划'
       return `展开计划 ${this.summary.completed}/${this.effectiveTotal}`
+    },
+    /** 上下文 token 数：默认 0，来自 context/usage 事件。 */
+    formattedTokens() {
+      const raw = this.contextUsage && Number(this.contextUsage.tokens)
+      const value = Number.isFinite(raw) ? Math.max(0, Math.round(raw)) : 0
+      return value.toLocaleString('en-US')
+    },
+    /** 会话累计缓存命中率：默认 0%，来自 context/usage 事件。 */
+    formattedCacheUsed() {
+      const raw = this.contextUsage && Number(this.contextUsage.cacheUsedPercent)
+      const value = Number.isFinite(raw) ? Math.max(0, Math.min(100, raw)) : 0
+      return `${Math.round(value)}%`
     }
   },
   watch: {

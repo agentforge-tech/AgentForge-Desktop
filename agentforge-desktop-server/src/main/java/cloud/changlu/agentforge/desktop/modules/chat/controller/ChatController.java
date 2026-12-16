@@ -41,6 +41,7 @@ import cloud.changlu.agentforge.desktop.modules.session.enums.SessionMessageStat
 import cloud.changlu.agentforge.desktop.modules.session.enums.SessionStatusEnum;
 import cloud.changlu.agentforge.desktop.modules.session.enums.SessionStatusTransfer;
 import cloud.changlu.agentforge.desktop.modules.session.service.AgentSessionService;
+import cloud.changlu.agentforge.desktop.modules.trace.middleware.DesktopTraceMiddleware;
 import cloud.changlu.agentforge.desktop.store.DesktopConfigStore;
 import cloud.changlu.agentforge.desktop.modules.workspace.service.WorkspaceBindingService;
 import cloud.changlu.agentforge.harness.agent.HarnessAgent;
@@ -202,6 +203,8 @@ public class ChatController {
         extensions.put(SessionLifecycleMiddleware.EXT_SESSION_ID, init.getSessionId());
         extensions.put(SessionLifecycleMiddleware.EXT_AI_MESSAGE_ID, init.getAiMessageId());
         extensions.put("session.sessionPk", init.getSessionPk());
+        extensions.put(DesktopTraceMiddleware.EXT_AID, aid);
+        extensions.put(DesktopTraceMiddleware.EXT_QUESTION_ROUND, Math.max(1, init.getAiSeqNum() / 2));
         contextAccessor.write(extensions, executionContext);
 
         executor.execute(

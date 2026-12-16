@@ -17,9 +17,11 @@ spring:
 mybatis:
   configuration:
     map-underscore-to-camel-case: true
-  # 定时任务（agentforge-service-schedule）的 SQLite Mapper XML 位于 sqlliteMapper/schedule，
-  # 不在默认 mapper/** 下，必须显式装载，否则调度 DAO 会报 BindingException。
-  mapper-locations: classpath*:sqlliteMapper/schedule/*.xml
+  # 桌面端各模块 DAO 的 SQL 统一写在 sqlMapper/** 下的 XML，便于扩展与维护；
+  # 定时任务（agentforge-service-schedule）的 XML 位于 sqlliteMapper/schedule，需一并装载，
+  # 否则调度 DAO 会报 BindingException。注意：调度依赖 jar 同时包含 mapper/schedule 副本，
+  # 这里刻意不使用 mapper/** 前缀，避免同一 XML 被加载两次导致 ResultMap 冲突。
+  mapper-locations: classpath*:sqlMapper/**/*.xml,classpath*:sqlliteMapper/schedule/*.xml
 
 agent:
   schedule:

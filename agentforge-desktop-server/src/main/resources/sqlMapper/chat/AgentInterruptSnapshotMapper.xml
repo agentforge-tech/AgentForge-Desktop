@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cloud.changlu.agentforge.desktop.modules.chat.dao.AgentInterruptSnapshotMapper">
+
+    <insert id="insert"
+            parameterType="cloud.changlu.agentforge.desktop.modules.chat.domain.AgentInterruptSnapshotPojo"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO ai_agent_interrupt_snapshot(
+            batch_id, memory_id, source_execution_id, step, status,
+            schema_version, snapshot_json, version, claimed_at, resolved_at, create_time, modify_time
+        )
+        VALUES(
+            #{batchId}, #{memoryId}, #{sourceExecutionId}, #{step}, #{status},
+            #{schemaVersion}, #{snapshotJson}, #{version}, #{claimedAt}, #{resolvedAt}, #{createTime}, #{modifyTime}
+        )
+    </insert>
+
+    <select id="selectByBatchId"
+            resultType="cloud.changlu.agentforge.desktop.modules.chat.domain.AgentInterruptSnapshotPojo">
+        SELECT * FROM ai_agent_interrupt_snapshot WHERE batch_id = #{batchId}
+    </select>
+
+    <select id="selectPendingByMemoryId"
+            resultType="cloud.changlu.agentforge.desktop.modules.chat.domain.AgentInterruptSnapshotPojo">
+        SELECT * FROM ai_agent_interrupt_snapshot
+        WHERE memory_id = #{memoryId} AND status = 'PENDING'
+        ORDER BY id DESC
+        LIMIT 1
+    </select>
+
+    <update id="claim">
+        UPDATE ai_agent_interrupt_snapshot
+        SET status = 'RESUMING', version = version + 1, claimed_at = #{now}, modify_time = #{now}
+        WHERE batch_id = #{batchId} AND status = 'PENDING'
+    </update>
+
+    <update id="complete">
+        UPDATE ai_agent_interrupt_snapshot
+        SET status = 'COMPLETED', version = version + 1, resolved_at = #{now}, modify_time = #{now}
+        WHERE batch_id = #{batchId} AND status &lt;&gt; 'COMPLETED'
+    </update>
+
+    <update id="cancel">
+        UPDATE ai_agent_interrupt_snapshot
+        SET status = 'CANCELLED', version = version + 1, resolved_at = #{now}, modify_time = #{now}
+        WHERE batch_id = #{batchId} AND status = 'PENDING'
+    </update>
+
+</mapper>

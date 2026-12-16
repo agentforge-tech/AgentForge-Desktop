@@ -11,6 +11,7 @@ import {
   shouldAppendResponseSegment
 } from './responseSegmentReducer'
 import { extractPreviewArtifacts, isPreviewEvent, mergePreviewArtifacts } from './previewEventReducer'
+import { extractContextUsage, isContextUsageEvent } from './contextUsageEvent'
 
 function parseEvents(raw) {
   if (!raw) return []
@@ -138,7 +139,8 @@ export function replayMessage(record) {
     startedAt: toEpochMs(record.startedAt),
     finishedAt: toEpochMs(record.finishedAt) || null,
     elapsedMs: record.elapsedMs || null,
-    previewArtifacts: []
+    previewArtifacts: [],
+    contextUsage: null
   }
   events.forEach((event) => {
     const eventSeq = Number(event && event.eventSeq)
@@ -178,6 +180,11 @@ export function replayMessage(record) {
             message.previewArtifacts,
             extractPreviewArtifacts(event)
           )
+        }
+        break
+      case 'context':
+        if (isContextUsageEvent(event)) {
+          message.contextUsage = extractContextUsage(event) || message.contextUsage
         }
         break
       case 'compact':

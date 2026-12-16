@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cloud.changlu.agentforge.desktop.modules.trace.dao.AgentTraceSnapshotMapper">
+
+    <insert id="upsert" parameterType="cloud.changlu.agentforge.desktop.modules.trace.domain.AgentTraceSnapshotPojo">
+        INSERT INTO ai_agent_trace_snapshot(
+            memory_id, aid, question_round, step, snapshot_kind, started_at, finished_at,
+            duration_ms, model_duration_ms, tool_duration_ms, input_tokens, output_tokens,
+            total_tokens, cached_tokens, finished, status, error, snapshot_json,
+            create_time, modify_time
+        )
+        VALUES(
+            #{memoryId}, #{aid}, #{questionRound}, #{step}, #{snapshotKind}, #{startedAt}, #{finishedAt},
+            #{durationMs}, #{modelDurationMs}, #{toolDurationMs}, #{inputTokens}, #{outputTokens},
+            #{totalTokens}, #{cachedTokens}, #{finished}, #{status}, #{error}, #{snapshotJson},
+            CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+        )
+        ON CONFLICT(memory_id, question_round, step, finished) DO UPDATE SET
+            aid = excluded.aid,
+            snapshot_kind = excluded.snapshot_kind,
+            started_at = excluded.started_at,
+            finished_at = excluded.finished_at,
+            duration_ms = excluded.duration_ms,
+            model_duration_ms = excluded.model_duration_ms,
+            tool_duration_ms = excluded.tool_duration_ms,
+            input_tokens = excluded.input_tokens,
+            output_tokens = excluded.output_tokens,
+            total_tokens = excluded.total_tokens,
+            cached_tokens = excluded.cached_tokens,
+            status = excluded.status,
+            error = excluded.error,
+            snapshot_json = excluded.snapshot_json,
+            modify_time = CURRENT_TIMESTAMP
+    </insert>
+
+    <select id="selectByMemoryId"
+            resultType="cloud.changlu.agentforge.desktop.modules.trace.domain.AgentTraceSnapshotPojo">
+        SELECT * FROM ai_agent_trace_snapshot
+        WHERE memory_id = #{memoryId}
+        ORDER BY question_round ASC, step ASC, finished ASC
+    </select>
+
+</mapper>

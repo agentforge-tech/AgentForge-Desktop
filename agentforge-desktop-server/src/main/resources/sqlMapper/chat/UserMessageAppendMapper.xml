@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cloud.changlu.agentforge.desktop.modules.chat.dao.UserMessageAppendMapper">
+
+    <insert id="insert" parameterType="cloud.changlu.agentforge.desktop.modules.chat.domain.UserMessageAppendPojo"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO ai_agent_session_message_append(
+            session_id, content, status, queued_at, create_time, modify_time
+        )
+        VALUES(
+            #{sessionId}, #{content}, #{status}, #{queuedAt}, #{createTime}, #{modifyTime}
+        )
+    </insert>
+
+    <select id="selectPending"
+            resultType="cloud.changlu.agentforge.desktop.modules.chat.domain.UserMessageAppendPojo">
+        SELECT * FROM ai_agent_session_message_append
+        WHERE session_id = #{sessionId} AND status = #{status}
+        ORDER BY id ASC
+    </select>
+
+    <select id="selectPendingById"
+            resultType="cloud.changlu.agentforge.desktop.modules.chat.domain.UserMessageAppendPojo">
+        SELECT * FROM ai_agent_session_message_append
+        WHERE session_id = #{sessionId} AND id = #{id} AND status = #{status}
+    </select>
+
+    <select id="countPending" resultType="int">
+        SELECT COUNT(1) FROM ai_agent_session_message_append
+        WHERE session_id = #{sessionId} AND status = #{status}
+    </select>
+
+    <delete id="deletePendingById">
+        DELETE FROM ai_agent_session_message_append
+        WHERE session_id = #{sessionId} AND id = #{id} AND status = #{status}
+    </delete>
+
+    <delete id="deleteById">
+        DELETE FROM ai_agent_session_message_append WHERE id = #{id}
+    </delete>
+
+    <delete id="deleteBySessionId">
+        DELETE FROM ai_agent_session_message_append WHERE session_id = #{sessionId}
+    </delete>
+
+</mapper>

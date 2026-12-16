@@ -531,7 +531,7 @@
            AI 生成内容可能不准确，请核对重要信息
         </div>
       </div>
-      <PlanSidePanel v-if="planPanelVisible" :state="latestTodoPlan" :show-context="showContextPanel" />
+      <PlanSidePanel v-if="planPanelVisible" :state="latestTodoPlan" :show-context="showContextPanel" :context-usage="latestContextUsage" />
       </div>
       </div>
       <PreviewPanel
@@ -671,6 +671,7 @@ import {
   isPreviewEvent,
   mergePreviewArtifacts
 } from '../../utils/previewEventReducer'
+import { extractContextUsage, isContextUsageEvent } from '../../utils/contextUsageEvent'
 import { request } from '../../api/client'
 import { deleteWorkspace, fetchWorkspaces, renameWorkspace } from '../../api/workspace'
 import agentLogo from '../../assets/agent-logo.png'
@@ -826,6 +827,14 @@ export default {
     /** 已有会话时常驻展示右上角计划按钮；无计划时默认收拢。 */
     planPanelVisible() {
       return this.mode === 'elegant' && (Boolean(this.sessionId) || Boolean(this.latestTodoPlan))
+    },
+    /** 当前会话最近一次上下文用量（来自 context/usage 事件，历史会话由重放还原）。 */
+    latestContextUsage() {
+      for (let messageIndex = this.messages.length - 1; messageIndex >= 0; messageIndex -= 1) {
+        const message = this.messages[messageIndex]
+        if (message && message.contextUsage) return message.contextUsage
+      }
+      return null
     },
     previewPanelVisible() {
       return Boolean(
@@ -2413,7 +2422,8 @@ export default {
         startedAt: Date.now(),
         finishedAt: null,
         elapsedMs: null,
-        reminderSent: false
+        reminderSent: false,
+        contextUsage: null
       }
     },
     async consumeTask(answer, questionText, controller = this.controller) {
@@ -2548,6 +2558,11 @@ export default {
       this.finishParts(answer)
     },
     handleEvent(answer, event, questionText) {
+      if (isContextUsageEvent(event)) {
+        const usage = extractContextUsage(event)
+        if (usage) this.$set(answer, 'contextUsage', usage)
+        return
+      }
       if (isPreviewEvent(event)) {
         this.handlePreviewEvent(event, answer)
         return

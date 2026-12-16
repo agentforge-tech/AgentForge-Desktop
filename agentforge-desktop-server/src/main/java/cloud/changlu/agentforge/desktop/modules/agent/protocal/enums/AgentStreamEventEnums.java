@@ -10,7 +10,8 @@ public final class AgentStreamEventEnums {
     /** 桌面端扩展的事件枚举。 */
     public enum EventEnum {
         SESSION("session", "会话事件", TypeEnum.TITLE),
-        PREVIEW("preview", "资源产物事件", TypeEnum.RESOURCE);
+        PREVIEW("preview", "资源产物事件", TypeEnum.RESOURCE),
+        CONTEXT("context", "上下文用量事件", TypeEnum.USAGE);
 
         private final String code;
         private final String message;
@@ -44,7 +45,8 @@ public final class AgentStreamEventEnums {
     /** 桌面端事件类型枚举。 */
     public enum TypeEnum {
         TITLE("title", "会话标题更新"),
-        RESOURCE("resource", "会话资源产物列表");
+        RESOURCE("resource", "会话资源产物列表"),
+        USAGE("usage", "上下文 token 用量");
 
         private final String code;
         private final String message;

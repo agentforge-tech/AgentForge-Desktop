@@ -10,7 +10,8 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
     "cloud.changlu.agentforge.desktop.modules.session.dao",
     "cloud.changlu.agentforge.desktop.modules.chat.dao",
     "cloud.changlu.agentforge.desktop.modules.workspace.dao",
-    "cloud.changlu.agentforge.desktop.modules.preview.dao"
+    "cloud.changlu.agentforge.desktop.modules.preview.dao",
+    "cloud.changlu.agentforge.desktop.modules.trace.dao"
 })
 public class AgentForgeDesktopServerApplication {
 
