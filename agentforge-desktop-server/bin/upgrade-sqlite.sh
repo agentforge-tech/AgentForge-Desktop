@@ -9,7 +9,7 @@ set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SERVICE_HOME="$(cd "$SCRIPT_DIR/.." && pwd)"
-ROOT_DIR="${AGENTFORGE_DESKTOP_ROOT_DIR:-$HOME/.agentforge-desktop}"
+ROOT_DIR="${AGENTFORGE_DESKTOP_ROOT_DIR:-$HOME/.agenthub-desktop}"
 DB_PATH="${AGENTFORGE_DESKTOP_SQLITE_PATH:-$ROOT_DIR/data/agentforge-desktop.db}"
 SQL_DIR="${AGENTFORGE_DESKTOP_SQL_DIR:-$SERVICE_HOME/sql/sqllite}"
 APPLIED_DIR="${AGENTFORGE_DESKTOP_SQL_APPLIED_DIR:-$SERVICE_HOME/sql/local/sqlite}"

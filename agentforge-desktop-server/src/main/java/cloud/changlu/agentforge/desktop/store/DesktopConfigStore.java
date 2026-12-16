@@ -44,7 +44,13 @@ public class DesktopConfigStore {
 
     private static final Logger log = LoggerFactory.getLogger(DesktopConfigStore.class);
     private static final String BUILTIN_AGENT_AID = "agt_default";
-    private static final String BUILTIN_AGENT_NAME = "AgentForge Desktop";
+    private static final String BUILTIN_AGENT_NAME = "AgentHub Desktop";
+    private static final String LEGACY_BUILTIN_AGENT_NAME = "AgentForge Desktop";
+    private static final String BUILTIN_AGENT_DESCRIPTION = "AgentHub Desktop 默认 AI 助手";
+    private static final String LEGACY_BUILTIN_AGENT_DESCRIPTION = "AgentForge Desktop 默认 AI 助手";
+    private static final String BUILTIN_AGENT_WELCOME = "有问题，找AgentHub Desktop";
+    private static final String LEGACY_BUILTIN_AGENT_WELCOME = "有问题，找AgentForge";
+    private static final String INTERIM_BUILTIN_AGENT_WELCOME = "有问题，找 AgentHub";
 
     private final DesktopProperties properties;
     private final ObjectMapper objectMapper;
@@ -557,10 +563,15 @@ public class DesktopConfigStore {
             if (BUILTIN_AGENT_AID.equals(agent.aid)
                     && (agent.name == null
                             || agent.name.trim().isEmpty()
+                            || LEGACY_BUILTIN_AGENT_NAME.equals(agent.name)
                             || "AgentForge 助手".equals(agent.name)
                             || "默认 Agent".equals(agent.name))) {
                 agent.name = BUILTIN_AGENT_NAME;
-                agent.description = "AgentForge Desktop 默认 AI 助手";
+                if (agent.description == null
+                        || agent.description.trim().isEmpty()
+                        || LEGACY_BUILTIN_AGENT_DESCRIPTION.equals(agent.description)) {
+                    agent.description = BUILTIN_AGENT_DESCRIPTION;
+                }
                 if (agent.avatar == null || agent.avatar.trim().isEmpty()) {
                     agent.avatar = "/logo.png";
                 }
@@ -590,6 +601,10 @@ public class DesktopConfigStore {
             }
             if (agent.experConfig == null) {
                 agent.experConfig = defaultExperConfig();
+            } else if (BUILTIN_AGENT_AID.equals(agent.aid)
+                    && (LEGACY_BUILTIN_AGENT_WELCOME.equals(agent.experConfig.get("welcomeText"))
+                            || INTERIM_BUILTIN_AGENT_WELCOME.equals(agent.experConfig.get("welcomeText")))) {
+                agent.experConfig.put("welcomeText", BUILTIN_AGENT_WELCOME);
             }
             if (agent.createTime == null) {
                 agent.createTime = now();
@@ -679,7 +694,7 @@ public class DesktopConfigStore {
 
     private static Map<String, Object> defaultExperConfig() {
         Map<String, Object> map = new LinkedHashMap<String, Object>();
-        map.put("welcomeText", "有问题，找AgentForge");
+        map.put("welcomeText", BUILTIN_AGENT_WELCOME);
         map.put("themeColor", "#4f46e5");
         return map;
     }

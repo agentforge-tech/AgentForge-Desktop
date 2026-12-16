@@ -40,7 +40,7 @@ node scripts/dev/desktop-dev.mjs --embedded
 | 模式 | 命令 | 谁启动 Java | 后端地址 | Token | 数据目录 |
 | --- | --- | --- | --- | --- | --- |
 | 内置开发模式（本文） | `npm run desktop:dev:embedded` | Electron | 动态空闲端口 | Electron 生成 | `agentforge-desktop-ui/.agentforge-dev` |
-| 外部后端模式 | `npm run desktop:dev` | IDE / 终端 | `http://127.0.0.1:43179` | 可选，外部后端设置 | 由外部后端决定；UI 侧仍传 `.agentforge-dev` |
+| 外部后端模式 | `npm run desktop:dev` | IDE / 终端 | `http://127.0.0.1:43180` | 可选，外部后端设置 | 由外部后端决定；UI 侧仍传 `.agentforge-dev` |
 | 打包后内置模式 | 双击安装后的 App | Electron | 动态空闲端口 | Electron 生成 | `~/.agentforge-desktop`（除非设置环境变量） |
 
 ---
@@ -499,8 +499,8 @@ node scripts/dev/desktop-dev.mjs --embedded
 
 ```text
 embedded = 参数包含 --embedded 或 AGENTFORGE_DESKTOP_EMBEDDED=1
-localServerPort = AGENTFORGE_DESKTOP_SERVER_PORT 或 43179
-serverUrl = AGENTFORGE_DESKTOP_SERVER_URL 或 (embedded ? '' : http://127.0.0.1:43179)
+localServerPort = AGENTFORGE_DESKTOP_SERVER_PORT 或 43180
+serverUrl = AGENTFORGE_DESKTOP_SERVER_URL 或 (embedded ? '' : http://127.0.0.1:43180)
 ```
 
 关键点：
@@ -594,7 +594,7 @@ EXTERNAL_SERVER_URL = process.env.AGENTFORGE_DESKTOP_SERVER_URL || ''
 
 1. 去掉末尾 `/`；
 2. 用 800ms 超时探测 `GET /api/local/health`；
-3. 如果外部地址恰好是 `http://127.0.0.1:43179` 或 `http://localhost:43179` 且探测失败，会再尝试兼容地址 `http://127.0.0.1:43178`；
+3. 如果外部地址恰好是 `http://127.0.0.1:43180` 或 `http://localhost:43180` 且探测失败，会再尝试兼容地址 `http://127.0.0.1:43179`；
 4. 即使探测失败，也会返回外部模式配置并继续创建窗口（不会阻止启动）；
 5. `workspace` 取健康检查返回的值，失败时为空字符串；
 6. `runtime` 返回 `external-java`。
@@ -732,7 +732,7 @@ payload: { code, signal }
 ```yaml
 server:
   address: 127.0.0.1
-  port: ${AGENTFORGE_DESKTOP_PORT:43179}
+  port: ${AGENTFORGE_DESKTOP_PORT:43180}
   shutdown: graceful
 
 agentforge:
@@ -747,7 +747,7 @@ spring:
       request-timeout: -1
 ```
 
-内置模式通过命令行参数覆盖端口、Token、根目录，所以实际端口是 Electron 动态分配的，`43179` 只是后端单独启动时的默认值。命令行参数优先级高于环境变量和 `application.yml`。
+内置模式通过命令行参数覆盖端口、Token、根目录，所以实际端口是 Electron 动态分配的，`43180` 只是后端单独启动时的默认值。命令行参数优先级高于环境变量和 `application.yml`。
 
 ### 8.2 Token 校验
 
@@ -955,7 +955,7 @@ X-AgentForge-Desktop-Token: <token>   # token 非空时
 
 5. 非 2xx 抛错；`code !== 0` 也抛错；成功时返回 `body.data`。
 
-因此 Electron 模式不需要设置 `VITE_PROXY_TARGET`。Vite 代理只用于单独执行 `npm run dev` 的浏览器调试模式，目标默认 `http://127.0.0.1:43179`，可用 `VITE_PROXY_TARGET` 覆盖。
+因此 Electron 模式不需要设置 `VITE_PROXY_TARGET`。Vite 代理只用于单独执行 `npm run dev` 的浏览器调试模式，目标默认 `http://127.0.0.1:43180`，可用 `VITE_PROXY_TARGET` 覆盖。
 
 ### 9.4 窗口与安全配置
 
@@ -1017,9 +1017,9 @@ npm run desktop:dev:embedded
 | --- | --- | --- | --- | --- |
 | Vite 开发服务器 | 1420 起找空闲端口 | `desktop-dev.mjs` | `AGENTFORGE_VITE_PORT`（起始端口） | `--strictPort` |
 | Electron 内置后端 | 操作系统分配 | `electron/main.mjs` | `AGENTFORGE_DESKTOP_PORT` | 随机空闲端口 |
-| 外部后端默认地址 | 43179 | `desktop-dev.mjs` | `AGENTFORGE_DESKTOP_SERVER_PORT` | 仅外部模式 |
-| 后端单独启动 | 43179 | `application.yml` | `AGENTFORGE_DESKTOP_PORT` | 内置模式会被命令行参数覆盖 |
-| 旧版外部兼容探测 | 43178 | `electron/main.mjs` | 无 | 仅当外部地址是 43179/localhost 且健康检查失败 |
+| 外部后端默认地址 | 43180 | `desktop-dev.mjs` | `AGENTFORGE_DESKTOP_SERVER_PORT` | 仅外部模式 |
+| 后端单独启动 | 43180 | `application.yml` | `AGENTFORGE_DESKTOP_PORT` | 内置模式会被命令行参数覆盖 |
+| 旧版外部兼容探测 | 43179 | `electron/main.mjs` | 无 | 仅当外部地址是 43180/localhost 且健康检查失败 |
 
 ### 10.2 环境变量
 
@@ -1037,7 +1037,7 @@ npm run desktop:dev:embedded
 | `AGENTFORGE_DESKTOP_SERVER_JAR` | `runtime/server/agentforge-desktop-server.jar` | Electron | Electron 直接运行的 JAR |
 | `AGENTFORGE_DESKTOP_SERVER_JAR_SOURCE` | `../agentforge-desktop-server/target/...jar` | `prepare-server.mjs` | `runtime:server` 的复制源 |
 | `AGENTFORGE_DESKTOP_PORT` | 随机空闲端口 | Electron、Spring | 固定内置后端端口 |
-| `AGENTFORGE_DESKTOP_SERVER_PORT` | `43179` | `desktop-dev.mjs` | 仅外部模式默认后端端口 |
+| `AGENTFORGE_DESKTOP_SERVER_PORT` | `43180` | `desktop-dev.mjs` | 仅外部模式默认后端端口 |
 | `AGENTFORGE_DESKTOP_JAVA_XMX` | `1536m` | Electron | 内置后端 JVM 最大堆 |
 | `AGENTFORGE_DESKTOP_MODEL_API_KEY` | 无 | Spring | 模型 API Key 为空时的备用 Key |
 | `AGENTFORGE_DESKTOP_SERVER_URL` | 内置模式为空 | `desktop-dev.mjs`、Electron | 设置后优先连接外部后端 |
@@ -1045,14 +1045,14 @@ npm run desktop:dev:embedded
 | `ELECTRON_RENDERER_URL` | 无 | Electron | 存在时进入开发模式并加载该 URL |
 | `ELECTRON_OPEN_DEVTOOLS` | 无 | Electron | 为 `1` 时自动打开 DevTools |
 | `AGENTFORGE_DESKTOP_SMOKE` | 无 | Electron | 为 `1` 时执行冒烟输出 |
-| `VITE_PROXY_TARGET` | `http://127.0.0.1:43179` | Vite | 浏览器调试代理目标 |
+| `VITE_PROXY_TARGET` | `http://127.0.0.1:43180` | Vite | 浏览器调试代理目标 |
 
 ### 10.3 优先级
 
 ```text
 后端端口：命令行 --server.port
         > AGENTFORGE_DESKTOP_PORT
-        > application.yml 默认 43179
+        > application.yml 默认 43180
 
 后端地址模式：AGENTFORGE_DESKTOP_SERVER_URL（非空）
             > 内置模式
@@ -1194,7 +1194,7 @@ npm run desktop:dev:embedded
 ### 13.4 固定内置后端端口
 
 ```bash
-AGENTFORGE_DESKTOP_PORT=43179 npm run desktop:dev:embedded
+AGENTFORGE_DESKTOP_PORT=43180 npm run desktop:dev:embedded
 ```
 
 端口必须未被占用。通常更推荐随机端口，方便并行启动多个实例。

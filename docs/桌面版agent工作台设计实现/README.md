@@ -126,7 +126,7 @@
 
 | 项 | 值 |
 | --- | --- |
-| 后端默认端口 | `43178`（开发期固定；打包后动态空闲端口） |
+| 后端默认端口 | `43180`（开发期固定；打包后动态空闲端口） |
 | 前端开发端口 | `1420`（Vite，strictPort 自动顺延） |
 | Token Header | `X-AgentForge-Desktop-Token` |
 | 数据根目录 | `~/.agentforge-desktop`（可用 `AGENTFORGE_DESKTOP_ROOT_DIR` 覆盖） |
@@ -337,7 +337,7 @@ spring-boot-starter-test（test）
 ```yaml
 server:
   address: 127.0.0.1
-  port: ${AGENTFORGE_DESKTOP_PORT:43178}
+  port: ${AGENTFORGE_DESKTOP_PORT:43180}
   shutdown: graceful
 
 spring:
@@ -1073,7 +1073,7 @@ export async function request(path, options = {}) {
 
 ```text
 ● 已连接 · embedded-java
-  127.0.0.1:43178
+  127.0.0.1:43180
   [检测] [打开数据目录]
 ```
 
@@ -1117,7 +1117,7 @@ local-agent:backend-exit       后端异常退出通知
 
 ### 7.3 开发模式
 
-- `npm run dev`：仅 Vite（浏览器调试），代理 `/api` 到 `http://127.0.0.1:43178`。
+- `npm run dev`：仅 Vite（浏览器调试），代理 `/api` 到 `http://127.0.0.1:43180`。
 - `npm run desktop:dev`：Vite + Electron，默认连接 IDE 启动的后端（`AGENTFORGE_DESKTOP_SERVER_URL`），不拉起 JAR。
 - `npm run desktop:dev -- --embedded`：Electron 自己拉起 `runtime/server/*.jar`。
 
@@ -1303,7 +1303,7 @@ win-x64   → ${productName}-${version}-win-x64.${ext}
 ```bash
 # 1) 后端 IDE 启动（IDEA 或命令行）
 mvn -f agentforge-desktop-server/pom.xml spring-boot:run \
-  -Dspring-boot.run.arguments="--server.port=43178 --agentforge.desktop.root-dir=$HOME/.agentforge-desktop"
+  -Dspring-boot.run.arguments="--server.port=43180 --agentforge.desktop.root-dir=$HOME/.agentforge-desktop"
 
 # 2) 连接本机后端调试
 cd agentforge-desktop-ui

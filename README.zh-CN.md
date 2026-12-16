@@ -15,7 +15,7 @@
 多数 Agent 框架默认你需要一台服务器、一个数据库和随时待命的开发者。AgentForge Desktop 反过来做：整套运行时都跑在用户自己的机器上。
 
 - **零配置启动**——Electron 在空闲本地端口拉起后端 JAR 并生成一次性 Token，运行期不需要 JDK、Maven 或数据库。
-- **本地优先**——会话、记忆和配置全部留在 `~/.agentforge-desktop`；SQLite 取代 MySQL，服务只监听 `127.0.0.1`。
+- **本地优先**——会话、记忆和配置全部留在 `~/.agenthub-desktop`；SQLite 取代 MySQL，服务只监听 `127.0.0.1`。
 - **真正的 Agent 循环**——流式推理、工具调用、工作区感知执行、可取消运行，而不是聊天接口封装。
 - **一键交付**——构建脚本自动组装 JAR、JRE 与 Electron 应用，覆盖 macOS arm64/x64 和 Windows x64。
 
@@ -104,7 +104,7 @@ cd agentforge-desktop-ui
 npm install
 npm run doctor
 
-# 1. 启动后端（默认端口 43179）
+# 1. 启动后端（默认端口 43180）
 cd ../agentforge-desktop-server
 mvn spring-boot:run
 
@@ -125,17 +125,17 @@ Electron 下载缓慢时可使用镜像：
 ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/ npm install
 ```
 
-Vite 开发服务器运行在 `127.0.0.1:1420`，并将 `/api` 代理到 `127.0.0.1:43179`；可通过 `VITE_PROXY_TARGET` 修改目标地址。
+Vite 开发服务器运行在 `127.0.0.1:1420`，并将 `/api` 代理到 `127.0.0.1:43180`；可通过 `VITE_PROXY_TARGET` 修改目标地址。
 
 ## 配置与数据
 
 | 项目 | 默认位置 |
 | --- | --- |
-| Agent 配置 | `~/.agentforge-desktop/conf/config.json` |
-| 模型配置 | `~/.agentforge-desktop/conf/models.json` |
-| SQLite 数据库 | `~/.agentforge-desktop/data/agentforge-desktop.db` |
-| 日志 | `~/.agentforge-desktop/logs/` |
-| 工作区 | `~/.agentforge-desktop/workspace/` |
+| Agent 配置 | `~/.agenthub-desktop/conf/config.json` |
+| 模型配置 | `~/.agenthub-desktop/conf/models.json` |
+| SQLite 数据库 | `~/.agenthub-desktop/data/agentforge-desktop.db` |
+| 日志 | `~/.agenthub-desktop/logs/` |
+| 工作区 | `~/.agenthub-desktop/workspace/` |
 
 数据根目录可通过 `AGENTFORGE_DESKTOP_ROOT_DIR` 覆盖，配置文件可通过 `AGENTFORGE_DESKTOP_CONFIG` 指定。API Key 可通过 `AGENTFORGE_DESKTOP_MODEL_API_KEY` 预置。
 

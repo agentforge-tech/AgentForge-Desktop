@@ -2,14 +2,14 @@
 <configuration>
     <!--
       日志根目录跟随桌面端数据根目录：
-      - 安装版默认：~/.agentforge-desktop/logs
-      - 本地开发默认：agentforge-desktop-ui/.agentforge-dev/logs
+      - 安装版默认：~/.agenthub-desktop/logs
+      - 本地开发默认：agentforge-desktop-ui/.agenthub-dev/logs
       - 自定义：agentforge.desktop.root-dir 命令行属性或 AGENTFORGE_DESKTOP_ROOT_DIR
     -->
     <springProperty scope="context"
                     name="DESKTOP_ROOT"
                     source="agentforge.desktop.root-dir"
-                    defaultValue="${user.home}/.agentforge-desktop"/>
+                    defaultValue="${user.home}/.agenthub-desktop"/>
     <property name="LOG_HOME" value="${DESKTOP_ROOT}/logs"/>
     <property name="LOG_FILE" value="${LOG_HOME}/agentforge-desktop.log"/>
     <property name="LOG_ARCHIVE" value="${LOG_HOME}/archive"/>

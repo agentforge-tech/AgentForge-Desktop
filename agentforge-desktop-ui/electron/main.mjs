@@ -56,7 +56,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 function desktopRootDir() {
   return process.env.AGENTFORGE_DESKTOP_ROOT_DIR
     ? path.resolve(process.env.AGENTFORGE_DESKTOP_ROOT_DIR)
-    : path.join(app.getPath('home'), '.agentforge-desktop')
+    : path.join(app.getPath('home'), '.agenthub-desktop')
 }
 
 // 1、准备后端运行环境：分配可用端口，并根据开发/打包环境定位 Java 与服务端 JAR。
@@ -67,7 +67,7 @@ async function findFreePort() {
     server.once('error', reject)
     server.listen(0, '127.0.0.1', () => {
       const address = server.address()
-      const port = typeof address === 'object' && address ? address.port : 43179
+      const port = typeof address === 'object' && address ? address.port : 43180
       server.close(() => resolve(port))
     })
   })
@@ -168,8 +168,8 @@ async function startBackend() {
   if (EXTERNAL_SERVER_URL) {
     let baseUrl = EXTERNAL_SERVER_URL.replace(/\/$/, '')
     let health = await probeBackend(baseUrl, EXTERNAL_SERVER_TOKEN)
-    if (!health && /^http:\/\/(127\.0\.0\.1|localhost):43179$/i.test(baseUrl)) {
-      const legacyUrl = 'http://127.0.0.1:43178'
+    if (!health && /^http:\/\/(127\.0\.0\.1|localhost):43180$/i.test(baseUrl)) {
+      const legacyUrl = 'http://127.0.0.1:43179'
       const legacyHealth = await probeBackend(legacyUrl, EXTERNAL_SERVER_TOKEN)
       if (legacyHealth) {
         console.warn(`[AgentForge] backend ${baseUrl} is unavailable; using legacy dev server ${legacyUrl}`)
@@ -289,7 +289,7 @@ function createWindow() {
     height: 920,
     minWidth: 1080,
     minHeight: 700,
-    title: 'AgentForge Desktop',
+    title: 'AgentHub Desktop',
     ...(process.platform === 'darwin' ? { titleBarStyle: 'hiddenInset' } : {}),
     backgroundColor: '#ffffff',
     show: true,
@@ -876,7 +876,7 @@ app.whenReady().then(async () => {
     })
   } catch (error) {
     console.error('[AgentForge] desktop startup failed:', error)
-    dialog.showErrorBox('AgentForge Desktop 启动失败', error?.message || String(error))
+    dialog.showErrorBox('AgentHub Desktop 启动失败', error?.message || String(error))
     app.quit()
   }
 })

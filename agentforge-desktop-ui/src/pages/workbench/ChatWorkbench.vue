@@ -4,7 +4,7 @@
       <div class="session-head">
         <div class="current-agent-summary">
           <div class="current-agent-avatar">
-            <img v-if="currentAgentAvatar" :src="currentAgentAvatar" :alt="currentAgent ? currentAgent.name : 'AgentForge'" />
+            <img v-if="currentAgentAvatar" :src="currentAgentAvatar" :alt="currentAgent ? currentAgent.name : 'AgentHub'" />
             <svg v-else class="agent-brand-mark" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 3l2.4 5.7L20 11l-5.6 2.3L12 19l-2.4-5.7L4 11l5.6-2.3L12 3z" />
             </svg>
@@ -319,12 +319,12 @@
             <div v-else :key="'a-' + index" class="agent-debug-message-row agent-debug-message-row--assistant">
               <div class="agent-debug-bot-identity">
                 <div class="agent-debug-bot-avatar">
-                  <img v-if="currentAgentAvatar" :src="currentAgentAvatar" :alt="currentAgent.name || 'AgentForge'" />
+                  <img v-if="currentAgentAvatar" :src="currentAgentAvatar" :alt="currentAgent.name || 'AgentHub'" />
                   <svg v-else class="agent-brand-mark" viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M12 3l2.4 5.7L20 11l-5.6 2.3L12 19l-2.4-5.7L4 11l5.6-2.3L12 3z" />
                   </svg>
                 </div>
-                <span class="agent-debug-bot-name">{{ currentAgent ? currentAgent.name : 'AgentForge' }}</span>
+                <span class="agent-debug-bot-name">{{ currentAgent ? currentAgent.name : 'AgentHub' }}</span>
               </div>
               <div class="agent-debug-bot-body">
                 <AgentMessageContent
@@ -994,7 +994,7 @@ export default {
     },
     welcomeText() {
       const config = (this.currentAgent && this.currentAgent.experConfig) || {}
-      return config.welcomeText || '有问题，找AgentForge'
+      return config.welcomeText || '有问题，找AgentHub Desktop'
     },
     // 左侧导航为单选：技能管理打开时「新建任务」不再保持选中态。
     newChatHighlighted() {
@@ -1134,8 +1134,8 @@ export default {
           const initialModels = (await fetchModels()) || []
           const modelIds = initialModels.map((model) => model.id)
           await upsertAgent({
-            name: 'AgentForge Desktop',
-            description: 'AgentForge 默认 AI 助手',
+            name: 'AgentHub Desktop',
+            description: 'AgentHub Desktop 默认 AI 助手',
             avatar: '',
             type: 1,
             modelIds,

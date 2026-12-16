@@ -1,7 +1,7 @@
 <template>
   <aside class="nav-rail">
-    <div class="nav-brand" title="AgentForge Desktop">
-      <span class="nav-logo">AF</span>
+    <div class="nav-brand" title="AgentHub Desktop">
+      <span class="nav-logo">AH</span>
     </div>
     <nav class="nav-items">
       <button class="nav-btn" :class="{ active: isActive('/workbench') }" title="工作台" @click="go('/workbench')">

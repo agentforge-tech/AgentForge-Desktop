@@ -15,7 +15,7 @@ A local-first AI agent workbench for macOS and Windows. AgentForge Desktop pairs
 Most agent frameworks assume a server, a database, and a developer on call. AgentForge Desktop takes the opposite route: the whole runtime lives on the user's machine.
 
 - **Zero setup** — Electron launches the backend JAR on a free local port with a one-time token; no JDK, Maven, or database install required at runtime.
-- **Local-first by design** — conversations, memories, and configuration stay in `~/.agentforge-desktop`. SQLite replaces MySQL, and the server binds to `127.0.0.1` only.
+- **Local-first by design** — conversations, memories, and configuration stay in `~/.agenthub-desktop`. SQLite replaces MySQL, and the server binds to `127.0.0.1` only.
 - **Real agent loop** — streaming reasoning, tool calls, workspace-aware execution, and cancellable runs, not a chat wrapper.
 - **One-click delivery** — build scripts assemble the JAR, JRE, and Electron app for macOS arm64/x64 and Windows x64.
 
@@ -104,7 +104,7 @@ cd agentforge-desktop-ui
 npm install
 npm run doctor
 
-# 1. Start the backend (default port 43179)
+# 1. Start the backend (default port 43180)
 cd ../agentforge-desktop-server
 mvn spring-boot:run
 
@@ -125,17 +125,17 @@ If Electron downloads are slow, use a mirror:
 ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/ npm install
 ```
 
-The Vite dev server runs on `127.0.0.1:1420` and proxies `/api` to `127.0.0.1:43179`. Point it elsewhere with `VITE_PROXY_TARGET`.
+The Vite dev server runs on `127.0.0.1:1420` and proxies `/api` to `127.0.0.1:43180`. Point it elsewhere with `VITE_PROXY_TARGET`.
 
 ## Configuration and Data
 
 | Item | Default location |
 | --- | --- |
-| Agent config | `~/.agentforge-desktop/conf/config.json` |
-| Model config | `~/.agentforge-desktop/conf/models.json` |
-| SQLite database | `~/.agentforge-desktop/data/agentforge-desktop.db` |
-| Logs | `~/.agentforge-desktop/logs/` |
-| Workspace | `~/.agentforge-desktop/workspace/` |
+| Agent config | `~/.agenthub-desktop/conf/config.json` |
+| Model config | `~/.agenthub-desktop/conf/models.json` |
+| SQLite database | `~/.agenthub-desktop/data/agentforge-desktop.db` |
+| Logs | `~/.agenthub-desktop/logs/` |
+| Workspace | `~/.agenthub-desktop/workspace/` |
 
 Override the data root with `AGENTFORGE_DESKTOP_ROOT_DIR`, or the config file with `AGENTFORGE_DESKTOP_CONFIG`. API keys can be seeded through `AGENTFORGE_DESKTOP_MODEL_API_KEY`.
 

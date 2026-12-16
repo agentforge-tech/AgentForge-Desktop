@@ -7,10 +7,10 @@ import { shutdown } from '../lib/proc.mjs'
 
 const host = '127.0.0.1'
 const embedded = process.argv.includes('--embedded') || process.env.AGENTFORGE_DESKTOP_EMBEDDED === '1'
-const localServerPort = Number(process.env.AGENTFORGE_DESKTOP_SERVER_PORT) || 43179
+const localServerPort = Number(process.env.AGENTFORGE_DESKTOP_SERVER_PORT) || 43180
 const serverUrl = (process.env.AGENTFORGE_DESKTOP_SERVER_URL || (embedded ? '' : `http://${host}:${localServerPort}`))
   .replace(/\/$/, '')
-const rootDir = process.env.AGENTFORGE_DESKTOP_ROOT_DIR || path.join(uiDir, '.agentforge-dev')
+const rootDir = process.env.AGENTFORGE_DESKTOP_ROOT_DIR || path.join(uiDir, '.agenthub-dev')
 const port = await findFreePort(Number(process.env.AGENTFORGE_VITE_PORT) || 1420, host)
 const rendererUrl = `http://${host}:${port}`
 const children = []

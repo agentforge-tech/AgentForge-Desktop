@@ -23,7 +23,7 @@ export function loadAppMeta(confDir = fromUi('scripts', 'conf')) {
   if (typeof appTag !== 'string' || appTag !== appTag.trim() || appTag.length > 32 || /[\x00-\x1f\x7f]/.test(appTag)) {
     throw new Error(`Invalid appTag in ${configPath}: expected a short version tag such as v1.0.0, or an empty string`)
   }
-  const appName = config.appName === undefined || config.appName === '' ? 'AgentForge Desktop' : config.appName
+  const appName = config.appName === undefined || config.appName === '' ? 'AgentHub Desktop' : config.appName
   if (typeof appName !== 'string' || !appName.trim()) {
     throw new Error(`Invalid appName in ${configPath}: expected a non-empty application name`)
   }
@@ -32,7 +32,7 @@ export function loadAppMeta(confDir = fromUi('scripts', 'conf')) {
 
 export function loadPackageConfig(confDir = fromUi('scripts', 'conf')) {
   const { config, configPath } = readPackageConfig(confDir)
-  const appName = config.appName === undefined || config.appName === '' ? 'AgentForge Desktop' : config.appName
+  const appName = config.appName === undefined || config.appName === '' ? 'AgentHub Desktop' : config.appName
   if (typeof appName !== 'string' || !appName.trim() || appName !== appName.trim() || /[<>:"/\\|?*\x00-\x1f]/.test(appName) || /\.$/.test(appName) || /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i.test(appName)) {
     throw new Error(`Invalid appName in ${configPath}: expected a valid cross-platform application name`)
   }

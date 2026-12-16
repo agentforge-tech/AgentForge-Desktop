@@ -19,7 +19,7 @@
 复现请求（桌面端）：
 
 ```bash
-curl 'http://127.0.0.1:43179/api/chat/tasks/submit' \
+curl 'http://127.0.0.1:43180/api/chat/tasks/submit' \
   -H 'Content-Type: application/json' \
   --data-raw '{"aid":"agt_default","sessionId":"","message":"你好","modelId":6,"workspaceId":null,"projectPath":null,"files":[]}'
 ```

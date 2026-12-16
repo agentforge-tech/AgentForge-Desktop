@@ -8,7 +8,7 @@ export const uiDir = path.resolve(scriptsDir, '..')
 export const desktopDir = path.resolve(uiDir, '..')
 export const serverDir = path.join(desktopDir, 'agentforge-desktop-server')
 export const runtimeDir = path.join(uiDir, 'runtime')
-export const devDataDir = path.join(uiDir, '.agentforge-dev')
+export const devDataDir = path.join(uiDir, '.agenthub-dev')
 export const isWindows = process.platform === 'win32'
 export const javaExecutable = isWindows ? 'java.exe' : 'java'
 export const mvnExecutable = isWindows ? 'mvn.cmd' : 'mvn'

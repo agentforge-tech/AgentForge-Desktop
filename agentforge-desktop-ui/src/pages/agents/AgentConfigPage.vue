@@ -16,7 +16,7 @@
       <div class="config-card">
         <el-form label-position="top" size="small">
           <el-form-item label="名称">
-            <el-input v-model="form.name" placeholder="例如 AgentForge 助手" />
+            <el-input v-model="form.name" placeholder="例如 AgentHub 助手" />
           </el-form-item>
           <el-form-item label="描述">
             <el-input v-model="form.description" type="textarea" :rows="2" />
@@ -52,7 +52,7 @@
         <div class="side-card">
           <h3>配置说明</h3>
           <p>可用模型用于限定工作台可选的本地模型。默认模型是首次进入时选中的本地模型。</p>
-          <p>保存后写入 <code>~/.agentforge-desktop/conf/config.json</code>，并清理运行时缓存后重新初始化。</p>
+          <p>保存后写入 <code>~/.agenthub-desktop/conf/config.json</code>，并清理运行时缓存后重新初始化。</p>
         </div>
         <div class="side-card" v-if="form.aid">
           <h3>当前标识</h3>

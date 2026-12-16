@@ -573,7 +573,7 @@ export function ensureShellWrapper({ rootDir, bundledToolsDir, target = resolveT
   // 累加后在最后一次性前置，保证第一个目录最终位于 PATH 最前（与检测链优先级对齐）。
   const lines = [
     '#!/bin/sh',
-    '# AgentForge Desktop 自动生成：为 Agent 工具注入能力目录，请勿手工编辑。',
+    '# AgentHub Desktop 自动生成：为 Agent 工具注入能力目录，请勿手工编辑。',
     'AGENTFORGE_EXTRA_PATH=""',
     ...existing.map((dir) => `[ -d ${shellQuote(dir)} ] && AGENTFORGE_EXTRA_PATH="$AGENTFORGE_EXTRA_PATH"${shellQuote(`${dir}:`)}`),
     '[ -n "$AGENTFORGE_EXTRA_PATH" ] && PATH="$AGENTFORGE_EXTRA_PATH$PATH"',

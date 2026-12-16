@@ -1,9 +1,9 @@
 {
-  "name": "agentforge-desktop-ui",
+  "name": "agenthub-desktop-ui",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "AgentForge Desktop - Vue2 + Vite + Electron shell backed by the local Java runtime",
+  "description": "AgentHub Desktop - Vue2 + Vite + Electron shell backed by the local Java runtime",
   "main": "electron/main.mjs",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 1420",
@@ -46,7 +46,7 @@
   },
   "build": {
     "appId": "cloud.changlu.agentforge.desktop",
-    "productName": "AgentForge Desktop",
+    "productName": "AgentHub Desktop",
     "asar": true,
     "directories": {
       "output": "release"
@@ -94,5 +94,5 @@
     },
     "afterPack": "scripts/package/after-pack-mac.mjs"
   },
-  "author": "AgentForge"
+  "author": "AgentHub"
 }

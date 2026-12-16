@@ -4,10 +4,10 @@
   "agents": [
     {
       "aid": "agt_default",
-      "name": "AgentForge Desktop",
+      "name": "AgentHub Desktop",
       "type": 1,
       "avatar": "/logo.png",
-      "description": "AgentForge Desktop 默认 AI 助手",
+      "description": "AgentHub Desktop 默认 AI 助手",
       "agentConfig": {
         "systemPrompt": "",
         "chatModel": {
@@ -21,7 +21,7 @@
         "pluginConfig": null
       },
       "experConfig": {
-        "welcomeText": "有问题，找AgentForge",
+        "welcomeText": "有问题，找AgentHub Desktop",
         "themeColor": "#4f46e5"
       },
       "createTime": "2026-01-01T10:00:00+08:00",

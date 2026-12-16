@@ -409,7 +409,7 @@ public class AgentRuntimeService {
     /**
      * 解析 Agent 工具命令要用的 shell。
      *
-     * 桌面端会注入一个"自带能力工具 PATH"的包装脚本（~/.agentforge-desktop/tools/bin/agentforge-sh），
+     * 桌面端会注入一个"自带能力工具 PATH"的包装脚本（~/.agenthub-desktop/tools/bin/agentforge-sh），
      * 它保证 rg 等工具在 Agent 的 shell 里一定可被解析到。
      * 这里做存在性与可执行校验，异常时回退 /bin/sh，避免因为配置问题让整个执行链路不可用。
      */

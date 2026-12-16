@@ -10,7 +10,7 @@ import java.nio.file.Paths;
 @ConfigurationProperties(prefix = "agentforge.desktop")
 public class DesktopProperties {
 
-    private String rootDir = System.getProperty("user.home") + "/.agentforge-desktop";
+    private String rootDir = System.getProperty("user.home") + "/.agenthub-desktop";
     private String token = "";
     private String configFile = "";
     private long cancelWaitTimeoutMs = 15000L;

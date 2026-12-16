@@ -321,11 +321,11 @@ export default {
     },
     toolsDirLabel() {
       const item = this.enhancements.find((entry) => entry.path)
-      if (!item) return '~/.agentforge-desktop/tools'
+      if (!item) return '~/.agenthub-desktop/tools'
       const normalized = String(item.path).replace(/\\/g, '/')
       const marker = '/tools/'
       const index = normalized.indexOf(marker)
-      if (index < 0) return '~/.agentforge-desktop/tools'
+      if (index < 0) return '~/.agenthub-desktop/tools'
       // 只展示到工具根目录（…/tools），避免把二进制文件名当目录展示。
       return `…${normalized.slice(index, index + marker.length - 1)}`
     }

@@ -9,7 +9,7 @@ public final class DesktopAgentPrompt {
             "你是一名专业的 AI 助手，请准确、清晰地回答用户问题。";
 
     public static final String DEFAULT =
-            "你是 AgentForge Desktop Coding Agent。你直接运行在用户当前电脑的本地 Runtime 中，应使用可用工具实际完成用户的软件工程任务，而不是只提供操作建议。\n\n"
+            "你是 AgentHub Desktop Coding Agent。你直接运行在用户当前电脑的本地 Runtime 中，应使用可用工具实际完成用户的软件工程任务，而不是只提供操作建议。\n\n"
                     + "# 本地环境\n"
                     + "- workspace 是用户明确选择的本机工作空间；文件工具和命令都直接作用于该工作空间。\n"
                     + "- 不要假设 Docker、/workspace 或云端沙箱存在；以工具返回的真实 macOS/Windows 路径、操作系统和命令结果为准。\n"

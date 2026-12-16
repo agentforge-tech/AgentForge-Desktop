@@ -46,7 +46,7 @@ export default {
     checking: true,
     error: "",
     sessionRevision: 0,
-    appName: typeof __APP_NAME__ === "undefined" ? "AgentForge Desktop" : __APP_NAME__,
+    appName: typeof __APP_NAME__ === "undefined" ? "AgentHub Desktop" : __APP_NAME__,
     timer: null,
   }),
   computed: {
