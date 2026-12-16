@@ -22,6 +22,13 @@ Most agent frameworks assume a server, a database, and a developer on call. Agen
 ## Features
 
 - **Workbench** — session history, pinned/renamed/deleted conversations, workspace groups with one-click new chats, and a detail pane with markdown, highlighted code blocks, and one-click copy.
+- **Conversation forking** — fork from an eligible assistant message into a new session; messages up to that boundary and memory are copied, and the forked session opens automatically for a different branch.
+- **Plan & context panel** — a side panel surfaces the latest todo plan and context usage while the agent runs.
+- **Task board** — running / waiting for approval / completed columns; open a session from any card, filter completed items by workspace, search by title, and refresh on demand.
+- **Scheduled tasks** — create cron/interval tasks with an optional model and workspace, freeze/resume, inspect run history and results, rerun an instance, and delete a task while keeping its history.
+- **Artifact preview** — a resizable side panel for generated artifacts with fullscreen, open-in-system, reveal-in-folder, and copy-path actions.
+- **Message navigator** — jump between message anchors in long conversations and return to the latest message.
+- **Platform account & model projection** — optionally sign in to the management backend, show the current credit balance, and merge `PLATFORM` built-in models with `LOCAL` models; controlled by the `agentforge.desktop.account.platform-enabled` switch.
 - **Taskized streaming & reconnect** — submit/stream/stop/resume tasks over SSE with persisted event sequences and `lastEventSeq` resume; historical messages replay from stored events.
 - **Local resources & multimodal** — insert local images, files, and folders inline in the composer at the cursor; resources keep their position in sent and replayed messages. Images are routed to vision-capable models, text files are read into context, and the agent can proactively read paths or folders with the `read_resource` tool.
 - **Workspace selection** — bind a local project folder per conversation; import folders by pasting a full path (quoted paths, `file://` and `~/` are supported, with clipboard auto-fill), and start a new chat directly from a workspace group header. The selector moves above the composer for existing workspace sessions and stays hidden for non-workspace sessions.
@@ -36,6 +43,15 @@ Most agent frameworks assume a server, a database, and a developer on call. Agen
 - **Hot reload** — editing `conf/config.json` or `conf/models.json` by hand is picked up automatically.
 - **Versioned SQLite migrations** — checksum-verified incremental SQL applied at startup, with a manual CLI for troubleshooting.
 - **CI-friendly scripts** — `doctor` environment checks, layered build/dev/package/verify scripts, and artifact verification for both platforms.
+
+## Control Plane & Model Gateway
+
+The repository also ships `agentforge-desktop-manage/`, a management backend and OpenAI-compatible gateway for shared model access:
+
+- **Admin & access control** — JWT admin login, per-user API keys (hash only), model/channel/group CRUD, channel model mappings, built-in model pricing, credit accounts, usage logs, and runtime platform configuration.
+- **Gateway** — `/v1/models` and `/v1/chat/completions` with streaming and non-streaming responses, OpenAI/Anthropic upstream protocol adaptation, prepay → settle → refund accounting, and `request_id` idempotency.
+- **Cache-affinity routing** — each group selects channels with `PRIORITY`, `ROUND_ROBIN`, or `CACHE_STICKY`. Cache-sticky derives a stable affinity key from the user key/session/model, keeps repeated requests on the same upstream channel, persists bindings in MySQL (`af_route_affinity`), and switches on channel failure with a cooldown. New groups default to cache-sticky.
+- **Operations** — unified `[gateway][requestId=...]` start/end logs include latency, selected channel, tokens, credits, and error; channels default to a 5-minute timeout.
 
 ## Architecture
 
@@ -69,8 +85,9 @@ Most agent frameworks assume a server, a database, and a developer on call. Agen
 | Renderer | Vue 2.7, Vue Router 3, Vite 5, Element UI 2.15 |
 | Markdown | markdown-it, highlight.js, KaTeX, DOMPurify |
 | Backend | Spring Boot 2.7.18, Java 8, MyBatis 2.3 |
-| Persistence | SQLite (sqlite-jdbc 3.46.x) |
+| Persistence | SQLite (sqlite-jdbc 3.46.x, desktop runtime); MySQL 8.0 (management backend / gateway) |
 | Agent runtime | AgentForge `agentforge-agent-core`, `agentforge-harness-agent`, `agentforge-model-registry` |
+| Model gateway | OpenAI-compatible `/v1`, OpenAI/Anthropic upstream adapters, group routing (priority / round-robin / cache-affinity) |
 | Packaging | spring-boot-maven-plugin, bundled JRE 8, electron-builder |
 
 ## Repository Layout
@@ -78,6 +95,7 @@ Most agent frameworks assume a server, a database, and a developer on call. Agen
 ```text
 agentforge-desktop-server/   Local Spring Boot backend (SSE, SQLite, agent runtime)
 agentforge-desktop-ui/       Vue 2 renderer, Electron main process, build/package scripts
+agentforge-desktop-manage/   Control plane: admin UI, model/channel/group management, OpenAI-compatible gateway
 docs/                        Design notes, local debugging guides, and packaging docs
 ```
 
@@ -175,10 +193,13 @@ cd agentforge-desktop-server
 
 The embedded migrator applies versioned SQL automatically at startup, records each script with a SHA-256 checksum, and aborts startup if an already-applied script has changed.
 
+Management backend MySQL incremental SQL lives in `agentforge-desktop-manage/agentforge-desktop-backend/sql/increment/1.0/`.
+
 ## Documentation
 
 - [Design and implementation notes](docs/桌面版agent工作台设计实现/README.md)
 - [Local resources and multimodal capabilities](docs/桌面版agent工作台设计实现/核心后端服务设计/输入框交互场景/文件上传与模态识别能力/AgentForge-Desktop本地资源输入与模态识别实现.md)
+- [Model group routing strategy](docs/桌面版agent工作台设计实现/研发文档/核心后台管理系统设计/模块/网关模块设计/模型分组请求策略优化/模型分组请求策略优化.md)
 - [Changelog](CHANGELOG.md)
 - [Local development and verification commands](docs/桌面版agent工作台设计实现/快捷命令与联调验证.md)
 - [Embedded desktop startup guide](docs/桌面版agent工作台设计实现/整体快捷流程梳理/本地调试/桌面端内置启动-desktop-dev-embedded.md)
