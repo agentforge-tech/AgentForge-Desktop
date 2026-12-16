@@ -21,28 +21,14 @@ Most agent frameworks assume a server, a database, and a developer on call. Agen
 
 ## Features
 
-- **Workbench** — session history, pinned/renamed/deleted conversations, workspace groups with one-click new chats, and a detail pane with markdown, highlighted code blocks, and one-click copy.
-- **Conversation forking** — fork from an eligible assistant message into a new session; messages up to that boundary and memory are copied, and the forked session opens automatically for a different branch.
-- **Plan & context panel** — a side panel surfaces the latest todo plan and context usage while the agent runs.
-- **Task board** — running / waiting for approval / completed columns; open a session from any card, filter completed items by workspace, search by title, and refresh on demand.
-- **Scheduled tasks** — create cron/interval tasks with an optional model and workspace, freeze/resume, inspect run history and results, rerun an instance, and delete a task while keeping its history.
-- **Artifact preview** — a resizable side panel for generated artifacts with fullscreen, open-in-system, reveal-in-folder, and copy-path actions.
-- **Message navigator** — jump between message anchors in long conversations and return to the latest message.
-- **Platform account & model projection** — optionally sign in to the management backend, show the current credit balance, and merge `PLATFORM` built-in models with `LOCAL` models; controlled by the `agentforge.desktop.account.platform-enabled` switch.
-- **Taskized streaming & reconnect** — submit/stream/stop/resume tasks over SSE with persisted event sequences and `lastEventSeq` resume; historical messages replay from stored events.
-- **Local resources & multimodal** — insert local images, files, and folders inline in the composer at the cursor; resources keep their position in sent and replayed messages. Images are routed to vision-capable models, text files are read into context, and the agent can proactively read paths or folders with the `read_resource` tool.
-- **Workspace selection** — bind a local project folder per conversation; import folders by pasting a full path (quoted paths, `file://` and `~/` are supported, with clipboard auto-fill), and start a new chat directly from a workspace group header. The selector moves above the composer for existing workspace sessions and stays hidden for non-workspace sessions.
-- **Skills** — global and workspace Skill discovery, a lightweight `skill` tool, and a management page for importing folders or ZIP archives.
-- **Human-in-the-loop** — built-in `ask_user` questions plus approval prompts for high-risk bash commands such as `rm`; interrupted tool batches resume from the same message. Frozen snapshots are persisted in SQLite (`ai_agent_interrupt_snapshot`) for audit and runtime rebuilds.
-- **Permission modes** — switch between default approvals and full access from the composer. The choice is sent as `mode`, mapped to `PermissionMode.DEFAULT` / `BYPASS`, isolated in the runtime cache, and persisted per session.
-- **Session context restore** — the composer keeps each session's draft, selected model, workspace, attached resources, and permission mode; reopening a conversation restores the last input state.
-- **In-run instructions** — append extra guidance while the agent is running; queued instructions are injected at the next model boundary and deferred ones return to the composer.
-- **Model management** — CRUD, connectivity checks, Function Call tests, explicit vision capability, and per-agent model allowlists/defaults.
-- **Agent configuration** — model set, default model, memory window, and a read-only preview of the composed built-in system prompt. Saved changes take effect immediately.
-- **Dual render modes** — debug and polished modes for inspecting raw reasoning versus reading the final answer.
-- **Hot reload** — editing `conf/config.json` or `conf/models.json` by hand is picked up automatically.
-- **Versioned SQLite migrations** — checksum-verified incremental SQL applied at startup, with a manual CLI for troubleshooting.
-- **CI-friendly scripts** — `doctor` environment checks, layered build/dev/package/verify scripts, and artifact verification for both platforms.
+- **Agent workbench** — session history with pin/rename/delete, workspace groups, conversation forking, message navigation, plan/context panel, and a markdown detail pane with code highlighting and one-click copy; reopening a session restores its draft, model, workspace, resources, and permission mode.
+- **Taskized execution** — streaming with reconnect, stop/resume, in-run instructions, a running/approval/completed task board, and cron/interval scheduled tasks with per-task model/workspace, run history, and rerun.
+- **Local resources & multimodal** — insert local images, files, and folders at the cursor; images go to vision-capable models, text files are read into context, and the agent can read paths or folders with `read_resource`.
+- **Workspaces & skills** — bind a project folder per conversation, import folders by path, start chats from a workspace group, and discover/import global or workspace Skills.
+- **Safety & permissions** — `ask_user` questions, approval prompts for high-risk shell commands, resumable interrupted tool batches, and default/full-access permission modes persisted per session.
+- **Models & agents** — model CRUD and connectivity/function-call tests; an optional platform account with credit balance and merged `PLATFORM`/`LOCAL` models; agent-level model sets, defaults, and memory windows.
+- **Output & preview** — a resizable artifact preview panel with fullscreen/open-in-system/reveal/copy, plus debug and polished render modes.
+- **Local-first engineering** — hot reload for `conf/config.json` and `conf/models.json`, checksum-verified SQLite migrations, and `doctor`/build/package/verify scripts.
 
 ## Control Plane & Model Gateway
 
