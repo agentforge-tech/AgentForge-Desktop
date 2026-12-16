@@ -83,7 +83,7 @@ export default {
       {
         key: "strategy",
         label: "路由策略",
-        default: 2,
+        default: 3,
         options: [
           { value: 2, label: "轮询" },
           { value: 1, label: "优先级" },
