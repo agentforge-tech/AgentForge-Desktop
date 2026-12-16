@@ -35,6 +35,7 @@
 </template>
 <script>
 import * as api from "../../api/account";
+import { setAccountToken, clearAccountToken } from "../../api/client";
 import AccountLoginForm from "./AccountLoginForm.vue";
 export default {
   components: { AccountLoginForm },
@@ -67,11 +68,13 @@ export default {
   created() {
     this.refresh();
     window.addEventListener('platform-account-open', this.openPanel);
+    window.addEventListener('platform-account-unauthorized', this.expired);
     this.timer = setInterval(() => { if (this.account.loggedIn && !this.busy) this.refresh(false); }, 60000);
   },
   beforeDestroy() {
     clearInterval(this.timer);
     window.removeEventListener('platform-account-open', this.openPanel);
+    window.removeEventListener('platform-account-unauthorized', this.expired);
   },
   methods: {
     // 广播账号状态（带 payload），供工作台左下角账号芯片等处消费
@@ -93,7 +96,7 @@ export default {
         const next = await api.status();
         if (revision !== this.sessionRevision) return;
         const wasLoggedIn = this.account.loggedIn;
-        this.account = next;
+        this.account = { ...next, token: undefined, expiresIn: undefined };
         this.error = "";
         if (wasLoggedIn !== next.loggedIn) this.changed();
         else this.notify();
@@ -107,6 +110,16 @@ export default {
         if (revision === this.sessionRevision) this.checking = false;
       }
     },
+    expired() {
+      if (!this.account.loggedIn && !this.checking) return;
+      ++this.sessionRevision;
+      this.account = { loggedIn: false };
+      this.visible = false;
+      this.error = "登录已失效，请重新登录";
+      this.busy = false;
+      this.checking = false;
+      this.changed();
+    },
     async login(credentials) {
       if (this.busy) return;
       const revision = ++this.sessionRevision;
@@ -115,7 +128,8 @@ export default {
       try {
         const next = await api.login(credentials);
         if (revision !== this.sessionRevision) return;
-        this.account = next;
+        if (next && next.token) setAccountToken(next.token);
+        this.account = { ...next, token: undefined, expiresIn: undefined };
         this.visible = false;
         this.changed();
         this.$message.success("登录成功");
@@ -130,6 +144,7 @@ export default {
     },
     async logout() {
       ++this.sessionRevision;
+      clearAccountToken();
       this.account = { loggedIn: false };
       this.visible = false;
       this.changed();

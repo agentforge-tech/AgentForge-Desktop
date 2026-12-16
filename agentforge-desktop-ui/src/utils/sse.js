@@ -1,4 +1,4 @@
-import { resolveServerInfo, authHeaders } from '../api/client'
+import { resolveServerInfo, authHeaders, handleAccountUnauthorized } from '../api/client'
 
 export async function postSse(path, body, { signal, onEvent }) {
   const { baseUrl } = await resolveServerInfo()
@@ -18,6 +18,10 @@ export async function postSse(path, body, { signal, onEvent }) {
       message = data.msg || data.message || text
     } catch (_error) {
       // keep raw text
+    }
+    if (response.status === 401) {
+      handleAccountUnauthorized()
+      throw new Error(message || '登录已失效，请重新登录')
     }
     throw new Error(message || `HTTP ${response.status}`)
   }
@@ -43,6 +47,10 @@ export async function getSse(path, { signal, onEvent }) {
       message = data.msg || data.message || text
     } catch (_error) {
       // keep raw text
+    }
+    if (response.status === 401) {
+      handleAccountUnauthorized()
+      throw new Error(message || '登录已失效，请重新登录')
     }
     throw new Error(message || `HTTP ${response.status}`)
   }

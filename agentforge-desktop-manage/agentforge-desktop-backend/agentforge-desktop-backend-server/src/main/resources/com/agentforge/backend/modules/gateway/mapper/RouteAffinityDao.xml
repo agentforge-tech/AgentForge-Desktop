@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.agentforge.backend.modules.gateway.dao.RouteAffinityDao">
+
+  <select id="selectAlive" resultType="com.agentforge.backend.modules.gateway.domain.pojo.RouteAffinityPojo">
+    SELECT id, affinity_key, channel_id, expire_at, update_time
+    FROM af_route_affinity
+    WHERE expire_at &gt; NOW()
+    ORDER BY update_time DESC
+    LIMIT #{limit}
+  </select>
+
+  <select id="selectByKey" resultType="com.agentforge.backend.modules.gateway.domain.pojo.RouteAffinityPojo">
+    SELECT id, affinity_key, channel_id, expire_at, update_time
+    FROM af_route_affinity
+    WHERE affinity_key = #{affinityKey}
+      AND expire_at &gt; NOW()
+  </select>
+
+  <insert id="upsert">
+    INSERT INTO af_route_affinity (affinity_key, channel_id, expire_at)
+    VALUES (#{affinityKey}, #{channelId}, #{expireAt})
+    ON DUPLICATE KEY UPDATE
+      channel_id = VALUES(channel_id),
+      expire_at  = VALUES(expire_at)
+  </insert>
+
+  <update id="touch">
+    UPDATE af_route_affinity
+    SET expire_at = #{expireAt}
+    WHERE affinity_key = #{affinityKey}
+      AND channel_id = #{channelId}
+  </update>
+
+  <delete id="deleteIfBound">
+    DELETE FROM af_route_affinity
+    WHERE affinity_key = #{affinityKey}
+      AND channel_id = #{channelId}
+  </delete>
+
+  <delete id="deleteByKey">
+    DELETE FROM af_route_affinity
+    WHERE affinity_key = #{affinityKey}
+  </delete>
+
+  <delete id="deleteExpired">
+    DELETE FROM af_route_affinity
+    WHERE expire_at &lt; NOW()
+    LIMIT #{batchSize}
+  </delete>
+
+</mapper>

@@ -1,4 +1,33 @@
 let infoPromise = null
+const ACCOUNT_TOKEN_KEY = 'agentforge.account.token'
+
+export function getAccountToken() {
+  try {
+    return window.localStorage.getItem(ACCOUNT_TOKEN_KEY) || ''
+  } catch (_error) {
+    return ''
+  }
+}
+
+export function setAccountToken(token) {
+  try {
+    if (token) window.localStorage.setItem(ACCOUNT_TOKEN_KEY, String(token))
+    else window.localStorage.removeItem(ACCOUNT_TOKEN_KEY)
+  } catch (_error) {
+    // 忽略本地存储不可用
+  }
+}
+
+export function clearAccountToken() {
+  setAccountToken('')
+}
+
+export function handleAccountUnauthorized() {
+  clearAccountToken()
+  if (typeof window !== 'undefined' && window.dispatchEvent) {
+    window.dispatchEvent(new CustomEvent('platform-account-unauthorized'))
+  }
+}
 
 export async function resolveServerInfo() {
   if (window.electronAPI && window.electronAPI.getLocalServerInfo) {
@@ -17,6 +46,8 @@ export async function authHeaders(extra = {}) {
   const { token } = await resolveServerInfo()
   const headers = { 'Content-Type': 'application/json', ...extra }
   if (token) headers['X-AgentForge-Desktop-Token'] = token
+  const accountToken = getAccountToken()
+  if (accountToken) headers.Authorization = `Bearer ${accountToken}`
   return headers
 }
 
@@ -32,6 +63,10 @@ export async function request(path, options = {}) {
     } catch (_error) {
       body = text
     }
+  }
+  if (response.status === 401 || (body && typeof body === 'object' && body.code === 401)) {
+    handleAccountUnauthorized()
+    throw new Error((body && (body.msg || body.message)) || '登录已失效，请重新登录')
   }
   if (!response.ok) {
     throw new Error((body && (body.msg || body.message)) || `HTTP ${response.status}`)

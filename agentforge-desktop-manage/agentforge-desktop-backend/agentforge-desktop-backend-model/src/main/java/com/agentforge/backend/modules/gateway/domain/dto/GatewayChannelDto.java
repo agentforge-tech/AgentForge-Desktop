@@ -6,7 +6,10 @@ import lombok.Data;
 @Data
 public class GatewayChannelDto {
     private Long id;
+    private Long groupId;
     private Integer priority;
+    private Integer weight;
+    private Integer maxRetries;
     private String upstreamModelName;
     private String protocol;
     private String baseUrl;

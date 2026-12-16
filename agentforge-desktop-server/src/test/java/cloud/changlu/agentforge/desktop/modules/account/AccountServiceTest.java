@@ -3,8 +3,10 @@ package cloud.changlu.agentforge.desktop.modules.account;
 import static org.junit.jupiter.api.Assertions.*;
 
 import cloud.changlu.agentforge.desktop.config.DesktopProperties;
+import cloud.changlu.agentforge.desktop.modules.account.context.AccountTokenContext;
 import cloud.changlu.agentforge.desktop.modules.account.domain.req.AccountLoginReq;
 import cloud.changlu.agentforge.desktop.modules.account.domain.vo.AccountStatusVo;
+import cloud.changlu.agentforge.desktop.modules.account.service.AccountUnauthorizedException;
 import cloud.changlu.agentforge.desktop.modules.account.service.impl.AccountServiceImpl;
 import cloud.changlu.agentforge.desktop.modules.model.controller.ModelConfigController;
 import cloud.changlu.agentforge.desktop.modules.model.domain.ModelSource;
@@ -122,16 +124,18 @@ class AccountServiceTest {
         assertEquals("请配置有效的后台根地址",
                 assertThrows(IllegalArgumentException.class, () -> fresh.login(credentials())).getMessage());
         local.getAccount().setPlatformBaseUrl(base + "/");
-        assertTrue(fresh.login(credentials()).loggedIn);
+        AccountStatusVo login = fresh.login(credentials());
+        assertTrue(login.loggedIn);
+        assertEquals("control-jwt", login.token);
+        assertEquals(Long.valueOf(86400L), login.expiresIn);
     }
 
     @Test
     void encryptedSessionRestoresWithoutLeakingSecrets() throws Exception {
         AccountStatusVo info = account.login(credentials());
         assertTrue(info.loggedIn);
-        String view = json.writeValueAsString(info);
-        assertFalse(view.contains("sk-user-key"));
-        assertFalse(view.contains("control-jwt"));
+        assertEquals("control-jwt", info.token);
+        assertFalse(json.writeValueAsString(info.user).contains("sk-user-key"));
         String plain =
                 new String(
                         Files.readAllBytes(temp.resolve("account/session.enc")),
@@ -141,10 +145,21 @@ class AccountServiceTest {
         assertEquals("sk-user-key", account.apiKey());
         AccountServiceImpl restored = new AccountServiceImpl(props, json);
         assertTrue(restored.models().isEmpty());
-        assertTrue(restored.status().loggedIn);
+        AccountTokenContext.set("control-jwt");
+        try {
+            assertTrue(restored.status().loggedIn);
+        } finally {
+            AccountTokenContext.clear();
+        }
+        assertFalse(restored.status().loggedIn);
         assertEquals("sk-user-key", restored.apiKey());
-        assertEquals(ModelSource.PLATFORM, restored.models().get(0).source);
-        assertEquals(LlmEnum.OPENAI.getCode(), restored.models().get(0).provider);
+        AccountTokenContext.set("control-jwt");
+        try {
+            assertEquals(ModelSource.PLATFORM, restored.models().get(0).source);
+            assertEquals(LlmEnum.OPENAI.getCode(), restored.models().get(0).provider);
+        } finally {
+            AccountTokenContext.clear();
+        }
         assertFalse(loginBody.get().contains("apiKey"));
         assertFalse(loginBody.get().contains("baseUrl"));
     }
@@ -152,26 +167,31 @@ class AccountServiceTest {
     @Test
     void projectionIsStableAndNeverPersistedIntoLocalModels() throws Exception {
         account.login(credentials());
-        DesktopConfigStore store = new DesktopConfigStore(props, json);
-        ReflectionTestUtils.setField(store, "accountService", account);
-        store.init();
-        Path local = props.modelsPath();
-        String before = new String(Files.readAllBytes(local), StandardCharsets.UTF_8);
-        long id = AccountServiceImpl.modelId("public-model");
-        assertTrue(id < 0 && id > -(1L << 53));
-        assertNotNull(store.findModel(id));
-        assertEquals(42L, store.findModel(id).platformModelConfig.modelId);
-        assertTrue(store.findModel(id).platformModelConfig.supportsTool);
-        assertEquals("sk-user-key", store.effectiveApiKey(store.findModel(id)));
-        assertEquals("", store.findModel(id).apiKey);
-        assertTrue(store.listModels().size() > store.listModels(false).size());
-        assertEquals(before, new String(Files.readAllBytes(local), StandardCharsets.UTF_8));
-        assertThrows(IllegalArgumentException.class, () -> store.deleteModel(id));
-        DesktopConfigStore.ModelConfig request = new DesktopConfigStore.ModelConfig();
-        request.id = id;
-        assertThrows(IllegalArgumentException.class, () -> store.upsertModel(request));
-        account.logout();
-        assertNull(store.findModel(id));
+        AccountTokenContext.set("control-jwt");
+        try {
+            DesktopConfigStore store = new DesktopConfigStore(props, json);
+            ReflectionTestUtils.setField(store, "accountService", account);
+            store.init();
+            Path local = props.modelsPath();
+            String before = new String(Files.readAllBytes(local), StandardCharsets.UTF_8);
+            long id = AccountServiceImpl.modelId("public-model");
+            assertTrue(id < 0 && id > -(1L << 53));
+            assertNotNull(store.findModel(id));
+            assertEquals(42L, store.findModel(id).platformModelConfig.modelId);
+            assertTrue(store.findModel(id).platformModelConfig.supportsTool);
+            assertEquals("sk-user-key", store.effectiveApiKey(store.findModel(id)));
+            assertEquals("", store.findModel(id).apiKey);
+            assertTrue(store.listModels().size() > store.listModels(false).size());
+            assertEquals(before, new String(Files.readAllBytes(local), StandardCharsets.UTF_8));
+            assertThrows(IllegalArgumentException.class, () -> store.deleteModel(id));
+            DesktopConfigStore.ModelConfig request = new DesktopConfigStore.ModelConfig();
+            request.id = id;
+            assertThrows(IllegalArgumentException.class, () -> store.upsertModel(request));
+            account.logout();
+            assertNull(store.findModel(id));
+        } finally {
+            AccountTokenContext.clear();
+        }
         assertFalse(Files.exists(temp.resolve("account/session.enc")));
     }
 
@@ -179,7 +199,12 @@ class AccountServiceTest {
     void resetOnlyWhenExplicitlyRequestedAndLogoutClearsKey() {
         account.login(credentials());
         assertEquals("sk-user-key", account.apiKey());
-        account.resetKey();
+        AccountTokenContext.set("control-jwt");
+        try {
+            account.resetKey();
+        } finally {
+            AccountTokenContext.clear();
+        }
         assertEquals("sk-reset-user-key", account.apiKey());
         account.logout();
         assertThrows(IllegalArgumentException.class, () -> account.apiKey());
@@ -189,27 +214,33 @@ class AccountServiceTest {
     @Test
     void reusesValidSessionCacheAndKeepsKeyWhenBackendRejectsExpiredLogin() {
         account.login(credentials());
-        assertFalse(account.models().isEmpty());
-        int afterModelFetch = calls.get();
-        assertFalse(account.models().isEmpty());
-        assertEquals(afterModelFetch, calls.get());
+        AccountTokenContext.set("control-jwt");
+        try {
+            assertFalse(account.models().isEmpty());
+            int afterModelFetch = calls.get();
+            assertFalse(account.models().isEmpty());
+            assertEquals(afterModelFetch, calls.get());
 
-        rejectCredit.set(true);
-        assertThrows(IllegalArgumentException.class, account::credit);
-        assertFalse(account.status().loggedIn);
-        assertTrue(account.models().isEmpty());
+            rejectCredit.set(true);
+            assertThrows(AccountUnauthorizedException.class, account::credit);
+            assertFalse(account.status().loggedIn);
+            assertTrue(account.models().isEmpty());
 
-        rejectCredit.set(false);
-        AccountLoginReq relogin = credentials();
-        relogin.apiKey = null;
-        assertTrue(account.login(relogin).loggedIn);
-        assertEquals("sk-user-key", account.apiKey());
-        assertFalse(account.models().isEmpty());
+            rejectCredit.set(false);
+            AccountLoginReq relogin = credentials();
+            relogin.apiKey = null;
+            assertTrue(account.login(relogin).loggedIn);
+            assertEquals("sk-user-key", account.apiKey());
+            assertFalse(account.models().isEmpty());
+        } finally {
+            AccountTokenContext.clear();
+        }
     }
 
     @Test
     void modelSettingsAndWorkbenchUseSeparateLists() throws Exception {
         account.login(credentials());
+        AccountTokenContext.set("control-jwt");
         DesktopConfigStore store = new DesktopConfigStore(props, json);
         ReflectionTestUtils.setField(store, "accountService", account);
         store.init();
@@ -244,6 +275,7 @@ class AccountServiceTest {
         assertFalse(option.has("tags"));
         assertEquals(AccountServiceImpl.modelId("public-model"), option.path("id").asLong());
         assertEquals(before + 1, calls.get());
+        AccountTokenContext.clear();
     }
 
     @Test

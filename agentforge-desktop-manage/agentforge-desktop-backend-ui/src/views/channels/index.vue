@@ -132,7 +132,7 @@ export default {
         key: "timeoutMs",
         label: "请求超时（毫秒）",
         type: "number",
-        default: 120000,
+        default: 300000,
         min: 1000,
         max: 600000,
         precision: 0,

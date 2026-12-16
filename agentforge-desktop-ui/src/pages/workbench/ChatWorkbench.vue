@@ -1112,6 +1112,16 @@ export default {
       try { this.models = (await fetchWorkbenchModels()) || []; this.refreshModelSelection() }
       catch (error) { this.$message.error(error.message || '模型刷新失败') }
     },
+    // 切换会话时重新拉取工作台模型下拉，失败保持现有列表不打断会话加载。
+    async refreshModelsQuietly() {
+      try {
+        const next = (await fetchWorkbenchModels()) || []
+        this.models = next
+        this.refreshModelSelection()
+      } catch (_error) {
+        // 静默失败：模型列表保持不变
+      }
+    },
     modelLogo(model) {
       const identity = [model && model.name, model && model.modelName].filter(Boolean).join(' ').toLowerCase()
       if (identity.includes('gpt') || identity.includes('openai')) return openaiLogo
@@ -1277,6 +1287,7 @@ export default {
       if (!item) return
       this.flushSessionContextUpdate()
       this.flushPreviewStateSave()
+      this.refreshModelsQuietly()
       this.contextSyncPaused = true
       const version = ++this.sessionLoadVersion
       if (this.controller) {

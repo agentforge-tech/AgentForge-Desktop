@@ -26,6 +26,31 @@ public final class GatewayUpstreamException extends PlatformException {
         this.reason = reason;
     }
 
+    /** 是否值得换一个健康渠道重试。 */
+    public boolean isRetryable() {
+        switch (reason) {
+            case TIMEOUT:
+            case CONNECTION_FAILED:
+            case RATE_LIMITED:
+            case UPSTREAM_UNAVAILABLE:
+            case QUOTA_EXCEEDED:
+            case AUTHENTICATION_FAILED:
+            case PERMISSION_DENIED:
+            case MODEL_NOT_FOUND:
+            case ENDPOINT_OR_MODEL_NOT_FOUND:
+            case INVALID_RESPONSE:
+            case RESPONSE_INTERRUPTED:
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /** 安全的原因名称，用于日志。 */
+    public String reasonName() {
+        return reason.name();
+    }
+
     static GatewayUpstreamException http(String requestId, int status, InputStream body, ObjectMapper json) {
         Reason reason = providerReason(readError(body, json));
         return new GatewayUpstreamException(requestId, status, reason == null ? httpReason(status) : reason);

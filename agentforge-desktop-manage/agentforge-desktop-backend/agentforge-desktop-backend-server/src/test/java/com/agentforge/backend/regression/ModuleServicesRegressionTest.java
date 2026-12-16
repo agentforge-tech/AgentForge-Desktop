@@ -16,6 +16,10 @@ import com.agentforge.backend.modules.gateway.domain.dto.GatewayReservation;
 import com.agentforge.backend.modules.gateway.service.GatewayService;
 import com.agentforge.backend.modules.gateway.service.IGatewayBillingService;
 import com.agentforge.backend.modules.gateway.service.IGatewayModelService;
+import com.agentforge.backend.modules.gateway.route.ChannelHealthRegistry;
+import com.agentforge.backend.modules.gateway.domain.enums.GroupRouteStrategy;
+import com.agentforge.backend.modules.gateway.route.ChannelSelector;
+import com.agentforge.backend.modules.gateway.route.InMemorySessionAffinityStore;
 import com.agentforge.backend.modules.gateway.service.impl.GatewayModelServiceImpl;
 import com.agentforge.backend.modules.gateway.store.GatewayModelStoreImpl;
 import com.agentforge.backend.modules.gateway.store.GatewayBillingStoreImpl;
@@ -306,11 +310,13 @@ class ModuleServicesRegressionTest {
             ReflectionTestUtils.setField(gateway, "json", json);
             ReflectionTestUtils.setField(gateway, "modelService", models);
             ReflectionTestUtils.setField(gateway, "billingService", billing);
+            ReflectionTestUtils.setField(gateway, "channelSelector",
+                    new ChannelSelector(new InMemorySessionAffinityStore(), new ChannelHealthRegistry()));
             GatewayModelDto model = new GatewayModelDto();
             model.setGroupId(3L);
             GatewayGroupDto group = new GatewayGroupDto();
             group.setId(3L);
-            group.setStrategy(1);
+            group.setStrategy(GroupRouteStrategy.PRIORITY.getCode());
             GatewayChannelDto channel = new GatewayChannelDto();
             channel.setId(7L);
             channel.setBaseUrl("http://127.0.0.1:" + upstream.getAddress().getPort());
@@ -328,7 +334,7 @@ class ModuleServicesRegressionTest {
             ObjectNode request = json.createObjectNode().put("model", "public-model").put("stream", true);
             request.putArray("messages").addObject().put("role", "user").put("content", "test");
             MockHttpServletResponse response = new MockHttpServletResponse();
-            PlatformException failure = assertThrows(PlatformException.class, () -> gateway.chat(1L, request, response));
+            PlatformException failure = assertThrows(PlatformException.class, () -> gateway.chat(1L, request, new MockHttpServletRequest("POST", "/v1/chat/completions"), response));
             JsonNode error = json.valueToTree(new PlatformErrors().business(failure,
                     new MockHttpServletRequest("POST", "/v1/chat/completions")).getBody());
             assertEquals(502, failure.status);
@@ -362,9 +368,9 @@ class ModuleServicesRegressionTest {
         assertEquals(new BigDecimal("0.29"), snapshot.getCreditMultiplier());
         GroupVo group = new GroupVo();
         group.setId(1L);
-        group.setStrategy(2);
+        group.setStrategy(GroupRouteStrategy.ROUND_ROBIN.getCode());
         when(groups.get(1L)).thenReturn(group);
-        assertEquals(2, adapter.group(1L).getStrategy());
+        assertEquals(GroupRouteStrategy.ROUND_ROBIN.getCode(), adapter.group(1L).getStrategy());
         ChannelRouteDto route = new ChannelRouteDto();
         route.setId(7L);
         route.setTimeoutMs(5000);

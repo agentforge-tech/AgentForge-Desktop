@@ -49,6 +49,8 @@ import javax.annotation.Resource;
 /** 渠道配置管理：维护分组归属、协议及凭据，并提供不计费的连通性测试。 */
 @Service
 public class ChannelServiceImpl implements IChannelService {
+    /** 默认请求超时：5 分钟。 */
+    private static final int DEFAULT_TIMEOUT_MS = 300_000;
 
     @Resource
     private ChannelDao channelDao;
@@ -116,8 +118,10 @@ public class ChannelServiceImpl implements IChannelService {
             channel.setProtocol("OPENAI");
         }
         state(channel.getProtocol(), "OPENAI", "ANTHROPIC");
-        if (channel.getTimeoutMs() != null
-                && (channel.getTimeoutMs() < 1000 || channel.getTimeoutMs() > 600000)) {
+        if (channel.getTimeoutMs() == null) {
+            channel.setTimeoutMs(DEFAULT_TIMEOUT_MS);
+        }
+        if (channel.getTimeoutMs() < 1000 || channel.getTimeoutMs() > 600000) {
             throw PlatformException.bad("超时须为 1000~600000ms");
         }
         if (previous != null

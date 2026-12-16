@@ -9,6 +9,7 @@ import com.agentforge.backend.common.platform.BusinessSupport;
 import com.agentforge.backend.common.platform.PlatformException;
 import com.agentforge.backend.domain.common.pager.PageQuery;
 import com.agentforge.backend.domain.common.pager.PageResult;
+import com.agentforge.backend.modules.gateway.domain.enums.GroupRouteStrategy;
 import com.agentforge.backend.modules.group.dao.GroupDao;
 import com.agentforge.backend.modules.group.domain.dto.GroupDetailDto;
 import com.agentforge.backend.modules.group.domain.dto.GroupPageQueryDto;
@@ -74,10 +75,8 @@ public class GroupServiceImpl implements IGroupService {
         GroupPojo group = previous == null ? new GroupPojo() : copy(previous, GroupPojo.class);
         copyNonNull(req, group);
         required(group.getName(), "分组名称不能为空");
-        if (group.getStrategy() != null
-                && !Objects.equals(group.getStrategy(), 1)
-                && !Objects.equals(group.getStrategy(), 2)) {
-            throw PlatformException.bad("只支持优先级或轮询策略");
+        if (!GroupRouteStrategy.supports(group.getStrategy())) {
+            throw PlatformException.bad("只支持优先级、轮询或缓存亲和策略");
         }
         state(group.getStatus(), "ACTIVE", "DISABLED", "OFFLINE");
         if (previous == null) {

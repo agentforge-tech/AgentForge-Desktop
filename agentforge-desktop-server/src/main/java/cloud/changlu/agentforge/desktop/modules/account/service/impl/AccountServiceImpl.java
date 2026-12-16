@@ -3,8 +3,10 @@ package cloud.changlu.agentforge.desktop.modules.account.service.impl;
 import cloud.changlu.agentforge.desktop.config.DesktopProperties;
 import cloud.changlu.agentforge.desktop.modules.account.domain.req.AccountLoginReq;
 import cloud.changlu.agentforge.desktop.modules.account.domain.vo.AccountConfigVo;
+import cloud.changlu.agentforge.desktop.modules.account.context.AccountTokenContext;
 import cloud.changlu.agentforge.desktop.modules.account.domain.vo.AccountStatusVo;
 import cloud.changlu.agentforge.desktop.modules.account.factory.AccountSdkClients;
+import cloud.changlu.agentforge.desktop.modules.account.service.AccountUnauthorizedException;
 import cloud.changlu.agentforge.desktop.modules.account.service.IAccountService;
 import cloud.changlu.agentforge.desktop.modules.model.domain.ModelSource;
 import cloud.changlu.agentforge.desktop.store.DesktopConfigStore.ModelConfig;
@@ -27,11 +29,12 @@ import java.util.*;
  * <p>平台接入开关与后台根地址来自 application.yml（agentforge.desktop.account.*）：
  * 前端只需感知开关，登录只提交账号密码，后台地址由本实现解析，不向前端暴露。
  *
- * <p>{@link AccountSession} 负责跨进程恢复登录。SDK 客户端和模型缓存随会话更新。
- * JWT 到期或后台拒绝会话时，保留用户 Key 供同账号重新登录时沿用。
+ * <p>{@link AccountSession} 负责跨进程恢复账号资料与用户 Key；平台登录 JWT 不落盘，
+ * 由客户端本地保存并在每次请求的 Authorization 头携带，账号层按当前请求透传给平台接口。
+ * JWT 失效或后台拒绝会话时，保留用户 Key 供同账号重新登录时沿用。
  *
- * <p>会话中有两种凭据：JWT 用于模型列表、积分等后台接口；用户 API Key 用于网关的模型调用。
- * 两种凭据都存于本地会话，模型列表只提供模型标识、能力和价格信息。
+ * <p>会话中有两种凭据：JWT 用于模型列表、积分等后台接口（客户端持有并随请求透传）；
+ * 用户 API Key 用于网关的模型调用（加密存于本地会话），模型列表只提供模型标识、能力和价格信息。
  *
  * @author changlu
  * @date 2026-12-10
@@ -71,14 +74,14 @@ public class AccountServiceImpl implements IAccountService {
         T run();
     }
 
-    /** 后台拒绝已登录请求时，仅将该请求使用的会话标记为失效。 */
+    /** 后台拒绝已登录请求时，将当前会话标记为失效并交由前端清理本地 Token 后重新登录。 */
     private <T> T invoke(AccountSession current, PlatformCall<T> call) {
         try {
             return call.run();
         } catch (SdkException e) {
             if (current != null && e.isUnauthorized()) {
                 expire(current);
-                throw new IllegalArgumentException("登录已失效或账号已禁用，请重新登录");
+                throw new AccountUnauthorizedException("登录已失效或账号已禁用，请重新登录");
             }
             throw new IllegalArgumentException(e.getMessage());
         }
@@ -86,11 +89,7 @@ public class AccountServiceImpl implements IAccountService {
 
     private AccountSession activeSession() {
         AccountSession current = session;
-        if (!platformEnabled() || current == null) return null;
-        if (current.expiresAt <= System.currentTimeMillis()) {
-            expire(current);
-            return null;
-        }
+        if (!platformEnabled() || current == null || !current.valid) return null;
         return current;
     }
 
@@ -100,9 +99,19 @@ public class AccountServiceImpl implements IAccountService {
         return current;
     }
 
+    private String requireToken() {
+        String token = AccountTokenContext.current();
+        if (token.isEmpty()) {
+            throw new AccountUnauthorizedException("登录已失效，请重新登录");
+        }
+        return token;
+    }
+
     private synchronized void expire(AccountSession current) {
-        if (session == current && current.expiresAt != 0) {
-            current.expiresAt = 0;
+        if (session == current && current.valid) {
+            current.valid = false;
+            current.models = Collections.emptyList();
+            current.modelsFetchedAt = 0L;
             revision++;
         }
     }
@@ -129,8 +138,17 @@ public class AccountServiceImpl implements IAccountService {
         LoginVo result = invoke(null, () -> new AccountSdkClients(base, null)
                 .authClient().login(text(req.username), text(req.password)));
         String apiKey = resolveApiKey(req, base, result);
-        saveSession(buildSession(base, result, apiKey));
-        return status();
+        AccountSession saved = buildSession(base, result, apiKey);
+        saveSession(saved);
+        AccountStatusVo out = new AccountStatusVo();
+        out.loggedIn = true;
+        out.user = saved.user;
+        out.needsKey = text(saved.apiKey).isEmpty();
+        String token = text(result.token);
+        out.token = token;
+        out.expiresIn = tokenExpireSeconds(result);
+        out.credit = credit(saved, token);
+        return out;
     }
 
     @Override
@@ -138,34 +156,50 @@ public class AccountServiceImpl implements IAccountService {
         load();
         AccountStatusVo out = new AccountStatusVo();
         AccountSession current = activeSession();
-        out.loggedIn = current != null;
-        if (current != null) {
-            out.user = current.user;
-            out.needsKey = text(current.apiKey).isEmpty();
-            out.credit = credit(current);
+        if (current == null) {
+            out.loggedIn = false;
+            return out;
+        }
+        String token = AccountTokenContext.current();
+        if (token.isEmpty()) {
+            out.loggedIn = false;
+            return out;
+        }
+        out.loggedIn = true;
+        out.user = current.user;
+        out.needsKey = text(current.apiKey).isEmpty();
+        try {
+            out.credit = credit(current, token);
+        } catch (AccountUnauthorizedException e) {
+            throw e;
+        } catch (IllegalArgumentException ignored) {
+            // 积分查询失败不影响登录态展示，前端按无积分兜底。
         }
         return out;
     }
 
     @Override
     public CreditVo credit() {
-        return credit(requireSession());
+        AccountSession current = requireSession();
+        return credit(current, requireToken());
     }
 
-    private CreditVo credit(AccountSession current) {
-        return invoke(current, () -> current.clients().creditClient().credit());
+    private CreditVo credit(AccountSession current, String token) {
+        return invoke(current, () -> current.clients(token).creditClient().credit());
     }
 
     @Override
     public ApiKeyVo keyInfo() {
         AccountSession current = requireSession();
-        return invoke(current, () -> current.clients().apiKeyClient().apiKeyInfo());
+        String token = requireToken();
+        return invoke(current, () -> current.clients(token).apiKeyClient().apiKeyInfo());
     }
 
     @Override
     public void resetKey() {
         AccountSession current = requireSession();
-        ApiKeyResetVo r = invoke(current, () -> current.clients().apiKeyClient().resetApiKey());
+        String token = requireToken();
+        ApiKeyResetVo r = invoke(current, () -> current.clients(token).apiKeyClient().resetApiKey());
         saveKey(current, r == null ? "" : text(r.apiKey));
     }
 
@@ -207,9 +241,12 @@ public class AccountServiceImpl implements IAccountService {
         if (current == null) return Collections.emptyList();
         synchronized (current) {
             if (activeSession() != current) return Collections.emptyList();
+            String token = AccountTokenContext.current();
+            if (token.isEmpty()) return new ArrayList<>(current.models);
             if (System.currentTimeMillis() - current.modelsFetchedAt > MODEL_CACHE_MILLIS) {
                 current.models = projectModels(
-                        invoke(current, () -> current.clients().modelClient().models()), current.baseUrl);
+                        invoke(current, () -> current.clients(token).modelClient().models()),
+                        current.baseUrl);
                 current.modelsFetchedAt = System.currentTimeMillis();
             }
             return activeSession() == current ? new ArrayList<>(current.models) : Collections.emptyList();
@@ -255,8 +292,9 @@ public class AccountServiceImpl implements IAccountService {
         String key = text(req.apiKey).trim();
         if (key.isEmpty()) key = carryoverApiKey(base, result);
         if (Boolean.TRUE.equals(req.resetKey) || key.isEmpty()) {
+            String token = text(result.token);
             ApiKeyResetVo reset = invoke(null, () ->
-                    new AccountSdkClients(base, result.token).apiKeyClient().resetApiKey());
+                    new AccountSdkClients(base, token).apiKeyClient().resetApiKey());
             key = reset == null || reset.apiKey == null ? "" : reset.apiKey;
         }
         return key;
@@ -273,14 +311,16 @@ public class AccountServiceImpl implements IAccountService {
         return same ? text(previous.apiKey) : "";
     }
 
-    /** 将后台接口的登录 JWT 和模型网关的用户 API Key 一起存入本地会话。 */
+    private static long tokenExpireSeconds(LoginVo result) {
+        return result.expiresIn == null
+                ? DEFAULT_TOKEN_EXPIRE_SECONDS
+                : result.expiresIn.longValue();
+    }
+
+    /** 本地会话只保存账号资料与模型网关用户 API Key；登录 JWT 由客户端保存。 */
     private AccountSession buildSession(String base, LoginVo result, String apiKey) {
         AccountSession s = new AccountSession();
         s.baseUrl = base;
-        s.token = text(result.token);
-        long expires =
-                result.expiresIn == null ? DEFAULT_TOKEN_EXPIRE_SECONDS : result.expiresIn.longValue();
-        s.expiresAt = System.currentTimeMillis() + expires * 1000;
         s.user = result.user;
         s.apiKey = apiKey;
         return s;

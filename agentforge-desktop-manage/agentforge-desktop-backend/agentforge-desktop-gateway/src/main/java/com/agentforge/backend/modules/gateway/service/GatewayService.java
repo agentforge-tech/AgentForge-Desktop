@@ -9,6 +9,10 @@ import com.agentforge.backend.modules.gateway.domain.dto.GatewayGroupDto;
 import com.agentforge.backend.modules.gateway.domain.dto.GatewayModelDto;
 import com.agentforge.backend.modules.gateway.domain.dto.GatewayReservation;
 import com.agentforge.backend.modules.gateway.domain.dto.GatewayUsageDto;
+import com.agentforge.backend.modules.gateway.domain.enums.GroupRouteStrategy;
+import com.agentforge.backend.modules.gateway.route.ChannelSelector;
+import com.agentforge.backend.modules.gateway.route.RouteContext;
+import com.agentforge.backend.modules.gateway.route.RouteDecision;
 import com.agentforge.backend.modules.gateway.util.AnthropicCodecUtil;
 import com.agentforge.backend.modules.gateway.util.TokenUtil;
 import com.agentforge.backend.modules.gateway.util.UpstreamUtil;
@@ -27,19 +31,20 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicLong;
 
 import javax.annotation.Resource;
+import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
 /**
@@ -52,6 +57,9 @@ import javax.servlet.http.HttpServletResponse;
 @Service
 public class GatewayService {
     private static final Logger LOGGER = LoggerFactory.getLogger(GatewayService.class);
+    private static final String GW_LOG_PREFIX = "[gateway][requestId={}] ";
+    /** 网关默认请求超时：5 分钟（渠道未配置或配置非法时兜底）。 */
+    private static final long DEFAULT_GATEWAY_TIMEOUT_MS = 300_000L;
     @Autowired
     private IGatewayModelService modelService;
 
@@ -61,8 +69,8 @@ public class GatewayService {
     @Resource
     private ObjectMapper json;
 
-    /** 分组轮询游标：groupId → 请求计数（策略非"固定优先级"时按取模轮询选道） */
-    private final Map<Long, AtomicLong> cursors = new ConcurrentHashMap<Long, AtomicLong>();
+    @Autowired
+    private ChannelSelector channelSelector;
 
     /** 流式读超时守护线程：剩余预算耗尽时强制关闭上游流，避免连接悬挂 */
     private static final ScheduledExecutorService DEADLINES =
@@ -89,7 +97,66 @@ public class GatewayService {
      * 参数校验 → 路由选道 → token 估算与积分预扣 → 上游调用（双协议）→ 计量结算 → 响应回写。
      * 流式/非流式均支持；Anthropic 渠道由 {@link AnthropicCodecUtil} 做协议双向转换。
      */
-    public void chat(long userId, ObjectNode req, HttpServletResponse response) throws IOException {
+    public void chat(
+            long userId,
+            ObjectNode req,
+            HttpServletRequest request,
+            HttpServletResponse response)
+            throws IOException {
+        String requestId = UUID.randomUUID().toString();
+        long start = System.currentTimeMillis();
+        GatewayRequestTrace trace = new GatewayRequestTrace(requestId, start, userId);
+        if (req != null && req.path("model").isTextual()) {
+            trace.setModel(req.path("model").asText());
+        }
+        if (req != null) {
+            trace.setStream(req.path("stream").asBoolean(false));
+        }
+        response.setHeader("X-Request-Id", requestId);
+        LOGGER.info(
+                GW_LOG_PREFIX + "request.start userId={} model={} stream={}",
+                requestId,
+                userId,
+                trace.getModel(),
+                trace.isStream());
+        try {
+            doChat(userId, req, request, response, trace);
+        } catch (Exception e) {
+            if (trace.getError() == null) {
+                trace.setError(e.getClass().getSimpleName());
+            }
+            throw e;
+        } finally {
+            LOGGER.info(
+                    GW_LOG_PREFIX
+                            + "request.end userId={} model={} groupId={} channelId={} stream={} status={} elapsedMs={} attempts={} httpStatus={} inputTokens={} outputTokens={} cachedTokens={} credits={} error={}",
+                    requestId,
+                    userId,
+                    trace.getModel(),
+                    trace.getGroupId(),
+                    trace.getChannelId(),
+                    trace.isStream(),
+                    trace.getStatus(),
+                    System.currentTimeMillis() - start,
+                    trace.getAttempt(),
+                    trace.getHttpStatus(),
+                    trace.getInputTokens(),
+                    trace.getOutputTokens(),
+                    trace.getCachedTokens(),
+                    trace.getCredits(),
+                    trace.getError());
+        }
+    }
+
+    private void doChat(
+            long userId,
+            ObjectNode req,
+            HttpServletRequest request,
+            HttpServletResponse response,
+            GatewayRequestTrace trace)
+            throws IOException {
+        String requestId = trace.getRequestId();
+        long start = trace.getStartedAt();
         // 1. 入参校验：model 必填 + messages 非空数组
         if (!req.path("messages").isArray()
                 || req.path("messages").isEmpty()
@@ -97,6 +164,7 @@ public class GatewayService {
             throw PlatformException.bad("model 与 messages 必填");
         }
         String code = req.path("model").asText();
+        trace.setModel(code);
         JsonNode requestedGroup = req.get("group_id");
         if (requestedGroup != null
                 && (!requestedGroup.isIntegralNumber()
@@ -117,13 +185,41 @@ public class GatewayService {
         }
         routes.sort((a, b) -> Long.compare(num(a.getPriority()), num(b.getPriority())));
 
-        // 3. 按分组策略选道（固定优先级 / 轮询）
+        // 3. 构造路由上下文：策略 3 会按用户/会话信号做缓存亲和
         final long groupId = num(groupConfig.getId());
-        GatewayChannelDto channel = pick(routes, groupId, num(groupConfig.getStrategy()));
+        trace.setGroupId(groupId);
+        GroupRouteStrategy strategy = GroupRouteStrategy.of(groupConfig.getStrategy());
+        RouteContext routeContext =
+                new RouteContext(
+                        userId,
+                        groupId,
+                        code,
+                        strategy,
+                        firstHeader(
+                                request,
+                                "x-session-id",
+                                "session_id",
+                                "conversation_id",
+                                "x-conversation-id",
+                                "x-opencode-session",
+                                "x-session-affinity"),
+                        text(req, "prompt_cache_key"),
+                        text(req, "user"),
+                        requestId);
+        LOGGER.info(
+                GW_LOG_PREFIX
+                        + "route.context userId={} groupId={} modelCode={} strategy={} hasSession={} hasPromptCacheKey={}",
+                requestId,
+                userId,
+                groupId,
+                code,
+                strategy.getCode(),
+                routeContext.getSessionId() != null,
+                routeContext.getPromptCacheKey() != null);
 
         // 4. 输入 token 粗估（~4 字符/token）+ 输出上限校验，随后按"输入+最大输出"预扣积分
         boolean stream = req.path("stream").asBoolean(false);
-        long start = System.currentTimeMillis();
+        trace.setStream(stream);
         int input =
                 Math.max(
                         1,
@@ -137,139 +233,227 @@ public class GatewayService {
         GatewayReservation reserve =
                 billingService.reserve(userId, billingService.credits(input + max, model), yes(model.getFree()));
         boolean settled = false;
-        String requestId = UUID.randomUUID().toString();
-        response.setHeader("X-Request-Id", requestId);
+
+        Set<Long> excluded = new HashSet<Long>();
+        GatewayChannelDto lastChannel = null;
+        String routeReason = RouteDecision.INITIAL;
+        int attemptUsed = 0;
 
         try {
-            // 5. 组装上游请求体：替换为渠道侧模型名；Anthropic 渠道做请求协议转换
-            ObjectNode upstream = req.deepCopy();
-            upstream.remove("group_id");
-            upstream.put("model", channel.getUpstreamModelName());
-            boolean anthropic = UpstreamUtil.isAnthropic(channel.getProtocol());
-            if (stream && !anthropic) {
-                // OpenAI 兼容口径：强制上游回传 usage，便于精确计量
-                ObjectNode options = upstream.with("stream_options");
-                options.put("include_usage", true);
-            }
-            if (anthropic) {
-                upstream = AnthropicCodecUtil.request(json, upstream, (int) max);
-            }
+            for (int attempt = 1; attempt <= ChannelSelector.maxAttempts(); attempt++) {
+                attemptUsed = attempt;
+                RouteDecision decision = channelSelector.select(routeContext, routes, excluded);
+                GatewayChannelDto channel = decision.getChannel();
+                lastChannel = channel;
+                routeReason = attempt > 1 ? "FAILOVER" : decision.getReason();
+                trace.setAttempt(attempt);
+                trace.setChannelId(channel.getId());
 
-            // 6. 上游调用：根地址归一化 + 按协议生成鉴权头（密文解密在此完成）
-            String url = UpstreamUtil.apiRoot(channel.getBaseUrl()) + UpstreamUtil.chatPath(channel.getProtocol());
-            Map<String, String> headers =
-                    UpstreamUtil.authHeaders(channel.getProtocol(), modelService.decryptChannelKey(channel.getApiKeyCipher()));
-            HttpUtil.HttpResult upstreamResp =
-                    HttpUtil.post(url, headers, upstream.toString(), num(channel.getTimeoutMs()));
-            try {
-                // 6.1 截止时间保护：从"请求发起"起算的剩余预算耗尽后强制关流
-                ScheduledFuture<?> deadline =
-                        DEADLINES.schedule(
-                                () -> {
-                                    try {
-                                        upstreamResp.body.close();
-                                    } catch (IOException ignored) {
-                                    }
-                                },
-                                Math.max(
-                                        1,
-                                        num(channel.getTimeoutMs())
-                                                - (System.currentTimeMillis() - start)),
-                                TimeUnit.MILLISECONDS);
+                response.setHeader("X-Route-Strategy", String.valueOf(strategy.getCode()));
+                response.setHeader("X-Route-Reason", routeReason);
+                response.setHeader("X-Route-Attempts", String.valueOf(attempt));
+                response.setHeader("X-Cache-Affinity", decision.isStickyHit() ? "HIT" : "MISS");
+
                 try {
-                    if (upstreamResp.status < 200 || upstreamResp.status >= 300) {
-                        throw GatewayUpstreamException.http(requestId, upstreamResp.status, upstreamResp.body, json);
+                    // 5. 组装上游请求体：替换为渠道侧模型名；Anthropic 渠道做请求协议转换
+                    ObjectNode upstream = req.deepCopy();
+                    upstream.remove("group_id");
+                    upstream.put("model", channel.getUpstreamModelName());
+                    boolean anthropic = UpstreamUtil.isAnthropic(channel.getProtocol());
+                    if (stream && !anthropic) {
+                        // OpenAI 兼容口径：强制上游回传 usage，便于精确计量
+                        ObjectNode options = upstream.with("stream_options");
+                        options.put("include_usage", true);
+                    }
+                    if (anthropic) {
+                        upstream = AnthropicCodecUtil.request(json, upstream, (int) max);
                     }
 
-                    // 7. 响应处理：非流式整体解析 / 流式逐帧透传，同时收集 usage 与输出 token 估算
-                    Map<String, Object> usage;
-                    int output = 0;
-                    ObjectNode result = null;
-                    if (!stream) {
-                        JsonNode parsed = json.readTree(upstreamResp.body);
-                        if (parsed == null || !parsed.isObject() || parsed.has("error")) {
-                            throw GatewayUpstreamException.protocol(requestId, parsed);
-                        }
-                        result = (ObjectNode) parsed;
-                        if (anthropic) {
-                            usage = TokenUtil.toMap(json, result.get("usage"));
-                            result = AnthropicCodecUtil.response(json, result, code, requestId);
-                        } else {
-                            if (!result.path("choices").isArray()
-                                    || result.path("choices").isEmpty()) {
-                                throw GatewayUpstreamException.protocol(requestId, parsed);
+                    // 6. 上游调用：根地址归一化 + 按协议生成鉴权头（密文解密在此完成）
+                    String url =
+                            UpstreamUtil.apiRoot(channel.getBaseUrl())
+                                    + UpstreamUtil.chatPath(channel.getProtocol());
+                    Map<String, String> headers =
+                            UpstreamUtil.authHeaders(
+                                    channel.getProtocol(),
+                                    modelService.decryptChannelKey(channel.getApiKeyCipher()));
+                    HttpUtil.HttpResult upstreamResp;
+                    try {
+                        upstreamResp =
+                                HttpUtil.post(
+                                        url, headers, upstream.toString(), timeoutMs(channel));
+                    } catch (Exception e) {
+                        throw GatewayUpstreamException.unexpected(
+                                requestId,
+                                e,
+                                System.currentTimeMillis() - start >= timeoutMs(channel));
+                    }
+                    trace.setHttpStatus(upstreamResp.status);
+                    try {
+                        // 6.1 截止时间保护：从"请求发起"起算的剩余预算耗尽后强制关流
+                        ScheduledFuture<?> deadline =
+                                DEADLINES.schedule(
+                                        () -> {
+                                            try {
+                                                upstreamResp.body.close();
+                                            } catch (IOException ignored) {
+                                            }
+                                        },
+                                        Math.max(
+                                                1,
+                                                timeoutMs(channel)
+                                                        - (System.currentTimeMillis() - start)),
+                                        TimeUnit.MILLISECONDS);
+                        try {
+                            if (upstreamResp.status < 200 || upstreamResp.status >= 300) {
+                                throw GatewayUpstreamException.http(
+                                        requestId, upstreamResp.status, upstreamResp.body, json);
                             }
-                            usage = TokenUtil.toMap(json, result.get("usage"));
-                            result.put("model", code); // 对客户端还原为请求侧模型名
-                        }
-                        output = TokenUtil.estimate(TokenUtil.outputChars(result));
-                    } else {
-                        response.setContentType("text/event-stream;charset=UTF-8");
-                        response.setHeader("Cache-Control", "no-cache");
-                        response.setHeader("X-Accel-Buffering", "no");
-                        StreamResult streamResult =
-                                stream(upstreamResp.body, response, anthropic, code, requestId);
-                        usage = streamResult.usage;
-                        output = streamResult.output;
-                    }
 
-                    // 8. 计量与结算：按上游 usage 归一化 token 口径，回填调用上下文后落库
-                    GatewayUsageDto log = billingService.metering(model, usage, input, output);
-                    log.setIsFree(Objects.equals(model.getFree(), 1) ? 1 : 0);
-                    log.setRequestId(requestId);
-                    log.setUserId(userId);
-                    log.setModelId(model.getId());
-                    log.setGroupId(groupId);
-                    log.setChannelId(channel.getId());
-                    log.setModelCode(code);
-                    log.setStatus("SUCCESS");
-                    log.setLatencyMs(Math.toIntExact(System.currentTimeMillis() - start));
-                    log.setHttpStatus(upstreamResp.status);
-                    log.setStream(stream ? 1 : 0);
-                    billingService.settle(reserve, log);
-                    settled = true;
+                            // 7. 响应处理：非流式整体解析 / 流式逐帧透传，同时收集 usage 与输出 token 估算
+                            Map<String, Object> usage;
+                            int output = 0;
+                            ObjectNode result = null;
+                            if (!stream) {
+                                JsonNode parsed = json.readTree(upstreamResp.body);
+                                if (parsed == null || !parsed.isObject() || parsed.has("error")) {
+                                    throw GatewayUpstreamException.protocol(requestId, parsed);
+                                }
+                                result = (ObjectNode) parsed;
+                                if (anthropic) {
+                                    usage = TokenUtil.toMap(json, result.get("usage"));
+                                    result = AnthropicCodecUtil.response(json, result, code, requestId);
+                                } else {
+                                    if (!result.path("choices").isArray()
+                                            || result.path("choices").isEmpty()) {
+                                        throw GatewayUpstreamException.protocol(requestId, parsed);
+                                    }
+                                    usage = TokenUtil.toMap(json, result.get("usage"));
+                                    result.put("model", code); // 对客户端还原为请求侧模型名
+                                }
+                                output = TokenUtil.estimate(TokenUtil.outputChars(result));
+                            } else {
+                                response.setContentType("text/event-stream;charset=UTF-8");
+                                response.setHeader("Cache-Control", "no-cache");
+                                response.setHeader("X-Accel-Buffering", "no");
+                                StreamResult streamResult =
+                                        stream(upstreamResp.body, response, anthropic, code, requestId);
+                                usage = streamResult.usage;
+                                output = streamResult.output;
+                            }
 
-                    // 9. 响应收尾：流式补发 usage/[DONE]，非流式回写 JSON
-                    if (stream) {
-                        if (anthropic
-                                && req.path("stream_options").path("include_usage").asBoolean()) {
-                            // Anthropic 上游没有 OpenAI 式 usage 帧：结算后补发一条标准 usage 事件
-                            ObjectNode meter =
-                                    AnthropicCodecUtil.chunk(
-                                            json, code, requestId, json.createObjectNode(), null);
-                            meter.set("choices", json.createArrayNode());
-                            meter.set("usage", usageJson(log));
-                            response.getOutputStream()
-                                    .write(
-                                            ("data: " + meter + "\n\n")
-                                                    .getBytes(StandardCharsets.UTF_8));
+                            // 8. 计量与结算：按上游 usage 归一化 token 口径，回填调用上下文后落库
+                            GatewayUsageDto log = billingService.metering(model, usage, input, output);
+                            log.setIsFree(Objects.equals(model.getFree(), 1) ? 1 : 0);
+                            log.setRequestId(requestId);
+                            log.setUserId(userId);
+                            log.setModelId(model.getId());
+                            log.setGroupId(groupId);
+                            log.setChannelId(channel.getId());
+                            log.setModelCode(code);
+                            log.setStatus("SUCCESS");
+                            log.setLatencyMs(Math.toIntExact(System.currentTimeMillis() - start));
+                            log.setHttpStatus(upstreamResp.status);
+                            log.setStream(stream ? 1 : 0);
+                            billingService.settle(reserve, log);
+                            settled = true;
+                            trace.setStatus("SUCCESS");
+                            trace.setHttpStatus(upstreamResp.status);
+                            trace.setInputTokens(
+                                    log.getInputTokens() != null ? log.getInputTokens() : input);
+                            trace.setOutputTokens(
+                                    log.getOutputTokens() != null ? log.getOutputTokens() : output);
+                            trace.setCachedTokens(
+                                    log.getCachedTokens() != null ? log.getCachedTokens() : 0);
+                            trace.setCredits(
+                                    log.getCreditsCharged() != null
+                                            ? log.getCreditsCharged()
+                                            : log.getCredits());
+                            channelSelector.onSuccess(routeContext, decision);
+
+                            // 9. 响应收尾：流式补发 usage/[DONE]，非流式回写 JSON
+                            if (stream) {
+                                if (anthropic
+                                        && req.path("stream_options")
+                                                .path("include_usage")
+                                                .asBoolean()) {
+                                    // Anthropic 上游没有 OpenAI 式 usage 帧：结算后补发一条标准 usage 事件
+                                    ObjectNode meter =
+                                            AnthropicCodecUtil.chunk(
+                                                    json,
+                                                    code,
+                                                    requestId,
+                                                    json.createObjectNode(),
+                                                    null);
+                                    meter.set("choices", json.createArrayNode());
+                                    meter.set("usage", usageJson(log));
+                                    response.getOutputStream()
+                                            .write(
+                                                    ("data: " + meter + "\n\n")
+                                                            .getBytes(StandardCharsets.UTF_8));
+                                }
+                                response.getOutputStream()
+                                        .write("data: [DONE]\n\n".getBytes(StandardCharsets.UTF_8));
+                                response.flushBuffer();
+                            } else {
+                                response.setContentType("application/json;charset=UTF-8");
+                                json.writeValue(response.getOutputStream(), result);
+                            }
+                            break;
+                        } finally {
+                            deadline.cancel(false);
                         }
-                        response.getOutputStream()
-                                .write("data: [DONE]\n\n".getBytes(StandardCharsets.UTF_8));
-                        response.flushBuffer();
-                    } else {
-                        response.setContentType("application/json;charset=UTF-8");
-                        json.writeValue(response.getOutputStream(), result);
+                    } finally {
+                        try {
+                            upstreamResp.body.close();
+                        } catch (IOException ignored) {
+                        }
                     }
-                } finally {
-                    deadline.cancel(false);
+                } catch (GatewayUpstreamException e) {
+                    channelSelector.onFailure(routeContext, decision, e.reasonName());
+                    if (!e.isRetryable()
+                            || response.isCommitted()
+                            || attempt >= ChannelSelector.maxAttempts()) {
+                        throw e;
+                    }
+                    excluded.add(channel.getId());
+                    if (excluded.size() >= routes.size()) {
+                        // 没有别的渠道可切了，保留原始上游错误，不要变成 503
+                        throw e;
+                    }
                 }
-            } finally {
-                try {
-                    upstreamResp.body.close();
-                } catch (IOException ignored) {
-                }
+            }
+
+            if (!settled) {
+                throw new GatewayUpstreamException(
+                        requestId, null, GatewayUpstreamException.Reason.UPSTREAM_UNAVAILABLE);
             }
         } catch (Exception e) {
             if (e instanceof PlatformException && !(e instanceof GatewayUpstreamException)) {
+                trace.setStatus("FAILED");
+                trace.setError(e.getMessage());
                 throw (PlatformException) e;
             }
+            long requestTimeoutMs = timeoutMs(lastChannel);
             GatewayUpstreamException failure = e instanceof GatewayUpstreamException
                     ? (GatewayUpstreamException) e
                     : GatewayUpstreamException.unexpected(requestId, e,
-                            System.currentTimeMillis() - start >= num(channel.getTimeoutMs()));
-            LOGGER.warn("模型调用失败 modelCode={} groupId={} channelId={} stream={} exception={} error={}",
-                    code, groupId, channel.getId(), stream, e.getClass().getSimpleName(), failure.error());
+                            System.currentTimeMillis() - start >= requestTimeoutMs);
+            trace.setStatus("FAILED");
+            trace.setError(failure.reasonName());
+            LOGGER.warn(
+                    GW_LOG_PREFIX
+                            + "upstream.failure userId={} modelCode={} groupId={} channelId={} attempt={} reason={} stream={} exception={} error={}",
+                    requestId,
+                    userId,
+                    code,
+                    groupId,
+                    lastChannel == null ? 0L : lastChannel.getId(),
+                    attemptUsed,
+                    routeReason,
+                    stream,
+                    e.getClass().getSimpleName(),
+                    failure.error());
             // 流已提交时，用 SSE 错误帧收尾；未提交时由异常处理器输出 HTTP 502。
             if (response.isCommitted()) {
                 try {
@@ -292,20 +476,34 @@ public class GatewayService {
         }
     }
 
-    /**
-     * 按分组策略选道：
-     * strategy=1 固定取最高优先级（routes 已升序，取首条）；
-     * 其余策略按轮询游标对路由数取模，实现负载分摊。
-     */
-    private GatewayChannelDto pick(List<GatewayChannelDto> routes, long groupId, long strategy) {
-        if (strategy == 1) {
-            return routes.get(0);
+    private static long timeoutMs(GatewayChannelDto channel) {
+        if (channel == null || channel.getTimeoutMs() == null || channel.getTimeoutMs() <= 0) {
+            return DEFAULT_GATEWAY_TIMEOUT_MS;
         }
-        long cursor =
-                cursors.computeIfAbsent(groupId, k -> new AtomicLong()).getAndIncrement();
-        // 使用 floorMod(long, long) 重载：Java 8 没有 floorMod(long, int)（Java 9 才新增），
-        // 若命中 Java 9+ 签名，在 JDK 8 运行时会抛 NoSuchMethodError。
-        return routes.get((int) Math.floorMod(cursor, (long) routes.size()));
+        return channel.getTimeoutMs();
+    }
+
+    /** 读取第一个非空的会话 header。 */
+    private static String firstHeader(HttpServletRequest request, String... names) {
+        if (request == null) {
+            return null;
+        }
+        for (String name : names) {
+            String value = request.getHeader(name);
+            if (value != null && !value.trim().isEmpty()) {
+                return value.trim();
+            }
+        }
+        return null;
+    }
+
+    /** 读取请求体中的文本字段，不存在或非文本返回 null。 */
+    private static String text(ObjectNode req, String field) {
+        if (req == null || !req.path(field).isTextual()) {
+            return null;
+        }
+        String value = req.path(field).asText();
+        return value == null || value.trim().isEmpty() ? null : value.trim();
     }
 
     /**

@@ -39,6 +39,7 @@ public class AccountController {
         return result;
     }
 
+    /** 客户端清理本地 Token 后调用；仅清理本地账号资料与运行时缓存。 */
     @PostMapping("/logout")
     public void logout() {
         account.logout();

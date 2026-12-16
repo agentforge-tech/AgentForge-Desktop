@@ -51,6 +51,10 @@ public class GatewayController {
     public void chat(
             @RequestBody ChatCompletionReq req, HttpServletRequest request, HttpServletResponse response)
             throws IOException {
-        gatewayService.chat((Long) request.getAttribute("platform.keyUser"), req.toObjectNode(json), response);
+        gatewayService.chat(
+                (Long) request.getAttribute("platform.keyUser"),
+                req.toObjectNode(json),
+                request,
+                response);
     }
 }

@@ -3,7 +3,7 @@
     <resource-table
       ref="table"
       title="路由分组"
-      description="关联平台模型和上游渠道，决定网关在组内按优先级还是轮询选渠道。"
+      description="关联平台模型和上游渠道，决定网关在组内按优先级、轮询还是缓存亲和选渠道。"
       :api="api"
       :fields="fields"
       :columns="columns"
@@ -11,6 +11,16 @@
       :action-width="240"
       @saved="saved"
     >
+      <template #dialog-extra="{ form }">
+        <el-alert
+          v-if="form.strategy === 3"
+          type="info"
+          :closable="false"
+          show-icon
+          title="缓存亲和：同一用户 Key + 模型会尽量复用上次选中的渠道，命中即续期 30 分钟。"
+          style="margin-bottom: 12px"
+        />
+      </template>
       <template #actions="{ row }">
         <el-button type="text" @click="openChannels(row)">查看渠道绑定</el-button>
       </template>
@@ -34,6 +44,7 @@
         </el-table-column>
         <el-table-column prop="baseUrl" label="上游地址" min-width="220" show-overflow-tooltip />
         <el-table-column prop="priority" label="优先级" width="90" />
+        <el-table-column prop="weight" label="权重" width="80" />
         <el-table-column label="状态" width="90">
           <template slot-scope="{ row }">
             <el-tag
@@ -76,6 +87,7 @@ export default {
         options: [
           { value: 2, label: "轮询" },
           { value: 1, label: "优先级" },
+          { value: 3, label: "缓存亲和" },
         ],
       },
       {
@@ -99,6 +111,7 @@ export default {
         options: [
           { value: 2, label: "轮询" },
           { value: 1, label: "优先级" },
+          { value: 3, label: "缓存亲和" },
         ],
       },
       {
