@@ -219,12 +219,30 @@
     </aside>
 
     <SkillManager v-if="skillManagerOpen" />
-    <main v-show="!skillManagerOpen" class="chat-main">
+    <main
+      ref="chatMain"
+      v-show="!skillManagerOpen"
+      class="chat-main"
+      :class="{ 'has-preview-panel': previewPanelVisible }"
+      :style="previewPanelStyle"
+      @click="handlePreviewChromeClick"
+    >
+      <div class="chat-column">
       <header class="chat-header">
         <div class="chat-title">
           <span>{{ title }}</span>
         </div>
         <div class="chat-toolbar">
+          <el-select
+            v-if="modeSwitchEnabled"
+            v-model="mode"
+            size="mini"
+            class="mode-select"
+            title="交互模式"
+            @change="onModeChange"
+          >
+            <el-option v-for="item in renderModes" :key="item.key" :label="item.label" :value="item.key" />
+          </el-select>
           <button
             type="button"
             class="task-board-trigger"
@@ -246,19 +264,24 @@
               :class="{ 'is-urgent': boardWaiting.length > 0 }"
             >{{ boardBadgeCount }}</span>
           </button>
-          <el-select
-            v-if="modeSwitchEnabled"
-            v-model="mode"
-            size="mini"
-            class="mode-select"
-            title="交互模式"
-            @change="onModeChange"
+          <button
+            type="button"
+            class="task-board-trigger preview-toggle-trigger"
+            :class="{ active: previewPanelVisible }"
+            :disabled="!previewArtifacts.length"
+            :title="previewArtifacts.length ? (previewPanelVisible ? '收拢预览' : '预览产物') : '暂无可预览产物'"
+            aria-label="预览产物"
+            @click="togglePreviewPanelFromHeader"
           >
-            <el-option v-for="item in renderModes" :key="item.key" :label="item.label" :value="item.key" />
-          </el-select>
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <rect x="3" y="4" width="14" height="12" rx="2.2" />
+              <path d="M7.2 4.4v11.2" />
+            </svg>
+          </button>
         </div>
       </header>
 
+      <div ref="chatStageRow" class="chat-stage-row">
       <div class="conversation-stage" :class="{ 'has-messages': messages.length, 'has-navigator': hasNavigator }">
         <div class="chat-feed-shell">
         <section ref="feed" class="chat-feed agent-debug-feed" @scroll.passive="onFeedScroll">
@@ -307,8 +330,15 @@
                 <AgentMessageContent
                   :message="message"
                   :mode="mode"
+                  :preview-artifacts="message.previewArtifacts || []"
+                  :active-preview-path="activePreviewPath"
                   :forkable="canForkMessage(message)"
                   :forking="forking && forkTargetId === message.messageId"
+                  @preview-open="openPreviewArtifact"
+                  @preview-fullscreen="openPreviewArtifactFullscreen"
+                  @preview-system="openPreviewArtifactInSystem"
+                  @preview-reveal="revealPreviewArtifact"
+                  @preview-copy="copyPreviewArtifactPath"
                   @fork="forkFromMessage(message)"
                 />
               </div>
@@ -498,9 +528,27 @@
           </div>
         </div>
         <div class="composer-tip">
-          AI 生成内容可能不准确，请核对重要信息
+           AI 生成内容可能不准确，请核对重要信息
         </div>
       </div>
+      <PlanSidePanel v-if="planPanelVisible" :state="latestTodoPlan" :show-context="showContextPanel" />
+      </div>
+      </div>
+      <PreviewPanel
+        v-if="previewPanelVisible"
+        class="desktop-preview-panel"
+        :artifacts="previewArtifacts"
+        :tabs="previewState.tabItems"
+        :fullscreen="previewFullscreen"
+        @select-tab="selectPreviewTab"
+        @close-tab="closePreviewTab"
+        @close="closePreviewPanel"
+        @toggle-fullscreen="togglePreviewFullscreen"
+        @resize="resizePreviewPanel"
+        @system-open="openPreviewArtifactInSystem"
+        @reveal="revealPreviewArtifact"
+        @copy="copyPreviewArtifactPath"
+      />
     </main>
 
     <ConfigDrawer
@@ -554,6 +602,9 @@ import ComposerSkillChip from '../../components/ComposerSkillChip.vue'
 import SkillShortcutPanel from '../../components/SkillShortcutPanel.vue'
 import UserMessageContent from '../../components/UserMessageContent.vue'
 import MessageNavigator from '../../components/MessageNavigator.vue'
+import PlanSidePanel from '../../components/PlanSidePanel.vue'
+import PreviewArtifactsBar from '../../components/preview/PreviewArtifactsBar.vue'
+import PreviewPanel from '../../components/preview/PreviewPanel.vue'
 import TaskBoardDialog from '../../components/TaskBoardDialog.vue'
 import ScheduledTaskDialog from '../../components/ScheduledTaskDialog.vue'
 import chatAutoScroll from '../../utils/chatAutoScroll'
@@ -598,6 +649,7 @@ import {
   forkSession,
   resolveSessionTitle
 } from '../../api/session'
+import { querySessionPreview, upsertSessionPreview } from '../../api/preview'
 import { replaySessionMessages } from '../../utils/sessionReplay'
 // 资源类型判定必须与后端 DesktopResourceService、Electron describeResource 一致，
 // 否则输入框、已发消息、重新进入会话三处图标会不一致。
@@ -611,6 +663,14 @@ import {
 import chatCatchUp from '../../utils/chatCatchUp'
 import { keepFeedbackVisible } from '../../utils/feedbackTiming'
 import { RENDER_MODES, DEFAULT_RENDER_MODE } from '../../modes'
+import { buildTodoCardPart } from '../../utils/todoEventReducer'
+import { normalizePreviewArtifact } from '../../utils/previewKind'
+import {
+  collectPreviewArtifactsFromMessages,
+  extractPreviewArtifacts,
+  isPreviewEvent,
+  mergePreviewArtifacts
+} from '../../utils/previewEventReducer'
 import { request } from '../../api/client'
 import { deleteWorkspace, fetchWorkspaces, renameWorkspace } from '../../api/workspace'
 import agentLogo from '../../assets/agent-logo.png'
@@ -620,6 +680,7 @@ import { APP_NAME, APP_TAG } from '../../constants/appMeta'
 
 const COMPOSER_MAX_HEIGHT = 140
 const MODE_KEY = 'agentforge.render.mode'
+const PREVIEW_PANEL_WIDTH_KEY = 'agentforge.preview.panelWidth'
 
 function parseSessionDate(item) {
   const raw = item.lastMessageAt || item.modifyTime || item.createTime
@@ -630,7 +691,7 @@ function parseSessionDate(item) {
 
 export default {
   name: 'ChatWorkbench',
-  components: { AgentMessageContent, ConfigDrawer, InterruptCard, WorkspacePicker, SkillManager, ComposerInput, ComposerAddMenu, ComposerResourceChip, ComposerSkillChip, SkillShortcutPanel, UserMessageContent, MessageNavigator, TaskBoardDialog, ScheduledTaskDialog },
+  components: { AgentMessageContent, ConfigDrawer, InterruptCard, WorkspacePicker, SkillManager, ComposerInput, ComposerAddMenu, ComposerResourceChip, ComposerSkillChip, SkillShortcutPanel, UserMessageContent, MessageNavigator, PlanSidePanel, PreviewArtifactsBar, PreviewPanel, TaskBoardDialog, ScheduledTaskDialog },
   // chatAnchorNav 需在 chatAutoScroll 之后：它复用 scrollToBottom / followScroll 状态
   // chatCatchUp 排最后：它读 followScroll / isUserScrolledUp，并在追平后负责落底收敛
   mixins: [chatAutoScroll, chatAnchorNav, chatCatchUp],
@@ -664,6 +725,7 @@ export default {
     sessionRefreshTimer: null,
     mode: localStorage.getItem(MODE_KEY) || DEFAULT_RENDER_MODE,
     interactionModeSupport: false,
+    showContextPanel: false,
     settingsOpen: false,
     backendConnected: false,
     workspace: '',
@@ -706,6 +768,13 @@ export default {
     boardTimer: null,
     // 定时任务入口弹窗
     scheduleDialogVisible: false,
+    // 资源产物预览：artifacts 来自 preview 事件，previewState 与 ai_agent_session_preview.preview_content 同构
+    previewArtifacts: [],
+    previewState: { isOpen: false, tabItems: [] },
+    previewFullscreen: false,
+    previewSaveTimer: null,
+    previewSaveDirty: false,
+    previewPanelWidth: Number(localStorage.getItem(PREVIEW_PANEL_WIDTH_KEY)) || 0,
     // 平台账号（左下角展示；由 AccountPanel 广播 /api/account/status 维护）
     platformAccount: null
   }),
@@ -737,6 +806,43 @@ export default {
     },
     renderModes() {
       return RENDER_MODES
+    },
+    /** 发布模式下右侧常驻展示当前会话最新的任务计划快照。 */
+    latestTodoPlan() {
+      if (this.mode !== 'elegant') return null
+      for (let messageIndex = this.messages.length - 1; messageIndex >= 0; messageIndex -= 1) {
+        const message = this.messages[messageIndex]
+        if (!message || message.role !== 'assistant') continue
+        const parts = message.parts || []
+        for (let partIndex = parts.length - 1; partIndex >= 0; partIndex -= 1) {
+          const part = parts[partIndex]
+          if (!part || part.type !== 'tool_card') continue
+          const todo = buildTodoCardPart(part)
+          if (todo && todo.visible) return todo
+        }
+      }
+      return null
+    },
+    /** 已有会话时常驻展示右上角计划按钮；无计划时默认收拢。 */
+    planPanelVisible() {
+      return this.mode === 'elegant' && (Boolean(this.sessionId) || Boolean(this.latestTodoPlan))
+    },
+    previewPanelVisible() {
+      return Boolean(
+        this.previewState &&
+        this.previewState.isOpen &&
+        Array.isArray(this.previewState.tabItems) &&
+        this.previewState.tabItems.length
+      )
+    },
+    activePreviewPath() {
+      const tab = (this.previewState.tabItems || []).find((item) => item.isActive)
+      return tab ? tab.path : ''
+    },
+    previewPanelStyle() {
+      return this.previewPanelWidth > 0
+        ? { '--preview-panel-width': `${this.previewPanelWidth}px` }
+        : null
     },
     // 右上角交互模式切换是否可用，由系统配置 interactionModeSupport 控制。
     modeSwitchEnabled() {
@@ -975,6 +1081,7 @@ export default {
     if (this.boardTimer) clearTimeout(this.boardTimer)
     if (this.boardRefresher) this.boardRefresher.cancel()
     this.flushSessionContextUpdate()
+    this.flushPreviewStateSave()
     if (this.controller) this.controller.abort()
   },
   methods: {
@@ -1160,6 +1267,7 @@ export default {
     async openSession(item) {
       if (!item) return
       this.flushSessionContextUpdate()
+      this.flushPreviewStateSave()
       this.contextSyncPaused = true
       const version = ++this.sessionLoadVersion
       if (this.controller) {
@@ -1184,15 +1292,21 @@ export default {
       this.draft = ''
       this.composerResources = []
       this.messages = []
+      this.previewArtifacts = []
+      this.previewState = { isOpen: false, tabItems: [] }
+      this.previewFullscreen = false
       this.teardownCatchUp()
       this.resetAnchorNav()
       try {
-        const [records, detail] = await Promise.all([
+        const [records, detail, preview] = await Promise.all([
           fetchSessionMessages(item.id),
-          fetchSessionDetail(item.id).catch(() => null)
+          fetchSessionDetail(item.id).catch(() => null),
+          querySessionPreview(item.sessionId).catch(() => null)
         ])
         if (version !== this.sessionLoadVersion) return
         this.messages = replaySessionMessages(records)
+        this.previewArtifacts = collectPreviewArtifactsFromMessages(this.messages)
+        this.previewState = this.normalizePreviewState(preview && preview.previewContent)
         this.applySessionContext(detail && detail.context, item)
         const lastAssistant = [...this.messages].reverse().find((message) => message.role === 'assistant')
         const lastRecord = [...(records || [])].reverse().find((record) => record.roleType === 2)
@@ -1302,6 +1416,7 @@ export default {
     },
     newChat() {
       this.flushSessionContextUpdate()
+      this.flushPreviewStateSave()
       this.contextSyncPaused = false
       ++this.sessionLoadVersion
       if (this.controller) {
@@ -1320,6 +1435,9 @@ export default {
       this.messages = []
       this.draft = ''
       this.composerResources = []
+      this.previewArtifacts = []
+      this.previewState = { isOpen: false, tabItems: [] }
+      this.previewFullscreen = false
       this.closeSkillShortcut()
       this.pendingAppends = []
       this.deferredAppends = []
@@ -1330,6 +1448,201 @@ export default {
       this.$nextTick(() => {
         if (this.$refs.composerInput) this.$refs.composerInput.focus()
       })
+    },
+    handlePreviewEvent(event, answer) {
+      const incoming = extractPreviewArtifacts(event)
+      if (!incoming.length) return
+      this.previewArtifacts = mergePreviewArtifacts(this.previewArtifacts, incoming)
+      if (answer) {
+        answer.previewArtifacts = mergePreviewArtifacts(answer.previewArtifacts || [], incoming)
+      }
+    },
+    handlePreviewChromeClick(event) {
+      const target = event && event.target
+      if (!target || typeof target.closest !== 'function') return
+      const trigger = target.closest('[data-preview-action]')
+      if (!trigger) return
+      const action = trigger.getAttribute('data-preview-action')
+      if (action === 'toggle-fullscreen') this.togglePreviewFullscreen()
+      else if (action === 'collapse') this.closePreviewPanel()
+    },
+    togglePreviewPanelFromHeader() {
+      if (this.previewPanelVisible) {
+        this.closePreviewPanel()
+        return
+      }
+      if (this.previewState.tabItems && this.previewState.tabItems.length) {
+        this.previewState = { isOpen: true, tabItems: this.previewState.tabItems }
+        this.schedulePreviewStateSave()
+        return
+      }
+      const artifact = this.previewArtifacts[this.previewArtifacts.length - 1]
+      if (artifact) this.openPreviewArtifact(artifact)
+    },
+    normalizePreviewState(content) {
+      const source = content && typeof content === 'object' ? content : {}
+      const knownPaths = new Set((this.previewArtifacts || []).map((item) => item.path))
+      const rawTabs = Array.isArray(source.tabItems) ? source.tabItems : []
+      const tabs = []
+      const seen = new Set()
+      rawTabs.forEach((tab, index) => {
+        if (!tab || !tab.path || seen.has(tab.path)) return
+        const path = String(tab.path)
+        if (!knownPaths.has(path)) return
+        seen.add(path)
+        const indexValue = Number(tab.index)
+        tabs.push({
+          index: Number.isFinite(indexValue) ? indexValue : index,
+          name: String(tab.name || ''),
+          path,
+          isActive: Boolean(tab.isActive)
+        })
+      })
+      if (tabs.length && !tabs.some((tab) => tab.isActive)) tabs[0].isActive = true
+      return {
+        isOpen: Boolean(source.isOpen) && tabs.length > 0,
+        tabItems: tabs
+      }
+    },
+    previewStatePayload() {
+      return {
+        isOpen: Boolean(this.previewState.isOpen),
+        tabItems: (this.previewState.tabItems || []).map((tab, index) => ({
+          index: Number.isFinite(Number(tab.index)) ? Number(tab.index) : index,
+          name: tab.name || '',
+          path: tab.path,
+          isActive: Boolean(tab.isActive)
+        }))
+      }
+    },
+    schedulePreviewStateSave() {
+      this.previewSaveDirty = true
+      if (this.previewSaveTimer) clearTimeout(this.previewSaveTimer)
+      this.previewSaveTimer = setTimeout(() => {
+        this.previewSaveTimer = null
+        this.flushPreviewStateSave()
+      }, 250)
+    },
+    flushPreviewStateSave() {
+      if (this.previewSaveTimer) {
+        clearTimeout(this.previewSaveTimer)
+        this.previewSaveTimer = null
+      }
+      if (!this.previewSaveDirty || !this.sessionId) return
+      const sessionId = this.sessionId
+      const payload = this.previewStatePayload()
+      this.previewSaveDirty = false
+      upsertSessionPreview(sessionId, payload).catch(() => {
+        // 预览布局记忆失败不影响资源查看与对话主流程
+      })
+    },
+    openPreviewArtifact(artifact, options = {}) {
+      const normalized = normalizePreviewArtifact(artifact)
+      if (!normalized || !normalized.path) return
+      this.previewArtifacts = mergePreviewArtifacts(this.previewArtifacts, [normalized])
+      const tabs = (this.previewState.tabItems || []).map((tab) => ({
+        ...tab,
+        isActive: tab.path === normalized.path
+      }))
+      if (!tabs.some((tab) => tab.path === normalized.path)) {
+        const nextIndex = tabs.reduce(
+          (max, tab) => Math.max(max, Number.isFinite(Number(tab.index)) ? Number(tab.index) : 0),
+          -1
+        ) + 1
+        tabs.push({
+          index: nextIndex,
+          name: normalized.name,
+          path: normalized.path,
+          isActive: true
+        })
+      }
+      this.previewState = { isOpen: true, tabItems: tabs }
+      if (options.fullscreen) this.previewFullscreen = true
+      this.schedulePreviewStateSave()
+    },
+    openPreviewArtifactFullscreen(artifact) {
+      this.openPreviewArtifact(artifact, { fullscreen: true })
+    },
+    selectPreviewTab(tab) {
+      if (!tab) return
+      this.previewState = {
+        isOpen: true,
+        tabItems: (this.previewState.tabItems || []).map((item) => ({
+          ...item,
+          isActive: item.path === tab.path
+        }))
+      }
+      this.schedulePreviewStateSave()
+    },
+    closePreviewTab(tab) {
+      if (!tab) return
+      const remaining = (this.previewState.tabItems || []).filter((item) => item.path !== tab.path)
+      if (!remaining.length) {
+        this.previewState = { isOpen: false, tabItems: [] }
+        this.previewFullscreen = false
+      } else {
+        if (!remaining.some((item) => item.isActive)) remaining[0].isActive = true
+        this.previewState = { isOpen: this.previewState.isOpen, tabItems: remaining }
+      }
+      this.schedulePreviewStateSave()
+    },
+    closePreviewPanel() {
+      this.previewState = { isOpen: false, tabItems: this.previewState.tabItems || [] }
+      this.previewFullscreen = false
+      this.schedulePreviewStateSave()
+    },
+    togglePreviewFullscreen() {
+      this.previewFullscreen = !this.previewFullscreen
+      if (this.previewFullscreen && !this.previewState.isOpen) {
+        this.previewState = { isOpen: true, tabItems: this.previewState.tabItems || [] }
+      }
+    },
+    resizePreviewPanel(width) {
+      const main = this.$refs.chatMain
+      const total = main ? Math.max(0, main.clientWidth) : Math.max(0, window.innerWidth - 280)
+      if (!total) return
+      const minWidth = 320
+      const maxWidth = Math.max(minWidth, Math.min(1200, Math.round(total * 0.78)))
+      const next = Math.max(minWidth, Math.min(maxWidth, Math.round(Number(width) || 0)))
+      if (next === this.previewPanelWidth) return
+      this.previewPanelWidth = next
+      try {
+        localStorage.setItem(PREVIEW_PANEL_WIDTH_KEY, String(next))
+      } catch (_error) {
+        // 本地存储不可用时仅当前会话生效
+      }
+    },
+    async openPreviewArtifactInSystem(artifact) {
+      const target = artifact && artifact.path
+      if (!target) return
+      if (window.electronAPI && window.electronAPI.openPath) {
+        const error = await window.electronAPI.openPath(target)
+        if (error) this.$message.error(error)
+      } else {
+        this.$message.warning('当前环境无法打开本地文件')
+      }
+    },
+    async revealPreviewArtifact(artifact) {
+      const target = artifact && artifact.path
+      if (!target) return
+      const index = Math.max(target.lastIndexOf('/'), target.lastIndexOf('\\'))
+      const directory = index > 0 ? target.slice(0, index) : target
+      if (window.electronAPI && window.electronAPI.openPath) {
+        const error = await window.electronAPI.openPath(directory)
+        if (error) this.$message.error(error)
+      } else {
+        this.$message.warning('当前环境无法打开文件夹')
+      }
+    },
+    async copyPreviewArtifactPath(artifact) {
+      const target = artifact && artifact.path
+      if (!target) return
+      try {
+        await navigator.clipboard.writeText(target)
+        this.$message.success('已复制路径')
+      } catch (_error) {
+        this.$message.warning('复制失败，请手动选择路径')
+      }
     },
     openSkillManager() {
       // 任务执行中也可查看技能：只切换右侧视图，不打断进行中的会话流。
@@ -2235,6 +2548,10 @@ export default {
       this.finishParts(answer)
     },
     handleEvent(answer, event, questionText) {
+      if (isPreviewEvent(event)) {
+        this.handlePreviewEvent(event, answer)
+        return
+      }
       if (event && event.type === 'title' && event.content && event.title) {
         this.applyGeneratedSessionTitle(event.content, event.title)
         this.loadSessions({ silent: true })
@@ -2590,6 +2907,7 @@ export default {
     },
     applySystemSettings(settings) {
       this.interactionModeSupport = settings?.interactionModeSupport === true
+      this.showContextPanel = settings?.showContextPanel === true
       // 配置关闭时回到默认发布模式，并清掉本地偏好，避免下次启动又恢复成调试模式。
       if (!this.interactionModeSupport) {
         localStorage.removeItem(MODE_KEY)

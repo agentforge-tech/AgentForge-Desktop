@@ -29,6 +29,8 @@ import cloud.changlu.agentforge.desktop.modules.chat.middleware.ExecutionMemoryS
 import cloud.changlu.agentforge.desktop.modules.chat.middleware.SessionLifecycleMiddleware;
 import cloud.changlu.agentforge.desktop.modules.skill.api.SkillLoader;
 import cloud.changlu.agentforge.desktop.modules.resource.read.DesktopReadResourceTool;
+import cloud.changlu.agentforge.desktop.modules.preview.middleware.DesktopPreviewArtifactMiddleware;
+import cloud.changlu.agentforge.desktop.modules.preview.tool.DesktopPreviewTool;
 import cloud.changlu.agentforge.desktop.modules.skill.tool.DesktopSkillTool;
 import cloud.changlu.agentforge.desktop.store.DesktopConfigStore;
 import cloud.changlu.agentforge.desktop.store.SqliteChatMemoryStore;
@@ -325,9 +327,12 @@ public class AgentRuntimeService {
                 .workspace(workspace).build();
         StringBuilder systemPrompt =
                 new StringBuilder(
-                        TodoPlanTool.appendSystemPrompt(
-                                DesktopAgentPrompt.render(
-                                        null, skillLoader.loadSkillIndex(workspace.root()))));
+                        DesktopPreviewTool.appendSystemPrompt(
+                                TodoPlanTool.appendSystemPrompt(
+                                        DesktopAgentPrompt.render(
+                                                null,
+                                                skillLoader.loadSkillIndex(
+                                                        workspace.root())))));
 
         ReadArtifactMiddleware readArtifactMiddleware =
                 ReadArtifactMiddleware.builder()
@@ -335,11 +340,12 @@ public class AgentRuntimeService {
                         .requiresInlineImage(modelCapabilities.requiresInlineImage(model))
                         .build();
 
-        // 桌面附加工具：技能、资源阅读、任务计划。
+        // 桌面附加工具：技能、资源阅读、任务计划、资源产物预览。
         List<Object> localToolBeans = new ArrayList<Object>();
         localToolBeans.add(new DesktopSkillTool(skillLoader, workspace.root()));
         localToolBeans.add(new DesktopReadResourceTool());
         localToolBeans.add(new TodoPlanTool());
+        localToolBeans.add(new DesktopPreviewTool());
 
         // 构建 Agent 之前，统一装配定时任务能力：systemPrompt / tools / permissionRules。
         List<PermissionRule> capabilityRules = new ArrayList<PermissionRule>();
@@ -367,6 +373,9 @@ public class AgentRuntimeService {
                     .middleware(new UserMessageAppendMiddleware(appendService, appendEventListener))
                     .middleware(readArtifactMiddleware)
                     .middleware(new TodoPlanMiddleware(TodoPlanListener.noop()))
+                    .middleware(
+                            new DesktopPreviewArtifactMiddleware(
+                                    streamingMiddleware, sessionLifecycleMiddleware))
                     .middleware(new LoggingIAgentMiddleware())
                     .middleware(streamingMiddleware)
                     .middleware(sessionLifecycleMiddleware)

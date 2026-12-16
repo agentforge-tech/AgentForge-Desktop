@@ -19,11 +19,10 @@
 .session-head {
   flex: 0 0 30%;
   box-sizing: border-box;
-  padding: 12px 10px;
+  padding: 12px 8px;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  border-bottom: 1px solid #e5e7eb;
 }
 
 .current-agent-summary {
@@ -89,7 +88,7 @@
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 6px;
+  gap: 9px;
 }
 
 .current-agent-title b {
@@ -113,6 +112,8 @@
 .skill-manager-btn {
   width: 100%;
   margin-left: 0 !important;
+  padding-left: 9px;
+  padding-right: 9px;
   border: 0;
   border-radius: 9px;
   background: transparent;
@@ -186,6 +187,8 @@
 .schedule-manager-btn {
   width: 100%;
   margin-left: 0 !important;
+  padding-left: 9px;
+  padding-right: 9px;
   border: 0;
   border-radius: 9px;
   background: transparent;
@@ -742,9 +745,17 @@
   flex: 1;
   min-width: 0;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   position: relative;
   background: #fff;
+}
+
+.chat-column {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .chat-header {
@@ -800,6 +811,31 @@
  */
 .chat-feed.is-settling {
   overflow-anchor: none;
+}
+
+.chat-stage-row {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+
+.chat-stage-row > .conversation-stage {
+  flex: 1;
+  min-width: 0;
+}
+
+.chat-main.has-preview-panel {
+  --preview-panel-width: clamp(360px, 44%, 760px);
+}
+
+.chat-main > .desktop-preview-panel {
+  flex: 0 0 var(--preview-panel-width);
+  width: var(--preview-panel-width);
+  min-width: 320px;
+  max-width: 78%;
+  height: 100%;
 }
 
 .conversation-stage {
@@ -2222,6 +2258,12 @@
   background: #fff7ed;
   border-color: #fed7aa;
   color: #b45309;
+}
+
+.preview-toggle-trigger.active {
+  background: #eef2ff;
+  border-color: #dbe2f0;
+  color: #4f46e5;
 }
 
 .task-board-badge {

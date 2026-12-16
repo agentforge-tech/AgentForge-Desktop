@@ -27,6 +27,7 @@ export const TOOL_META = {
   skill: { label: '加载技能', iconKey: 'skill' },
   read_resource: { label: '读取资源', iconKey: 'resource' },
   todoplan: { label: '更新任务计划', iconKey: 'todo' },
+  preview: { label: '展示资源产物', iconKey: 'resource' },
   ask_user: { label: '询问确认', iconKey: 'ask' },
   // 定时任务能力（agentforge-service-schedule-agent-tool 提供）
   list_schedule_tasks: { label: '查询定时任务', iconKey: 'schedule' },

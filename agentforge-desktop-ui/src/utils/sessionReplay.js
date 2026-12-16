@@ -10,6 +10,7 @@ import {
   promoteLastResponseSegment,
   shouldAppendResponseSegment
 } from './responseSegmentReducer'
+import { extractPreviewArtifacts, isPreviewEvent, mergePreviewArtifacts } from './previewEventReducer'
 
 function parseEvents(raw) {
   if (!raw) return []
@@ -136,7 +137,8 @@ export function replayMessage(record) {
     // 否则 Date.now() - startedAt 会得到 NaN，耗时显示为空。
     startedAt: toEpochMs(record.startedAt),
     finishedAt: toEpochMs(record.finishedAt) || null,
-    elapsedMs: record.elapsedMs || null
+    elapsedMs: record.elapsedMs || null,
+    previewArtifacts: []
   }
   events.forEach((event) => {
     const eventSeq = Number(event && event.eventSeq)
@@ -169,6 +171,14 @@ export function replayMessage(record) {
       case 'user_message':
         closeOpenResponseSegment(message, () => 0)
         applyAppendPart(message, event)
+        break
+      case 'preview':
+        if (isPreviewEvent(event)) {
+          message.previewArtifacts = mergePreviewArtifacts(
+            message.previewArtifacts,
+            extractPreviewArtifacts(event)
+          )
+        }
         break
       case 'compact':
       case 'retry':

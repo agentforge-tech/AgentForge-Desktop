@@ -99,6 +99,13 @@
             </div>
             <el-checkbox v-model="systemForm.taskCompletionReminder" aria-label="任务完成提醒" />
           </div>
+          <div class="system-setting-row">
+            <div class="system-setting-copy">
+              <b>显示上下文面板</b>
+              <span>在右上角计划看板下方展示上下文用量（tokens / cache used）</span>
+            </div>
+            <el-checkbox v-model="systemForm.showContextPanel" aria-label="显示上下文面板" />
+          </div>
           <div class="system-config-actions">
             <el-button type="primary" :loading="savingSystem" @click="saveSystem">保存系统配置</el-button>
           </div>
@@ -273,7 +280,8 @@ export default {
     savingSystem: false,
     systemForm: {
       interactionModeSupport: false,
-      taskCompletionReminder: true
+      taskCompletionReminder: true,
+      showContextPanel: false
     },
     enhancements: [],
     enhancementsLoaded: false,
@@ -352,10 +360,12 @@ export default {
         this.models = (await fetchModels()) || []
         this.systemForm.interactionModeSupport = false
         this.systemForm.taskCompletionReminder = true
+        this.systemForm.showContextPanel = false
         if (window.electronAPI && window.electronAPI.readSystemSettings) {
           const systemSettings = await window.electronAPI.readSystemSettings()
           this.systemForm.interactionModeSupport = systemSettings?.interactionModeSupport === true
           this.systemForm.taskCompletionReminder = systemSettings?.taskCompletionReminder !== false
+          this.systemForm.showContextPanel = systemSettings?.showContextPanel === true
         }
         if (this.aid) {
           const agent = await getAgent(this.aid)
@@ -390,6 +400,7 @@ export default {
         if (saved) {
           this.systemForm.interactionModeSupport = saved.interactionModeSupport === true
           this.systemForm.taskCompletionReminder = saved.taskCompletionReminder !== false
+          this.systemForm.showContextPanel = saved.showContextPanel === true
         }
         this.$message.success('系统配置已保存')
         this.$emit('system-saved', saved || { ...this.systemForm })

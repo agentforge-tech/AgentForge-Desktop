@@ -1,10 +1,10 @@
-import { app, BrowserWindow, ipcMain, shell, dialog, Menu, clipboard, net as electronNet } from 'electron'
+import { app, BrowserWindow, ipcMain, shell, dialog, Menu, clipboard, net as electronNet, protocol } from 'electron'
 import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import net from 'node:net'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import {
   detectRg,
   ensureShellWrapper,
@@ -22,6 +22,19 @@ const OPEN_DEVTOOLS = process.env.ELECTRON_OPEN_DEVTOOLS === '1'
 const EXTERNAL_SERVER_URL = process.env.AGENTFORGE_DESKTOP_SERVER_URL || ''
 const EXTERNAL_SERVER_TOKEN = process.env.AGENTFORGE_DESKTOP_SERVER_TOKEN || ''
 const TOKEN_HEADER = 'X-AgentForge-Desktop-Token'
+const PREVIEW_PROTOCOL = 'agentforge-preview'
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: PREVIEW_PROTOCOL,
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      corsEnabled: true,
+      stream: true
+    }
+  }
+])
 let backend = null
 let quitting = false
 
@@ -374,6 +387,62 @@ function createWindow() {
 }
 
 // 5、注册主进程 IPC：向渲染进程提供后端信息、打开路径、资源选择与剪贴板读取能力。
+const PREVIEW_MIME_TYPES = {
+  html: 'text/html; charset=utf-8',
+  htm: 'text/html; charset=utf-8',
+  css: 'text/css; charset=utf-8',
+  js: 'text/javascript; charset=utf-8',
+  mjs: 'text/javascript; charset=utf-8',
+  json: 'application/json; charset=utf-8',
+  md: 'text/markdown; charset=utf-8',
+  markdown: 'text/markdown; charset=utf-8',
+  txt: 'text/plain; charset=utf-8',
+  csv: 'text/csv; charset=utf-8',
+  xml: 'application/xml; charset=utf-8',
+  yaml: 'text/yaml; charset=utf-8',
+  yml: 'text/yaml; charset=utf-8',
+  svg: 'image/svg+xml',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  gif: 'image/gif',
+  webp: 'image/webp',
+  bmp: 'image/bmp',
+  pdf: 'application/pdf'
+}
+
+function previewMimeType(filePath) {
+  const ext = path.extname(filePath).replace(/^\./, '').toLowerCase()
+  return PREVIEW_MIME_TYPES[ext] || ''
+}
+
+function registerPreviewProtocol() {
+  protocol.handle(PREVIEW_PROTOCOL, async (request) => {
+    try {
+      const url = new URL(request.url)
+      if (url.hostname !== 'local') {
+        return new Response('Not Found', { status: 404 })
+      }
+      let target = decodeURIComponent(url.pathname || '')
+      if (/^\/[A-Za-z]:\//.test(target)) target = target.slice(1)
+      const resolved = path.resolve(target)
+      const stat = fs.statSync(resolved)
+      if (!stat.isFile()) {
+        return new Response('Not Found', { status: 404 })
+      }
+      const response = await electronNet.fetch(pathToFileURL(resolved).toString())
+      const headers = new Headers(response.headers)
+      const mime = previewMimeType(resolved)
+      if (mime) headers.set('Content-Type', mime)
+      headers.set('Access-Control-Allow-Origin', '*')
+      headers.set('Cache-Control', 'no-cache')
+      return new Response(response.body, { status: response.status, headers })
+    } catch (_error) {
+      return new Response('Not Found', { status: 404 })
+    }
+  })
+}
+
 const IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'svg'])
 const DOCUMENT_EXTENSIONS = new Set(['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'])
 // 文本/代码类统一按 document 展示，与前端 inferResourceType、后端 resolveType 保持同一口径；
@@ -421,6 +490,8 @@ function systemSettingsPath() {
 const DEFAULT_SETTINGS = {
   interactionModeSupport: false,
   taskCompletionReminder: true,
+  // 计划看板中的上下文面板默认关闭，开启后才在右上角计划面板展示。
+  showContextPanel: false,
   // 能力增强状态快照：仅用于设置页秒开时避免闪烁，事实以每次检测结果为准。
   enhancements: {}
 }
@@ -449,6 +520,8 @@ function normalizeSettings(value) {
     interactionModeSupport: input.interactionModeSupport === true,
     // 任务完成提醒默认开启：只有用户显式关闭（写入 false）才不提醒。
     taskCompletionReminder: input.taskCompletionReminder !== false,
+    // 上下文面板默认关闭：只有用户显式开启（写入 true）才展示。
+    showContextPanel: input.showContextPanel === true,
     enhancements: normalizeEnhancements(input.enhancements)
   }
 }
@@ -792,6 +865,7 @@ function registerIpc() {
 // 能力初始化必须早于 startBackend，否则 PATH 注入时工具目录还不存在（方案 §7.3）。
 app.whenReady().then(async () => {
   try {
+    registerPreviewProtocol()
     await initEnhancements()
     backend = await startBackend()
     console.log(`[AgentForge] backend ready: ${backend.baseUrl} (${backend.external ? 'external' : 'embedded'})`)

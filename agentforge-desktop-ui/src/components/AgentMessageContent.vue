@@ -1,6 +1,17 @@
 <template>
   <div class="agent-message-content">
     <component :is="modeComponent" :message="message" @render-complete="onRenderComplete" />
+    <PreviewArtifactsBar
+      v-if="previewArtifacts.length"
+      class="message-preview-artifacts"
+      :artifacts="previewArtifacts"
+      :active-path="activePreviewPath"
+      @open="$emit('preview-open', $event)"
+      @fullscreen="$emit('preview-fullscreen', $event)"
+      @system-open="$emit('preview-system', $event)"
+      @reveal="$emit('preview-reveal', $event)"
+      @copy="$emit('preview-copy', $event)"
+    />
     <div v-if="showActions" class="msg-actions agent-debug-message-actions">
       <button class="mini-btn agent-debug-mini-btn" type="button" title="复制回答" :disabled="!message.content" @click="copy">
         <i class="el-icon-document-copy"></i>
@@ -28,12 +39,17 @@
 
 <script>
 import { getRenderMode } from '../modes'
+import PreviewArtifactsBar from './preview/PreviewArtifactsBar.vue'
 
 export default {
   name: 'AgentMessageContent',
+  components: { PreviewArtifactsBar },
   props: {
     message: { type: Object, required: true },
     mode: { type: String, required: true },
+    // 本轮 AI 消息涉及的资源产物；展示在消息操作按钮之前
+    previewArtifacts: { type: Array, default: () => [] },
+    activePreviewPath: { type: String, default: '' },
     // 是否允许从这条消息分支；由工作台按消息状态与 messageId 判定
     forkable: { type: Boolean, default: false },
     forking: { type: Boolean, default: false }

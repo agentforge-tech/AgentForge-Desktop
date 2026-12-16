@@ -9,7 +9,8 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 @MapperScan({
     "cloud.changlu.agentforge.desktop.modules.session.dao",
     "cloud.changlu.agentforge.desktop.modules.chat.dao",
-    "cloud.changlu.agentforge.desktop.modules.workspace.dao"
+    "cloud.changlu.agentforge.desktop.modules.workspace.dao",
+    "cloud.changlu.agentforge.desktop.modules.preview.dao"
 })
 public class AgentForgeDesktopServerApplication {
 
