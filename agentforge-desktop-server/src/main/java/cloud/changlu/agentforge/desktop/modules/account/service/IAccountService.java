@@ -4,8 +4,8 @@ import cloud.changlu.agentforge.desktop.modules.account.domain.req.AccountLoginR
 import cloud.changlu.agentforge.desktop.modules.account.domain.vo.AccountConfigVo;
 import cloud.changlu.agentforge.desktop.modules.account.domain.vo.AccountStatusVo;
 import cloud.changlu.agentforge.desktop.store.DesktopConfigStore.ModelConfig;
-import com.agentforge.backend.sdk.domain.vo.ApiKeyVo;
-import com.agentforge.backend.sdk.domain.vo.CreditVo;
+import com.dtstack.ai.chat.sdk.domain.vo.ApiKeyVo;
+import com.dtstack.ai.chat.sdk.domain.vo.CreditVo;
 
 import java.util.List;
 

@@ -198,3 +198,32 @@
 2. **旧数据不会自动迁移**：数据目录已从 `~/.agentforge-desktop` 改为 `~/.agenthub-desktop`，旧数据仍在原目录；如需要可手动复制。
 3. **登录入口默认关闭**：`application.yml` 中 `platform-enabled` 当前为 `false`（沿用工作区既有改动）。
 4. 文档：`docs/桌面版agent工作台设计实现/` 下的端口说明已同步为 43180。
+
+---
+
+## 11. 平台账号头像对接（2026-12-17 补充）
+
+目标：登录 AgentHub 平台账号后，将平台账号头像同步到本地工作台，作为用户 Logo 展示。
+
+### 11.1 改动模块项
+
+| 模块项 | 改动点 |
+| --- | --- |
+| AgentHub SDK | `UserVo` 新增 `avatar` 字段 |
+| AgentHub 登录接口 | `/open/v1/auth/login` 返回 `user.avatar`，来源 `sys_user.avatar` |
+| 桌面 Server 账号服务 | 登录后归一化头像地址：相对路径补全为平台绝对地址，`http/https/data` 原样保留 |
+| 桌面 Server 账号会话 | 头像随 `AccountSession.user` 保存，并通过 `/api/account/login`、`/api/account/status` 返回 |
+| 桌面 UI 账号弹窗 | `AccountPanel.vue` 优先展示 `account.user.avatar`，无头像回退昵称首字母 |
+| 桌面 UI 左下角账号芯片 | `ChatWorkbench.vue` 优先展示 `platformAccount.user.avatar`，无头像回退昵称首字母 |
+| 样式 | `chat.css` 头像图片使用 `object-fit: cover`，保持圆形裁切 |
+
+### 11.2 涉及文件
+
+- `agentforge-desktop-server/src/main/java/cloud/changlu/agentforge/desktop/modules/account/service/impl/AccountServiceImpl.java`
+- `agentforge-desktop-server/src/main/java/cloud/changlu/agentforge/desktop/modules/account/service/impl/AccountSession.java`
+- `agentforge-desktop-server/src/main/java/cloud/changlu/agentforge/desktop/modules/account/domain/vo/AccountStatusVo.java`
+- `agentforge-desktop-ui/src/components/account/AccountPanel.vue`
+- `agentforge-desktop-ui/src/pages/workbench/ChatWorkbench.vue`
+- `agentforge-desktop-ui/src/styles/chat.css`
+
+> 详细对接说明见：[2026-12-17-AgentHub-Desktop-工作台对接改动说明.md](./2026-12-17-AgentHub-Desktop-工作台对接改动说明.md)

@@ -675,6 +675,14 @@
   font-weight: 650;
   color: #fff;
   background: linear-gradient(135deg, #4c7df0, #6f4ff0);
+  overflow: hidden;
+}
+
+.sidebar-account-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .sidebar-account-meta {

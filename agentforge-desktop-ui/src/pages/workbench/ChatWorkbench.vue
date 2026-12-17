@@ -204,7 +204,10 @@
           :title="platformAccountTitle"
           @click="openAccountPanel"
         >
-          <span class="sidebar-account-avatar">{{ platformAccountInitial }}</span>
+          <span class="sidebar-account-avatar">
+            <img v-if="platformAccountAvatar" :src="platformAccountAvatar" alt="" />
+            <template v-else>{{ platformAccountInitial }}</template>
+          </span>
           <span class="sidebar-account-meta">
             <span class="sidebar-account-name">{{ platformAccountName }}</span>
             <span class="sidebar-account-credit">{{ platformAccountCredit }}</span>
@@ -794,6 +797,10 @@ export default {
     platformAccountInitial() {
       const name = this.platformAccountName
       return name ? name.charAt(0).toUpperCase() : 'U'
+    },
+    platformAccountAvatar() {
+      const user = (this.platformAccount && this.platformAccount.user) || {}
+      return user.avatar || ''
     },
     platformAccountCredit() {
       const credit = (this.platformAccount && this.platformAccount.credit) || {}

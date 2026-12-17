@@ -12,8 +12,9 @@ import cloud.changlu.agentforge.desktop.modules.model.domain.ModelSource;
 import cloud.changlu.agentforge.desktop.store.DesktopConfigStore.ModelConfig;
 import cloud.changlu.agentforge.desktop.store.DesktopConfigStore.PlatformModelConfig;
 import cloud.changlu.agentforge.model.registry.enums.LlmEnum;
-import com.agentforge.backend.sdk.SdkException;
-import com.agentforge.backend.sdk.domain.vo.*;
+import com.dtstack.ai.chat.sdk.SdkException;
+import com.dtstack.ai.chat.sdk.domain.req.GatewayLoginReq;
+import com.dtstack.ai.chat.sdk.domain.vo.*;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -136,7 +137,10 @@ public class AccountServiceImpl implements IAccountService {
         String base = rootUrl(properties.getAccount().getPlatformBaseUrl());
         load();
         LoginVo result = invoke(null, () -> new AccountSdkClients(base, null)
-                .authClient().login(text(req.username), text(req.password)));
+                .authClient().login(new GatewayLoginReq(text(req.username), text(req.password))));
+        if (result.user != null) {
+            result.user.avatar = normalizeAvatar(base, result.user.avatar);
+        }
         String apiKey = resolveApiKey(req, base, result);
         AccountSession saved = buildSession(base, result, apiKey);
         saveSession(saved);
@@ -265,6 +269,16 @@ public class AccountServiceImpl implements IAccountService {
         } catch (Exception e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    /** 将平台返回的相对头像地址补全为可被本地渲染进程直接访问的绝对地址。 */
+    private static String normalizeAvatar(String base, String avatar) {
+        if (avatar == null || avatar.trim().isEmpty()) return "";
+        String value = avatar.trim();
+        if (value.startsWith("http://") || value.startsWith("https://") || value.startsWith("data:")) {
+            return value;
+        }
+        return base + (value.startsWith("/") ? value : "/" + value);
     }
 
     private static String text(String value) {

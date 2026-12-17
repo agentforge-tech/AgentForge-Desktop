@@ -2,7 +2,7 @@ package cloud.changlu.agentforge.desktop.modules.account.service.impl;
 
 import cloud.changlu.agentforge.desktop.modules.account.factory.AccountSdkClients;
 import cloud.changlu.agentforge.desktop.store.DesktopConfigStore.ModelConfig;
-import com.agentforge.backend.sdk.domain.vo.UserVo;
+import com.dtstack.ai.chat.sdk.domain.vo.UserVo;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 

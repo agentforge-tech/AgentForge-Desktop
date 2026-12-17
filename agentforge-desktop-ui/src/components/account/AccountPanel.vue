@@ -21,7 +21,10 @@
     >
       <template v-if="account.loggedIn">
         <div class="account-summary">
-          <span class="account-summary-avatar">{{ initial }}</span>
+          <span class="account-summary-avatar">
+            <img v-if="avatarUrl" :src="avatarUrl" alt="" />
+            <template v-else>{{ initial }}</template>
+          </span>
           <span class="account-summary-name">{{ displayName }}</span>
         </div>
         <p class="account-summary-row">账号：{{ account.user.username }}</p>
@@ -63,6 +66,10 @@ export default {
     initial() {
       const name = this.displayName;
       return name ? name.charAt(0).toUpperCase() : "U";
+    },
+    avatarUrl() {
+      const user = this.account.user || {};
+      return user.avatar || "";
     },
   },
   created() {
@@ -163,7 +170,8 @@ h1 { font-size: 25px; margin: 0 0 10px; }
 .account-subtitle { margin: 0 0 24px; color: #7d899c; font-size: 14px; }
 .account-loading { color: #64748b; font-size: 14px; }
 .account-summary { display: flex; align-items: center; gap: 10px; margin: 4px 0 14px; }
-.account-summary-avatar { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 650; color: #fff; background: linear-gradient(135deg, #4c7df0, #6f4ff0); }
+.account-summary-avatar { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 650; color: #fff; background: linear-gradient(135deg, #4c7df0, #6f4ff0); overflow: hidden; }
+.account-summary-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .account-summary-name { font-size: 15px; font-weight: 600; color: #1f2937; }
 .account-summary-row { margin: 8px 0; font-size: 14px; color: #374151; }
 .account-summary-row.muted { color: #8a94a6; font-size: 12px; }

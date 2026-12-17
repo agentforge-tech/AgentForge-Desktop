@@ -1,7 +1,7 @@
 package cloud.changlu.agentforge.desktop.modules.account.domain.vo;
 
-import com.agentforge.backend.sdk.domain.vo.CreditVo;
-import com.agentforge.backend.sdk.domain.vo.UserVo;
+import com.dtstack.ai.chat.sdk.domain.vo.CreditVo;
+import com.dtstack.ai.chat.sdk.domain.vo.UserVo;
 
 public class AccountStatusVo {
     public Boolean loggedIn;
