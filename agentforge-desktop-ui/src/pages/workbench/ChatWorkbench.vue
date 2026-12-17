@@ -291,6 +291,7 @@
         <div class="chat-inner agent-debug-chat-inner">
           <div v-if="!messages.length" class="welcome">
             <h2>{{ welcomeText }}</h2>
+            <p class="welcome-subtitle">把复杂任务装进袋子，袋宝帮你一件件搞定</p>
             <p v-if="!agents.length" class="welcome-tip">还没有 Agent，请先到「Agent 配置」创建。</p>
           </div>
 
@@ -1001,7 +1002,7 @@ export default {
     },
     welcomeText() {
       const config = (this.currentAgent && this.currentAgent.experConfig) || {}
-      return config.welcomeText || '有问题，找AgentHub Desktop'
+      return config.welcomeText || '袋宝在，问题有解'
     },
     // 左侧导航为单选：技能管理打开时「新建任务」不再保持选中态。
     newChatHighlighted() {
@@ -1141,8 +1142,8 @@ export default {
           const initialModels = (await fetchModels()) || []
           const modelIds = initialModels.map((model) => model.id)
           await upsertAgent({
-            name: 'AgentHub Desktop',
-            description: 'AgentHub Desktop 默认 AI 助手',
+            name: 'AgentHub 袋宝工作台',
+            description: '有问题，找袋宝',
             avatar: '',
             type: 1,
             modelIds,

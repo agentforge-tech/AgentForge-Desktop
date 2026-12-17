@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "AgentHub Desktop - Vue2 + Vite + Electron shell backed by the local Java runtime",
+  "description": "AgentHub 袋宝工作台 - Vue2 + Vite + Electron shell backed by the local Java runtime",
   "main": "electron/main.mjs",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 1420",
@@ -46,7 +46,7 @@
   },
   "build": {
     "appId": "cloud.changlu.agentforge.desktop",
-    "productName": "AgentHub Desktop",
+    "productName": "AgentHub 袋宝工作台",
     "asar": true,
     "directories": {
       "output": "release"

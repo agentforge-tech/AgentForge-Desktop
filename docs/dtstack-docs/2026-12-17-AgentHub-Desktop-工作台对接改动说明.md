@@ -1,4 +1,4 @@
-# AgentHub Desktop 工作台对接改动说明
+# AgentHub 袋宝工作台 对接改动说明
 
 > 日期：2026-12-17
 >

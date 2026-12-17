@@ -227,3 +227,18 @@
 - `agentforge-desktop-ui/src/styles/chat.css`
 
 > 详细对接说明见：[2026-12-17-AgentHub-Desktop-工作台对接改动说明.md](./2026-12-17-AgentHub-Desktop-工作台对接改动说明.md)
+
+
+---
+
+## 12. 最终命名与欢迎语（2026-12-17 补充）
+
+- 左上角展示：**AgentHub 袋宝工作台**
+- 默认 Agent 名称：**AgentHub 袋宝工作台**
+- 欢迎主标题：**袋宝在，问题有解**
+- 欢迎副标题：**把复杂任务装进袋子，袋宝帮你一件件搞定**
+
+存量配置会自动迁移：
+
+- 旧名称：`AgentForge Desktop` / `AgentHub Desktop` / `AgentForge 助手` / 空 → `AgentHub 袋宝工作台`
+- 旧欢迎语：`有问题，找AgentForge` / `有问题，找 AgentHub` / `有问题，找AgentHub Desktop` / `有问题，找袋宝` → `袋宝在，问题有解`

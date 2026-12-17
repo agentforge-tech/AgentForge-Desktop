@@ -4,10 +4,10 @@
   "agents": [
     {
       "aid": "agt_default",
-      "name": "AgentHub Desktop",
+      "name": "AgentHub 袋宝工作台",
       "type": 1,
       "avatar": "/logo.png",
-      "description": "AgentHub Desktop 默认 AI 助手",
+      "description": "有问题，找袋宝",
       "agentConfig": {
         "systemPrompt": "",
         "chatModel": {
@@ -21,7 +21,7 @@
         "pluginConfig": null
       },
       "experConfig": {
-        "welcomeText": "有问题，找AgentHub Desktop",
+        "welcomeText": "袋宝在，问题有解",
         "themeColor": "#4f46e5"
       },
       "createTime": "2026-01-01T10:00:00+08:00",

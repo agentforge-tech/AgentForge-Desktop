@@ -38,7 +38,7 @@ const router = new VueRouter({
 })
 
 router.afterEach((to) => {
-  document.title = to.meta && to.meta.title ? `${to.meta.title} · AgentHub Desktop` : 'AgentHub Desktop'
+  document.title = to.meta && to.meta.title ? `${to.meta.title} · AgentHub 袋宝工作台` : 'AgentHub 袋宝工作台'
 })
 
 export default router

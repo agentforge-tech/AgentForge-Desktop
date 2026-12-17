@@ -1,6 +1,6 @@
 <template>
   <aside class="nav-rail">
-    <div class="nav-brand" title="AgentHub Desktop">
+    <div class="nav-brand" title="AgentHub 袋宝工作台">
       <span class="nav-logo">AH</span>
     </div>
     <nav class="nav-items">

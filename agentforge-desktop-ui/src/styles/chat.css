@@ -926,6 +926,11 @@
   line-height: 1.8;
 }
 
+.welcome-subtitle {
+  margin-top: 2px !important;
+  color: #8a94a6 !important;
+}
+
 .conversation-stage:not(.has-messages) .composer-wrap {
   width: 100%;
   border-top: 0;

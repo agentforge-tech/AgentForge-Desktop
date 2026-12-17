@@ -289,7 +289,7 @@ function createWindow() {
     height: 920,
     minWidth: 1080,
     minHeight: 700,
-    title: 'AgentHub Desktop',
+    title: 'AgentHub 袋宝工作台',
     ...(process.platform === 'darwin' ? { titleBarStyle: 'hiddenInset' } : {}),
     backgroundColor: '#ffffff',
     show: true,
@@ -876,7 +876,7 @@ app.whenReady().then(async () => {
     })
   } catch (error) {
     console.error('[AgentForge] desktop startup failed:', error)
-    dialog.showErrorBox('AgentHub Desktop 启动失败', error?.message || String(error))
+    dialog.showErrorBox('AgentHub 袋宝工作台 启动失败', error?.message || String(error))
     app.quit()
   }
 })
