@@ -71,6 +71,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
   repairEnhancementPath(id) {
     return ipcRenderer.invoke('local-agent:enhancements:repair-path', { id })
   },
+  onExternalOpen(callback) {
+    const listener = (_event, url) => callback(url)
+    ipcRenderer.on('local-agent:open-external-in-panel', listener)
+    return () => ipcRenderer.removeListener('local-agent:open-external-in-panel', listener)
+  },
   onBackendExit(callback) {
     const listener = (_event, payload) => callback(payload)
     ipcRenderer.on('local-agent:backend-exit', listener)

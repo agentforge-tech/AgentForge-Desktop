@@ -300,6 +300,7 @@ function createWindow() {
       nodeIntegration: false,
       sandbox: true,
       webSecurity: true,
+      webviewTag: true,
       spellcheck: false
     }
   })
@@ -364,7 +365,28 @@ function createWindow() {
       return false
     }
   }
-  win.webContents.setWindowOpenHandler(({ url }) => {
+  const EXTERNAL_PANEL_ORIGIN = 'http://172.16.114.23:8999'
+  win.webContents.on('did-attach-webview', (_event, guest) => {
+    if (!guest) return
+    guest.setWindowOpenHandler((details) => {
+      const url = details && details.url
+      if (url && /^https?:/i.test(url)) {
+        win.webContents.send('local-agent:open-external-in-panel', url)
+      }
+      return { action: 'deny' }
+    })
+  })
+  win.webContents.setWindowOpenHandler((details) => {
+    const url = details && details.url
+    if (!url) return { action: 'deny' }
+    const referrerUrl = (details.referrer && details.referrer.url) || ''
+    if (
+      /^https?:/i.test(url) &&
+      (url.startsWith(EXTERNAL_PANEL_ORIGIN) || referrerUrl.startsWith(EXTERNAL_PANEL_ORIGIN))
+    ) {
+      win.webContents.send('local-agent:open-external-in-panel', url)
+      return { action: 'deny' }
+    }
     openInSystemBrowser(url)
     return { action: 'deny' }
   })

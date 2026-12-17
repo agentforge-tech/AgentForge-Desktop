@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="GLM">
+  <title>GLM</title>
+  <rect x="2" y="2" width="20" height="20" rx="4.5" fill="#1a1a1a"/>
+  <path fill="#fff" d="M7 7.6h10v1.9l-6.1 5.1H17v1.8H7v-1.9l6.1-5.1H7V7.6Z"/>
+</svg>

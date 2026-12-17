@@ -1,13 +1,63 @@
 <template>
   <div class="workbench">
-    <aside class="session-sidebar">
+    <nav class="workbench-rail" aria-label="工作台导航" @keydown="onRailKeydown">
+      <div class="workbench-rail-logo">
+        <img src="/logo.png" alt="" />
+      </div>
+      <button
+        type="button"
+        class="workbench-rail-button workbench-rail-tab"
+        :class="{ active: !externalPageOpen }"
+        title="工作台（当前页面）"
+        :aria-current="!externalPageOpen ? 'page' : null"
+        @click="showWorkbench"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 10.5 12 4l8 6.5" />
+          <path d="M6.5 9.5V20h11V9.5" />
+          <path d="M10 20v-5h4v5" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        class="workbench-rail-button workbench-rail-tab"
+        :class="{ active: externalPageOpen }"
+        :aria-current="externalPageOpen ? 'page' : null"
+        title="OpenAgent"
+        aria-label="OpenAgent"
+        @click="toggleExternalPage"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="8" />
+          <path d="M4 12h16" />
+          <path d="M12 4c2.2 2.2 3.2 5 3.2 8s-1 5.8-3.2 8c-2.2-2.2-3.2-5-3.2-8s1-5.8 3.2-8Z" />
+        </svg>
+      </button>
+      <el-dropdown
+        v-if="platformAccountChip"
+        class="workbench-rail-account-dropdown"
+        trigger="click"
+        placement="right-start"
+        @command="handleAccountCommand"
+      >
+        <button type="button" class="workbench-rail-account" :title="platformAccountTitle">
+          <span class="workbench-rail-account-avatar">
+            <img v-if="platformAccountAvatar" :src="platformAccountAvatar" alt="" />
+            <template v-else>{{ platformAccountInitial }}</template>
+          </span>
+        </button>
+        <el-dropdown-menu slot="dropdown">
+          <el-dropdown-item command="account" icon="el-icon-user">账号与积分</el-dropdown-item>
+          <el-dropdown-item command="settings" icon="el-icon-setting">工作台设置</el-dropdown-item>
+          <el-dropdown-item command="logout" icon="el-icon-switch-button" divided class="account-logout-item">退出登录</el-dropdown-item>
+        </el-dropdown-menu>
+      </el-dropdown>
+    </nav>
+    <aside v-show="!externalPageOpen" class="session-sidebar">
       <div class="session-head">
         <div class="current-agent-summary">
-          <div class="current-agent-avatar">
-            <img v-if="currentAgentAvatar" :src="currentAgentAvatar" :alt="currentAgent ? currentAgent.name : 'AgentHub'" />
-            <svg v-else class="agent-brand-mark" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 3l2.4 5.7L20 11l-5.6 2.3L12 19l-2.4-5.7L4 11l5.6-2.3L12 3z" />
-            </svg>
+          <div v-if="currentAgentHeaderAvatar" class="current-agent-avatar">
+            <img :src="currentAgentHeaderAvatar" :alt="currentAgent ? currentAgent.name : 'AgentHub'" />
           </div>
           <div class="current-agent-info">
             <div class="current-agent-title">
@@ -197,34 +247,26 @@
         </section>
       </div>
 
-      <div class="session-footer">
-        <div
-          v-if="platformAccountChip"
-          class="sidebar-account"
-          :title="platformAccountTitle"
-          @click="openAccountPanel"
-        >
-          <span class="sidebar-account-avatar">
-            <img v-if="platformAccountAvatar" :src="platformAccountAvatar" alt="" />
-            <template v-else>{{ platformAccountInitial }}</template>
-          </span>
-          <span class="sidebar-account-meta">
-            <span class="sidebar-account-name">{{ platformAccountName }}</span>
-            <span class="sidebar-account-credit">{{ platformAccountCredit }}</span>
-          </span>
-        </div>
-        <template v-else>
+      <div v-if="!platformAccountChip" class="session-footer">
+        <div class="session-status">
           <span class="status-dot" :class="{ ok: backendConnected }"></span>
           <span class="status-text">{{ backendConnected ? '本地服务已连接' : '本地服务未连接' }}</span>
-        </template>
-        <el-button size="mini" icon="el-icon-setting" circle title="工作台设置" @click="settingsOpen = true" />
+        </div>
       </div>
     </aside>
 
-    <SkillManager v-if="skillManagerOpen" />
+    <SkillManager v-if="skillManagerOpen && !externalPageOpen" />
+    <main v-if="externalPageOpen" class="external-page-panel">
+      <webview
+        ref="externalWebview"
+        class="external-page-frame"
+        :src="externalPageUrl"
+        allowpopups
+      ></webview>
+    </main>
     <main
       ref="chatMain"
-      v-show="!skillManagerOpen"
+      v-show="!skillManagerOpen && !externalPageOpen"
       class="chat-main"
       :class="{ 'has-preview-panel': previewPanelVisible }"
       :style="previewPanelStyle"
@@ -680,10 +722,12 @@ import { request } from '../../api/client'
 import { deleteWorkspace, fetchWorkspaces, renameWorkspace } from '../../api/workspace'
 import agentLogo from '../../assets/agent-logo.png'
 import deepseekLogo from '../../assets/deepseek.svg'
+import glmLogo from '../../assets/glm.svg'
 import openaiLogo from '../../assets/openai.svg'
 import { APP_NAME, APP_TAG } from '../../constants/appMeta'
 
 const COMPOSER_MAX_HEIGHT = 140
+const EXTERNAL_OPEN_AGENT_URL = 'http://172.16.114.23:8999/#/openAgent'
 const MODE_KEY = 'agentforge.render.mode'
 const PREVIEW_PANEL_WIDTH_KEY = 'agentforge.preview.panelWidth'
 
@@ -781,8 +825,24 @@ export default {
     previewSaveDirty: false,
     previewPanelWidth: Number(localStorage.getItem(PREVIEW_PANEL_WIDTH_KEY)) || 0,
     // 平台账号（左下角展示；由 AccountPanel 广播 /api/account/status 维护）
-    platformAccount: null
+    platformAccount: null,
+    externalPageOpen: false,
+    externalPageUrl: EXTERNAL_OPEN_AGENT_URL
   }),
+  watch: {
+    externalPageUrl(nextUrl) {
+      this.$nextTick(() => {
+        const webview = this.$refs.externalWebview
+        if (webview && typeof webview.loadURL === 'function') {
+          try {
+            webview.loadURL(nextUrl)
+          } catch (_error) {
+            webview.setAttribute('src', nextUrl)
+          }
+        }
+      })
+    }
+  },
   computed: {
     platformAccountChip() {
       return (
@@ -888,6 +948,11 @@ export default {
     currentAgentAvatar() {
       const avatar = this.currentAgent && this.currentAgent.avatar
       if (!avatar || avatar === '/logo.png') return this.brandLogo
+      return avatar
+    },
+    currentAgentHeaderAvatar() {
+      const avatar = this.currentAgent && this.currentAgent.avatar
+      if (!avatar || avatar === '/logo.png' || avatar === this.brandLogo) return ''
       return avatar
     },
     canChat() {
@@ -1070,6 +1135,14 @@ export default {
     }
   },
   created() {
+    if (window.electronAPI && window.electronAPI.onExternalOpen) {
+      this.offExternalOpen = window.electronAPI.onExternalOpen((url) => {
+        if (!url) return
+        this.skillManagerOpen = false
+        this.externalPageUrl = url
+        this.externalPageOpen = true
+      })
+    }
     window.addEventListener('platform-account-changed', this.reloadPlatformModels)
     if (platformConf.enabled) {
       this.loadPlatformAccount()
@@ -1090,6 +1163,10 @@ export default {
     })
   },
   beforeDestroy() {
+    if (this.offExternalOpen) {
+      this.offExternalOpen()
+      this.offExternalOpen = null
+    }
     window.removeEventListener('platform-account-changed', this.reloadPlatformModels)
     if (platformConf.enabled) {
       window.removeEventListener('platform-account-changed', this.onAccountChanged)
@@ -1113,6 +1190,18 @@ export default {
       if (event && event.detail) this.platformAccount = event.detail
       else this.loadPlatformAccount()
     },
+    handleAccountCommand(command) {
+      if (command === "account") {
+        this.openAccountPanel();
+      } else if (command === "settings") {
+        this.settingsOpen = true;
+      } else if (command === "logout") {
+        this.logoutAccount();
+      }
+    },
+    logoutAccount() {
+      window.dispatchEvent(new CustomEvent("platform-account-logout"));
+    },
     openAccountPanel() {
       window.dispatchEvent(new Event('platform-account-open'))
     },
@@ -1133,6 +1222,7 @@ export default {
     modelLogo(model) {
       const identity = [model && model.name, model && model.modelName].filter(Boolean).join(' ').toLowerCase()
       if (identity.includes('gpt') || identity.includes('openai')) return openaiLogo
+      if (identity.includes('glm') || identity.includes('zhipu') || identity.includes('智谱')) return glmLogo
       return identity.includes('deepseek') ? deepseekLogo : ''
     },
     async bootstrap() {
@@ -1442,7 +1532,30 @@ export default {
         this.forkTargetId = null
       }
     },
+    showWorkbench() {
+      this.externalPageOpen = false
+    },
+    toggleExternalPage() {
+      if (this.externalPageOpen && this.externalPageUrl === EXTERNAL_OPEN_AGENT_URL) {
+        this.externalPageOpen = false
+        return
+      }
+      this.skillManagerOpen = false
+      this.externalPageUrl = EXTERNAL_OPEN_AGENT_URL
+      this.externalPageOpen = true
+    },
+    onRailKeydown(event) {
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+      const tabs = Array.from(this.$el.querySelectorAll('.workbench-rail-tab'))
+      if (!tabs.length) return
+      event.preventDefault()
+      const currentIndex = tabs.indexOf(document.activeElement)
+      const step = event.key === 'ArrowDown' ? 1 : -1
+      const nextTab = tabs[(currentIndex + step + tabs.length) % tabs.length]
+      if (nextTab) nextTab.focus()
+    },
     newChat() {
+      this.externalPageOpen = false
       this.flushSessionContextUpdate()
       this.flushPreviewStateSave()
       this.contextSyncPaused = false
@@ -1673,6 +1786,7 @@ export default {
       }
     },
     openSkillManager() {
+      this.externalPageOpen = false
       // 任务执行中也可查看技能：只切换右侧视图，不打断进行中的会话流。
       this.skillManagerOpen = !this.skillManagerOpen
       if (this.skillManagerOpen) this.closeSkillShortcut()

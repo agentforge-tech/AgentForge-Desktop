@@ -6,6 +6,7 @@ import router from './router'
 import './styles/app.css'
 import './styles/chat.css'
 
+Vue.config.ignoredElements = ['webview']
 Vue.use(ElementUI, { size: 'small' })
 
 new Vue({

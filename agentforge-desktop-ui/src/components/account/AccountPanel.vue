@@ -3,6 +3,7 @@
     <section v-if="checking || !account.loggedIn" class="account-gate">
       <div v-if="checking" class="account-loading"><i class="el-icon-loading" /> 正在验证登录状态…</div>
       <div v-else class="account-auth-shell">
+
         <aside class="account-auth-showcase">
           <div class="account-showcase-brand">
             <img class="account-showcase-logo" src="/logo.png" alt="" />
@@ -174,12 +175,14 @@ export default {
     this.refresh();
     window.addEventListener('platform-account-open', this.openPanel);
     window.addEventListener('platform-account-unauthorized', this.expired);
+    window.addEventListener('platform-account-logout', this.logout);
     this.timer = setInterval(() => { if (this.account.loggedIn && !this.busy) this.refresh(false); }, 60000);
   },
   beforeDestroy() {
     clearInterval(this.timer);
     window.removeEventListener('platform-account-open', this.openPanel);
     window.removeEventListener('platform-account-unauthorized', this.expired);
+    window.removeEventListener('platform-account-logout', this.logout);
   },
   methods: {
     // 广播账号状态（带 payload），供工作台左下角账号芯片等处消费
