@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, shell, dialog, Menu, clipboard, net as electronNet, protocol } from 'electron'
+import { app, BrowserWindow, ipcMain, shell, dialog, Menu, clipboard, net as electronNet, protocol, safeStorage } from 'electron'
 import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import fs from 'node:fs'
@@ -487,11 +487,64 @@ function systemSettingsPath() {
   return path.join(desktopRootDir(), 'conf', 'settings.json')
 }
 
+function loginCredentialPath() {
+  return path.join(desktopRootDir(), 'conf', 'login-credential.json')
+}
+
+function readLoginCredential() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(loginCredentialPath(), 'utf8'))
+    if (!raw || typeof raw.username !== 'string' || !raw.username) return null
+    let password = ''
+    if (raw.password) {
+      if (raw.encrypted && safeStorage.isEncryptionAvailable()) {
+        password = safeStorage.decryptString(Buffer.from(raw.password, 'base64'))
+      } else if (!raw.encrypted) {
+        password = raw.password
+      }
+    }
+    return { username: raw.username, password }
+  } catch (_error) {
+    return null
+  }
+}
+
+function saveLoginCredential(payload) {
+  const username = String(payload?.username || '').trim()
+  const password = String(payload?.password || '')
+  const target = loginCredentialPath()
+  if (!username) {
+    clearLoginCredential()
+    return null
+  }
+  const data = { username }
+  if (password) {
+    if (safeStorage.isEncryptionAvailable()) {
+      data.password = safeStorage.encryptString(password).toString('base64')
+      data.encrypted = true
+    } else {
+      data.password = password
+      data.encrypted = false
+    }
+  }
+  fs.mkdirSync(path.dirname(target), { recursive: true })
+  fs.writeFileSync(target, `${JSON.stringify(data, null, 2)}\n`, { encoding: 'utf8', mode: 0o600 })
+  return { username, password }
+}
+
+function clearLoginCredential() {
+  try {
+    fs.rmSync(loginCredentialPath(), { force: true })
+  } catch (_error) {
+    // 忽略
+  }
+}
+
 const DEFAULT_SETTINGS = {
   interactionModeSupport: false,
   taskCompletionReminder: true,
-  // 计划看板中的上下文面板默认关闭，开启后才在右上角计划面板展示。
-  showContextPanel: false,
+  // 计划看板中的上下文面板默认开启，用户可显式关闭。
+  showContextPanel: true,
   // 能力增强状态快照：仅用于设置页秒开时避免闪烁，事实以每次检测结果为准。
   enhancements: {}
 }
@@ -520,8 +573,8 @@ function normalizeSettings(value) {
     interactionModeSupport: input.interactionModeSupport === true,
     // 任务完成提醒默认开启：只有用户显式关闭（写入 false）才不提醒。
     taskCompletionReminder: input.taskCompletionReminder !== false,
-    // 上下文面板默认关闭：只有用户显式开启（写入 true）才展示。
-    showContextPanel: input.showContextPanel === true,
+    // 上下文面板默认开启：只有用户显式关闭（写入 false）才隐藏。
+    showContextPanel: input.showContextPanel !== false,
     enhancements: normalizeEnhancements(input.enhancements)
   }
 }
@@ -700,6 +753,12 @@ function registerIpc() {
     runtime: backend.external ? 'external-java' : 'embedded-java'
   }))
   ipcMain.handle('local-agent:read-system-settings', () => readSystemSettingsFile())
+  ipcMain.handle('local-agent:read-login-credential', () => readLoginCredential())
+  ipcMain.handle('local-agent:save-login-credential', (_event, payload) => saveLoginCredential(payload))
+  ipcMain.handle('local-agent:clear-login-credential', () => {
+    clearLoginCredential()
+    return true
+  })
   ipcMain.handle('local-agent:save-system-settings', async (_event, settings) => {
     const target = systemSettingsPath()
     const normalized = normalizeSettings(settings)

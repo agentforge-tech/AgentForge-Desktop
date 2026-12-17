@@ -2,6 +2,8 @@ package cloud.changlu.agentforge.desktop.modules.account.service.impl;
 
 import cloud.changlu.agentforge.desktop.config.DesktopProperties;
 import cloud.changlu.agentforge.desktop.modules.account.domain.req.AccountLoginReq;
+import cloud.changlu.agentforge.desktop.modules.account.domain.req.AccountRegisterReq;
+import cloud.changlu.agentforge.desktop.modules.account.domain.req.AccountResetPasswordReq;
 import cloud.changlu.agentforge.desktop.modules.account.domain.vo.AccountConfigVo;
 import cloud.changlu.agentforge.desktop.modules.account.context.AccountTokenContext;
 import cloud.changlu.agentforge.desktop.modules.account.domain.vo.AccountStatusVo;
@@ -13,7 +15,10 @@ import cloud.changlu.agentforge.desktop.store.DesktopConfigStore.ModelConfig;
 import cloud.changlu.agentforge.desktop.store.DesktopConfigStore.PlatformModelConfig;
 import cloud.changlu.agentforge.model.registry.enums.LlmEnum;
 import com.dtstack.ai.chat.sdk.SdkException;
+import feign.FeignException;
 import com.dtstack.ai.chat.sdk.domain.req.GatewayLoginReq;
+import com.dtstack.ai.chat.sdk.domain.req.GatewayRegisterReq;
+import com.dtstack.ai.chat.sdk.domain.req.GatewayResetPasswordReq;
 import com.dtstack.ai.chat.sdk.domain.vo.*;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -85,6 +90,15 @@ public class AccountServiceImpl implements IAccountService {
                 throw new AccountUnauthorizedException("登录已失效或账号已禁用，请重新登录");
             }
             throw new IllegalArgumentException(e.getMessage());
+        } catch (FeignException e) {
+            if (current != null && (e.status() == 401 || e.status() == 403)) {
+                expire(current);
+                throw new AccountUnauthorizedException("登录已失效或账号已禁用，请重新登录");
+            }
+            if (e.status() == 404) {
+                throw new IllegalArgumentException("平台接口不存在，请检查后台版本");
+            }
+            throw new IllegalArgumentException("平台请求失败，请稍后重试");
         }
     }
 
@@ -153,6 +167,54 @@ public class AccountServiceImpl implements IAccountService {
         out.expiresIn = tokenExpireSeconds(result);
         out.credit = credit(saved, token);
         return out;
+    }
+
+    @Override
+    public void register(AccountRegisterReq req) {
+        if (!platformEnabled()) throw new IllegalArgumentException("平台功能未启用");
+        if (req == null) throw new IllegalArgumentException("注册信息不能为空");
+        String base = rootUrl(properties.getAccount().getPlatformBaseUrl());
+        String email = text(req.getEmail()).trim();
+        String username = text(req.getUsername()).trim();
+        if (username.isEmpty()) username = email;
+        GatewayRegisterReq sdkReq = new GatewayRegisterReq(
+                username,
+                email,
+                text(req.getNickname()).trim(),
+                text(req.getPassword()),
+                text(req.getConfirmPassword()),
+                text(req.getEmailCode()).trim());
+        invoke(null, () -> {
+            new AccountSdkClients(base, null).authClient().register(sdkReq);
+            return null;
+        });
+    }
+
+    @Override
+    public void sendEmailCode(String email, String codeType) {
+        if (!platformEnabled()) throw new IllegalArgumentException("平台功能未启用");
+        String base = rootUrl(properties.getAccount().getPlatformBaseUrl());
+        String resolved = codeType == null || codeType.trim().isEmpty() ? "REGISTER" : codeType.trim();
+        invoke(null, () -> {
+            new AccountSdkClients(base, null).authClient().sendEmailCode(email, resolved);
+            return null;
+        });
+    }
+
+    @Override
+    public void resetPassword(AccountResetPasswordReq req) {
+        if (!platformEnabled()) throw new IllegalArgumentException("平台功能未启用");
+        if (req == null) throw new IllegalArgumentException("重置信息不能为空");
+        String base = rootUrl(properties.getAccount().getPlatformBaseUrl());
+        GatewayResetPasswordReq sdkReq = new GatewayResetPasswordReq(
+                text(req.getEmail()).trim(),
+                text(req.getEmailCode()).trim(),
+                text(req.getPassword()),
+                text(req.getConfirmPassword()));
+        invoke(null, () -> {
+            new AccountSdkClients(base, null).authClient().resetPassword(sdkReq);
+            return null;
+        });
     }
 
     @Override

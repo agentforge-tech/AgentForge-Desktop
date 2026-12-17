@@ -1,6 +1,8 @@
 package cloud.changlu.agentforge.desktop.modules.account.service;
 
 import cloud.changlu.agentforge.desktop.modules.account.domain.req.AccountLoginReq;
+import cloud.changlu.agentforge.desktop.modules.account.domain.req.AccountRegisterReq;
+import cloud.changlu.agentforge.desktop.modules.account.domain.req.AccountResetPasswordReq;
 import cloud.changlu.agentforge.desktop.modules.account.domain.vo.AccountConfigVo;
 import cloud.changlu.agentforge.desktop.modules.account.domain.vo.AccountStatusVo;
 import cloud.changlu.agentforge.desktop.store.DesktopConfigStore.ModelConfig;
@@ -44,6 +46,15 @@ public interface IAccountService {
      * （携带面向用户的提示信息）。
      */
     AccountStatusVo login(AccountLoginReq req);
+
+    /** 注册平台账号。 */
+    void register(AccountRegisterReq req);
+
+    /** 发送注册邮箱验证码。 */
+    void sendEmailCode(String email, String codeType);
+
+    /** 通过邮箱验证码重置密码。 */
+    void resetPassword(AccountResetPasswordReq req);
 
     /**
      * 返回账号状态。本地会话有效时附带用户信息、Key 缺失标记与积分

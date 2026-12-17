@@ -20,6 +20,7 @@ public class DesktopProperties {
     private String shell = "";
     private final Account account = new Account(true, "http://127.0.0.1:17543");
     private final Model model = new Model();
+    private final Skills skills = new Skills();
 
     /** 模型调用配置。 */
     public static class Model {
@@ -40,6 +41,26 @@ public class DesktopProperties {
 
     public Model getModel() {
         return model;
+    }
+
+    /** 内置 Skill 同步配置。 */
+    public static class Skills {
+        /** 内置 Skill 目录名前缀；默认 ags-。 */
+        private String builtinPrefix = "ags-";
+
+        public String getBuiltinPrefix() {
+            return builtinPrefix == null || builtinPrefix.trim().isEmpty()
+                    ? "ags-"
+                    : builtinPrefix.trim();
+        }
+
+        public void setBuiltinPrefix(String builtinPrefix) {
+            this.builtinPrefix = builtinPrefix;
+        }
+    }
+
+    public Skills getSkills() {
+        return skills;
     }
 
     /** 平台账号接入配置：是否配置了统一后台，以及登录表单预填的后台根地址。 */

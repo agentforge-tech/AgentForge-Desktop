@@ -281,7 +281,7 @@ export default {
     systemForm: {
       interactionModeSupport: false,
       taskCompletionReminder: true,
-      showContextPanel: false
+      showContextPanel: true
     },
     enhancements: [],
     enhancementsLoaded: false,
@@ -360,12 +360,12 @@ export default {
         this.models = (await fetchModels()) || []
         this.systemForm.interactionModeSupport = false
         this.systemForm.taskCompletionReminder = true
-        this.systemForm.showContextPanel = false
+        this.systemForm.showContextPanel = true
         if (window.electronAPI && window.electronAPI.readSystemSettings) {
           const systemSettings = await window.electronAPI.readSystemSettings()
           this.systemForm.interactionModeSupport = systemSettings?.interactionModeSupport === true
           this.systemForm.taskCompletionReminder = systemSettings?.taskCompletionReminder !== false
-          this.systemForm.showContextPanel = systemSettings?.showContextPanel === true
+          this.systemForm.showContextPanel = systemSettings?.showContextPanel !== false
         }
         if (this.aid) {
           const agent = await getAgent(this.aid)
@@ -400,7 +400,7 @@ export default {
         if (saved) {
           this.systemForm.interactionModeSupport = saved.interactionModeSupport === true
           this.systemForm.taskCompletionReminder = saved.taskCompletionReminder !== false
-          this.systemForm.showContextPanel = saved.showContextPanel === true
+          this.systemForm.showContextPanel = saved.showContextPanel !== false
         }
         this.$message.success('系统配置已保存')
         this.$emit('system-saved', saved || { ...this.systemForm })

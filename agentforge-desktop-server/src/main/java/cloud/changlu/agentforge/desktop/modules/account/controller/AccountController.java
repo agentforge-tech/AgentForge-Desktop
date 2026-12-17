@@ -2,6 +2,8 @@ package cloud.changlu.agentforge.desktop.modules.account.controller;
 
 import cloud.changlu.agentforge.desktop.modules.account.domain.req.AccountKeySetReq;
 import cloud.changlu.agentforge.desktop.modules.account.domain.req.AccountLoginReq;
+import cloud.changlu.agentforge.desktop.modules.account.domain.req.AccountRegisterReq;
+import cloud.changlu.agentforge.desktop.modules.account.domain.req.AccountResetPasswordReq;
 import cloud.changlu.agentforge.desktop.modules.account.domain.vo.AccountConfigVo;
 import cloud.changlu.agentforge.desktop.modules.account.domain.vo.AccountStatusVo;
 import cloud.changlu.agentforge.desktop.modules.account.service.IAccountService;
@@ -40,6 +42,23 @@ public class AccountController {
     }
 
     /** 客户端清理本地 Token 后调用；仅清理本地账号资料与运行时缓存。 */
+    @PostMapping("/register")
+    public void register(@RequestBody AccountRegisterReq req) {
+        account.register(req);
+    }
+
+    @PostMapping("/send-email-code")
+    public void sendEmailCode(
+            @RequestParam("email") String email,
+            @RequestParam(value = "codeType", required = false) String codeType) {
+        account.sendEmailCode(email, codeType);
+    }
+
+    @PostMapping("/reset-password")
+    public void resetPassword(@RequestBody AccountResetPasswordReq req) {
+        account.resetPassword(req);
+    }
+
     @PostMapping("/logout")
     public void logout() {
         account.logout();

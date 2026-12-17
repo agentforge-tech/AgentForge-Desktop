@@ -61,7 +61,7 @@ export default {
   data() {
     const total = this.state && this.state.summary ? this.state.summary.total : 0
     return {
-      open: total > 0,
+      open: total > 0 || this.showContext,
       userToggled: false,
       contextOpen: true
     }
@@ -100,7 +100,11 @@ export default {
   watch: {
     hasTodos(value) {
       if (this.userToggled) return
-      this.open = value
+      this.open = value || this.showContext
+    },
+    showContext(value) {
+      if (this.userToggled) return
+      this.open = this.hasTodos || value
     }
   },
   methods: {

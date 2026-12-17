@@ -242,3 +242,62 @@
 
 - 旧名称：`AgentForge Desktop` / `AgentHub Desktop` / `AgentForge 助手` / 空 → `AgentHub 袋宝工作台`
 - 旧欢迎语：`有问题，找AgentForge` / `有问题，找 AgentHub` / `有问题，找AgentHub Desktop` / `有问题，找袋宝` → `袋宝在，问题有解`
+
+
+---
+
+## 13. 内置 Skills 自动安装（2026-12-17 补充）
+
+### 13.1 改动模块项
+
+| 模块项 | 改动 |
+| --- | --- |
+| 资源目录 | `agentforge-desktop-server/src/main/resources/skills/*.zip` |
+| 启动安装器 | 新增 `BuiltinSkillInstaller`，应用启动时扫描并覆盖安装内置 Skill |
+| 解压工具 | 新增 `SkillArchiveExtractor`，手动导入与内置安装共用安全校验 |
+| 前缀配置 | `agentforge.desktop.skills.builtin-prefix`，默认 `ags-` |
+| 清理规则 | 只管理 `ags-*`；已下线内置 Skill 自动删除；用户 Skill 不触碰 |
+| 日志 | 统一 `[builtin-skills]` 前缀，打印扫描、安装、删除、失败等核心步骤 |
+
+### 13.2 行为说明
+
+- 每次启动主动扫描 `classpath:skills/*.zip`，按文件名顺序依次解压覆盖。
+- 不引入 `manifest.json`、版本状态文件等额外机制。
+- 已存在的 `ags-*` 目录先删除再安装。
+- 本次 ZIP 中不存在的 `ags-*` 目录视为已下线并删除。
+- 解压使用 staging + 原子移动，失败不影响其它 Skill。
+- ZIP 安全校验：路径穿越、大小、文件数、`SKILL.md`、`.DS_Store`/`__MACOSX`。
+
+### 13.3 验证
+
+- `BuiltinSkillInstallerTest`：2/2 通过
+- `agentforge-desktop-server` 编译通过
+
+---
+
+## 14. 登录页注册入口（2026-12-17 补充）
+
+### 14.1 改动模块项
+
+| 模块项 | 改动 |
+| --- | --- |
+| AgentHub Server | 新增 `/open/v1/auth/register`、`/open/v1/auth/send-email-code` |
+| AgentHub SDK | `IGatewayAuthClient` 新增注册与邮箱验证码方法 |
+| 桌面 Server | `IAccountService`、`AccountController` 新增 `/api/account/register`、`/api/account/send-email-code` |
+| 桌面 UI | 登录页增加「登录 / 注册」Tab 与注册表单 |
+| 桌面 API | `src/api/account/index.js` 新增注册与验证码调用 |
+
+### 14.2 行为说明
+
+- 注册字段：花名、邮箱、邮箱验证码、密码、确认密码。
+- 邮箱验证码支持 300 秒倒计时。
+- 注册成功后自动切回登录并回填邮箱。
+- 注册失败展示 AgentHub 返回的业务提示。
+- 注册接口无需登录态；JWT 过滤器已放行对应开放接口。
+
+### 14.3 验证
+
+- AgentHub SDK 集成测试：5/5 通过
+- AgentHub Server 编译通过
+- 桌面 Server 编译通过
+- 桌面 UI 构建通过

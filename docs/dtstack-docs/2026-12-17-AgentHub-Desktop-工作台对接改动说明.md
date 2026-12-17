@@ -265,3 +265,89 @@ AGENTFORGE_DESKTOP_ACCOUNT_BASE_URL=http://127.0.0.1:8999
 2. 登录后首次初始化积分账户默认 100 积分，由 AgentHub 侧发放。
 3. 账号接口路径未变化，渲染进程无需调整 `/api/account/*` 调用。
 4. 头像为可选字段；旧账号未配置头像时继续显示昵称首字母。
+
+
+---
+
+## 10. 内置 Skills 安装
+
+本次同时补充了桌面端内置 Skill 的启动安装机制：
+
+- 资源目录：`agentforge-desktop-server/src/main/resources/skills/*.zip`
+- 启动时由 `BuiltinSkillInstaller` 扫描并安装到 `~/.agenthub-desktop/skills`
+- 默认只管理 `ags-` 前缀 Skill，可通过 `agentforge.desktop.skills.builtin-prefix` 调整
+- 每次启动按文件名顺序覆盖安装，已下线 `ags-*` 自动清理，用户 Skill 不受影响
+- 不使用 manifest/state 文件，核心步骤统一打印 `[builtin-skills]` 日志
+
+详细方案见：`2026-12-17-AgentHub-Desktop-内置Skills增量同步方案.md`
+
+---
+
+## 11. 登录页注册能力
+
+桌面工作台登录页已支持与 `dt-ai-chat-ui` 类似的注册流程。
+
+### 11.1 改动模块项
+
+| 模块项 | 改动 |
+| --- | --- |
+| AgentHub 开放接口 | 新增 `/open/v1/auth/register`、`/open/v1/auth/send-email-code` |
+| AgentHub SDK | `IGatewayAuthClient` 新增 `register`、`sendEmailCode` |
+| 桌面 Server | `IAccountService` / `AccountController` 新增注册与邮箱验证码接口 |
+| 桌面 UI | `AccountLoginForm.vue` 增加「登录 / 注册」Tab、花名、邮箱、验证码、密码与确认密码 |
+| 桌面 API | `src/api/account/index.js` 新增 `register`、`sendEmailCode` |
+
+### 11.2 桌面端接口
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| `POST` | `/api/account/register` | 注册平台账号 |
+| `POST` | `/api/account/send-email-code?email=...&codeType=REGISTER` | 发送注册邮箱验证码 |
+
+底层调用：
+
+```text
+/api/account/register
+  → IGatewayAuthClient.register(GatewayRegisterReq)
+  → POST /open/v1/auth/register
+
+/api/account/send-email-code
+  → IGatewayAuthClient.sendEmailCode(email, REGISTER)
+  → POST /open/v1/auth/send-email-code
+```
+
+### 11.3 UI 行为
+
+- 登录页新增「登录 / 注册」Tab。
+- 注册字段：花名、邮箱、邮箱验证码、密码、确认密码。
+- 邮箱验证码支持 300 秒倒计时。
+- 注册成功后自动切回登录 Tab，并回填邮箱。
+- 注册失败时展示 AgentHub 返回的业务提示。
+
+### 11.4 验证
+
+- AgentHub SDK `GatewaySdkClientTest`：5/5 通过
+- AgentHub Server 编译通过
+- AgentForge Desktop Server 编译通过
+- AgentForge Desktop UI `npm run build` 通过
+
+---
+
+## 12. 登录 / 注册页视觉优化
+
+登录门禁页改为左右分栏的工作台风格：
+
+| 区域 | 内容 |
+| --- | --- |
+| 左侧品牌区 | AgentHub 袋宝工作台 Logo、产品名、本地 AI Agent 工作台定位 |
+| 左侧能力区 | 模型网关、Agent 工作台、内置 Skills、本地安全 |
+| 左侧主文案 | 把任务装进袋子，袋宝帮你一件件搞定 |
+| 右侧表单区 | 登录 / 注册 Tab、账号密码、花名、邮箱验证码、确认密码 |
+| 响应式 | 窄窗口自动隐藏左侧展示，仅保留表单 |
+
+保留原有行为：
+
+- 登录态检查与自动刷新
+- 登录失败提示与重新验证入口
+- 注册成功自动切回登录并回填邮箱
+- 平台头像、积分与账号信息展示

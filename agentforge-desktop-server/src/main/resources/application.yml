@@ -39,6 +39,9 @@ agentforge:
     model:
       # 单次模型请求读超时（秒）：默认 600s=10分钟；避免 provider/网络卡死导致长时间挂起
       timeout-seconds: ${AGENTFORGE_DESKTOP_MODEL_TIMEOUT_SECONDS:600}
+    skills:
+      # 内置 Skill 目录名前缀；默认 ags-，仅此前缀的 Skill 会被内置同步管理
+      builtin-prefix: ${AGENTFORGE_DESKTOP_SKILLS_BUILTIN_PREFIX:ags-}
     schedule:
       # 定时任务状态轮询间隔（毫秒）：默认 1000ms=1秒，运行时下限 200ms
       run-poll-interval-ms: ${AGENTFORGE_DESKTOP_SCHEDULE_RUN_POLL_INTERVAL_MS:1000}

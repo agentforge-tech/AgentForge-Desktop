@@ -11,6 +11,15 @@ contextBridge.exposeInMainWorld('electronAPI', {
   saveSystemSettings(settings) {
     return ipcRenderer.invoke('local-agent:save-system-settings', settings)
   },
+  readLoginCredential() {
+    return ipcRenderer.invoke('local-agent:read-login-credential')
+  },
+  saveLoginCredential(credential) {
+    return ipcRenderer.invoke('local-agent:save-login-credential', credential)
+  },
+  clearLoginCredential() {
+    return ipcRenderer.invoke('local-agent:clear-login-credential')
+  },
   openPath(target) {
     return ipcRenderer.invoke('local-agent:open-path', target)
   },

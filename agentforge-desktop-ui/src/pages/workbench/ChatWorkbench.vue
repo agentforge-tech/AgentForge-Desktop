@@ -730,7 +730,7 @@ export default {
     sessionRefreshTimer: null,
     mode: localStorage.getItem(MODE_KEY) || DEFAULT_RENDER_MODE,
     interactionModeSupport: false,
-    showContextPanel: false,
+    showContextPanel: true,
     settingsOpen: false,
     backendConnected: false,
     workspace: '',
@@ -2941,7 +2941,7 @@ export default {
     },
     applySystemSettings(settings) {
       this.interactionModeSupport = settings?.interactionModeSupport === true
-      this.showContextPanel = settings?.showContextPanel === true
+      this.showContextPanel = settings?.showContextPanel !== false
       // 配置关闭时回到默认发布模式，并清掉本地偏好，避免下次启动又恢复成调试模式。
       if (!this.interactionModeSupport) {
         localStorage.removeItem(MODE_KEY)

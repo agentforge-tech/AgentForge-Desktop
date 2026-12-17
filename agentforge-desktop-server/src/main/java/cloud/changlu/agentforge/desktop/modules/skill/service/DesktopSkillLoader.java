@@ -3,6 +3,7 @@ package cloud.changlu.agentforge.desktop.modules.skill.service;
 import cloud.changlu.agentforge.desktop.config.DesktopProperties;
 import cloud.changlu.agentforge.desktop.modules.skill.api.SkillLoader;
 import cloud.changlu.agentforge.desktop.modules.skill.api.SkillMetadata;
+import cloud.changlu.agentforge.desktop.modules.skill.util.SkillArchiveExtractor;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -22,8 +23,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
 
 @Service
 public class DesktopSkillLoader implements SkillLoader {
@@ -118,8 +117,8 @@ public class DesktopSkillLoader implements SkillLoader {
         try {
             Files.createDirectories(globalRoot());
             if (zip) {
-                extractZip(original, extraction);
-                source = locateExtractedSkill(extraction);
+                SkillArchiveExtractor.extractZip(original, extraction);
+                source = SkillArchiveExtractor.locateExtractedSkill(extraction);
             }
             if (!Files.isDirectory(source) || !Files.isRegularFile(source.resolve(SKILL_FILE))) {
                 throw new IllegalArgumentException("所选内容不是有效 Skill，缺少 SKILL.md");
@@ -152,54 +151,6 @@ public class DesktopSkillLoader implements SkillLoader {
             deleteQuietly(temporary);
             deleteQuietly(extraction);
         }
-    }
-
-    private static void extractZip(Path zipFile, Path destination) throws IOException {
-        Files.createDirectories(destination);
-        long totalBytes = 0L;
-        int fileCount = 0;
-        byte[] buffer = new byte[8192];
-        try (ZipInputStream input = new ZipInputStream(Files.newInputStream(zipFile))) {
-            ZipEntry entry;
-            while ((entry = input.getNextEntry()) != null) {
-                String entryName = entry.getName().replace('\\', '/');
-                if (entryName.startsWith("/") || entryName.indexOf('\0') >= 0) throw new IOException("ZIP 包含非法路径");
-                // normalize + startsWith 防止 ZIP Slip 将文件写到临时目录之外。
-                Path target = destination.resolve(entryName).normalize();
-                if (!target.startsWith(destination)) throw new IOException("ZIP 包含路径穿越内容");
-                if (entry.isDirectory()) {
-                    Files.createDirectories(target);
-                } else {
-                    fileCount++;
-                    if (fileCount > MAX_IMPORT_FILES) throw new IOException("Skill ZIP 文件数超过限制");
-                    Path parent = target.getParent();
-                    if (parent != null) Files.createDirectories(parent);
-                    try (java.io.OutputStream output = Files.newOutputStream(target)) {
-                        int read;
-                        while ((read = input.read(buffer)) >= 0) {
-                            if (read == 0) continue;
-                            totalBytes += read;
-                            if (totalBytes > MAX_IMPORT_BYTES) throw new IOException("Skill ZIP 解压后超过大小限制");
-                            output.write(buffer, 0, read);
-                        }
-                    }
-                }
-                input.closeEntry();
-            }
-        }
-    }
-
-    private static Path locateExtractedSkill(Path extraction) throws IOException {
-        // 同时兼容 SKILL.md 位于 ZIP 根目录或唯一顶层目录的常见打包方式。
-        if (Files.isRegularFile(extraction.resolve(SKILL_FILE))) return extraction;
-        List<Path> candidates = new ArrayList<Path>();
-        try (java.nio.file.DirectoryStream<Path> children = Files.newDirectoryStream(extraction)) {
-            for (Path child : children) {
-                if (Files.isDirectory(child) && Files.isRegularFile(child.resolve(SKILL_FILE))) candidates.add(child);
-            }
-        }
-        if (candidates.size() != 1) throw new IllegalArgumentException("Skill ZIP 必须在根目录或唯一顶层目录中包含 SKILL.md");
-        return candidates.get(0);
     }
 
     private static String stripZipSuffix(String fileName) {
