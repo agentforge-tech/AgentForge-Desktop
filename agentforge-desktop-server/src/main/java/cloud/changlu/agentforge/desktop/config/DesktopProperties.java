@@ -67,6 +67,8 @@ public class DesktopProperties {
     public static class Account {
         private boolean platformEnabled = false;
         private String platformBaseUrl = "";
+        /** 平台 Web 页面根地址：内嵌 AgentHub 页面使用，默认 http://127.0.0.1:81。 */
+        private String platformWebBaseUrl = "http://127.0.0.1:81";
 
         public Account(boolean platformEnabled, String platformBaseUrl) {
             this.platformEnabled = platformEnabled;
@@ -87,6 +89,14 @@ public class DesktopProperties {
 
         public void setPlatformBaseUrl(String platformBaseUrl) {
             this.platformBaseUrl = platformBaseUrl;
+        }
+
+        public String getPlatformWebBaseUrl() {
+            return platformWebBaseUrl;
+        }
+
+        public void setPlatformWebBaseUrl(String platformWebBaseUrl) {
+            this.platformWebBaseUrl = platformWebBaseUrl;
         }
     }
 

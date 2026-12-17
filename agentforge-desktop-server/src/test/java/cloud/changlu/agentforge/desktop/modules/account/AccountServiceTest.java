@@ -212,14 +212,15 @@ class AccountServiceTest {
     }
 
     @Test
-    void reusesValidSessionCacheAndKeepsKeyWhenBackendRejectsExpiredLogin() {
+    void reloadsModelsOnEveryCallAndKeepsKeyWhenBackendRejectsExpiredLogin() {
         account.login(credentials());
         AccountTokenContext.set("control-jwt");
         try {
             assertFalse(account.models().isEmpty());
             int afterModelFetch = calls.get();
             assertFalse(account.models().isEmpty());
-            assertEquals(afterModelFetch, calls.get());
+            // 不做本地时间缓存：每次调用都向平台拉取最新模型列表。
+            assertEquals(afterModelFetch + 1, calls.get());
 
             rejectCredit.set(true);
             assertThrows(AccountUnauthorizedException.class, account::credit);

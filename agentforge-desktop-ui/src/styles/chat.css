@@ -2947,6 +2947,157 @@
   background: #fef2f2;
 }
 
+.workbench-account-popover.el-popover {
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #e9edf3;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 14px 32px rgba(23, 43, 77, 0.14);
+}
+
+.workbench-account-popover .popper__arrow {
+  display: none;
+}
+
+.workbench-account-card {
+  padding: 0;
+}
+
+.workbench-account-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  background: #fff;
+}
+
+.workbench-account-profile-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #4c7df0, #6f4ff0);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.workbench-account-profile-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.workbench-account-profile-name {
+  overflow: hidden;
+  color: #1f2937;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workbench-account-divider {
+  height: 1px;
+  margin: 0 12px;
+  background: #eef1f6;
+}
+
+.workbench-account-menu-group {
+  padding: 6px;
+}
+
+.workbench-account-credit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 38px;
+  margin-bottom: 2px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: #f5f7fa;
+  color: #4b5563;
+  font-size: 13px;
+}
+
+.workbench-account-credit-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.workbench-account-credit-label i {
+  color: #4169e1;
+  font-size: 15px;
+}
+
+.workbench-account-credit b {
+  color: #1f2937;
+  font-size: 14px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.workbench-account-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 38px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #4b5563;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.workbench-account-menu-item i:first-child {
+  width: 16px;
+  flex: 0 0 16px;
+  color: #6b7280;
+  font-size: 15px;
+  text-align: center;
+}
+
+.workbench-account-menu-item span {
+  flex: 1;
+  min-width: 0;
+}
+
+.workbench-account-menu-item:hover {
+  background: #f3f6fb;
+}
+
+.workbench-account-menu-arrow {
+  color: #c2c8d2;
+  font-size: 11px;
+}
+
+.workbench-account-card > .workbench-account-menu-item.is-danger {
+  width: calc(100% - 12px);
+  margin: 4px 6px 8px;
+  color: #ef4444;
+}
+
+.workbench-account-card > .workbench-account-menu-item.is-danger i {
+  color: #ef4444;
+  font-size: 15px;
+}
+
+.workbench-account-card > .workbench-account-menu-item.is-danger:hover {
+  background: #fef2f2;
+}
+
 .external-page-panel {
   flex: 1;
   min-width: 0;

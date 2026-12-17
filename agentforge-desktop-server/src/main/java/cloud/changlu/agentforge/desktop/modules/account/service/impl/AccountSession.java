@@ -35,9 +35,6 @@ class AccountSession {
     @JsonIgnore
     List<ModelConfig> models = Collections.emptyList();
 
-    @JsonIgnore
-    long modelsFetchedAt;
-
     synchronized AccountSdkClients clients(String token) {
         String value = token == null ? "" : token;
         if (clients == null || !value.equals(clientsToken)) {

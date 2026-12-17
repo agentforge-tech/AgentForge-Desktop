@@ -86,8 +86,8 @@ public interface IAccountService {
 
     /**
      * 返回平台内置模型投影，映射为本地 ModelConfig（source=PLATFORM、
-     * 网关地址 = baseUrl + /v1、不落盘 models.json）。列表按 30 秒缓存，
-     * 平台模型共享给所有 Agent；未登录时返回空列表。
+     * 网关地址 = baseUrl + /v1、不落盘 models.json）。每次调用都会从平台
+     * 拉取最新列表；未登录或缺少 Token 时按会话已有数据兜底。
      */
     List<ModelConfig> models();
 }

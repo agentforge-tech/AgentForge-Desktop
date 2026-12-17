@@ -76,6 +76,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.on('local-agent:open-external-in-panel', listener)
     return () => ipcRenderer.removeListener('local-agent:open-external-in-panel', listener)
   },
+  setPlatformSession(payload) {
+    return ipcRenderer.invoke('local-agent:set-platform-session', payload)
+  },
+  clearPlatformSession(payload) {
+    return ipcRenderer.invoke('local-agent:clear-platform-session', payload)
+  },
   onBackendExit(callback) {
     const listener = (_event, payload) => callback(payload)
     ipcRenderer.on('local-agent:backend-exit', listener)

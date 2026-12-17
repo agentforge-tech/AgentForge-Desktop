@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, shell, dialog, Menu, clipboard, net as electronNet, protocol, safeStorage } from 'electron'
+import { app, BrowserWindow, ipcMain, shell, dialog, Menu, clipboard, net as electronNet, protocol, safeStorage, session } from 'electron'
 import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import fs from 'node:fs'
@@ -774,6 +774,60 @@ function registerIpc() {
     arch: process.arch,
     runtime: backend.external ? 'external-java' : 'embedded-java'
   }))
+  // 内嵌 AgentHub 前同步平台登录态：把桌面会话中的 JWT 写成平台域 Cookie，
+  // 避免 iframe/webview 打开后再次跳转登录页。
+  ipcMain.handle('local-agent:set-platform-session', async (_event, payload) => {
+    const rawUrl = String(payload?.url || payload?.origin || '').trim()
+    const token = String(payload?.token || '').trim()
+    if (!rawUrl || !token) return false
+    let origin
+    try {
+      origin = new URL(rawUrl).origin
+    } catch (_error) {
+      return false
+    }
+    if (!/^https?:$/.test(new URL(origin).protocol)) return false
+    const secure = origin.startsWith('https:')
+    const cookies = session.defaultSession.cookies
+    await cookies.set({
+      url: origin + '/',
+      name: 'Admin-Token',
+      value: token,
+      path: '/',
+      secure,
+      httpOnly: false
+    })
+    if (payload?.userId != null && String(payload.userId).trim()) {
+      await cookies.set({
+        url: origin + '/',
+        name: 'dt_user_id',
+        value: String(payload.userId).trim(),
+        path: '/',
+        secure,
+        httpOnly: false
+      })
+    }
+    return true
+  })
+  ipcMain.handle('local-agent:clear-platform-session', async (_event, payload) => {
+    const rawUrl = String(payload?.url || payload?.origin || '').trim()
+    if (!rawUrl) return false
+    let origin
+    try {
+      origin = new URL(rawUrl).origin
+    } catch (_error) {
+      return false
+    }
+    const cookies = session.defaultSession.cookies
+    for (const name of ['Admin-Token', 'dt_user_id']) {
+      try {
+        await cookies.remove(origin + '/', name)
+      } catch (_error) {
+        // 忽略单个 Cookie 清理失败
+      }
+    }
+    return true
+  })
   ipcMain.handle('local-agent:read-system-settings', () => readSystemSettingsFile())
   ipcMain.handle('local-agent:read-login-credential', () => readLoginCredential())
   ipcMain.handle('local-agent:save-login-credential', (_event, payload) => saveLoginCredential(payload))

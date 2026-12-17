@@ -48,7 +48,6 @@ import java.util.*;
 @Service
 public class AccountServiceImpl implements IAccountService {
     private static final long DEFAULT_TOKEN_EXPIRE_SECONDS = 86400L;
-    private static final long MODEL_CACHE_MILLIS = 30_000L;
 
     private final DesktopProperties properties;
     private final AccountSessionStore sessions;
@@ -68,6 +67,10 @@ public class AccountServiceImpl implements IAccountService {
     public AccountConfigVo platformConfig() {
         AccountConfigVo out = new AccountConfigVo();
         out.enabled = properties.getAccount().isPlatformEnabled();
+        String base = text(properties.getAccount().getPlatformBaseUrl()).trim();
+        out.platformBaseUrl = base.replaceAll("/+$", "");
+        String webBase = text(properties.getAccount().getPlatformWebBaseUrl()).trim();
+        out.platformWebBaseUrl = (webBase.isEmpty() ? "http://127.0.0.1:81" : webBase).replaceAll("/+$", "");
         return out;
     }
 
@@ -126,7 +129,6 @@ public class AccountServiceImpl implements IAccountService {
         if (session == current && current.valid) {
             current.valid = false;
             current.models = Collections.emptyList();
-            current.modelsFetchedAt = 0L;
             revision++;
         }
     }
@@ -308,13 +310,12 @@ public class AccountServiceImpl implements IAccountService {
         synchronized (current) {
             if (activeSession() != current) return Collections.emptyList();
             String token = AccountTokenContext.current();
+            // 未携带登录 Token 时无法请求平台，回退到当前会话已拉取的模型。
             if (token.isEmpty()) return new ArrayList<>(current.models);
-            if (System.currentTimeMillis() - current.modelsFetchedAt > MODEL_CACHE_MILLIS) {
-                current.models = projectModels(
-                        invoke(current, () -> current.clients(token).modelClient().models()),
-                        current.baseUrl);
-                current.modelsFetchedAt = System.currentTimeMillis();
-            }
+            // 每次调用都从平台拉取最新模型列表，不使用本地时间缓存。
+            current.models = projectModels(
+                    invoke(current, () -> current.clients(token).modelClient().models()),
+                    current.baseUrl);
             return activeSession() == current ? new ArrayList<>(current.models) : Collections.emptyList();
         }
     }

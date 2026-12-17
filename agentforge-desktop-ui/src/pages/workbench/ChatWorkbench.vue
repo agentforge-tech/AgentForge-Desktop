@@ -23,8 +23,8 @@
         class="workbench-rail-button workbench-rail-tab"
         :class="{ active: externalPageOpen }"
         :aria-current="externalPageOpen ? 'page' : null"
-        title="OpenAgent"
-        aria-label="OpenAgent"
+        title="Agent 广场"
+        aria-label="Agent 广场"
         @click="toggleExternalPage"
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -33,25 +33,53 @@
           <path d="M12 4c2.2 2.2 3.2 5 3.2 8s-1 5.8-3.2 8c-2.2-2.2-3.2-5-3.2-8s1-5.8 3.2-8Z" />
         </svg>
       </button>
-      <el-dropdown
+      <el-popover
         v-if="platformAccountChip"
+        v-model="accountMenuOpen"
         class="workbench-rail-account-dropdown"
-        trigger="click"
         placement="right-start"
-        @command="handleAccountCommand"
+        trigger="click"
+        popper-class="workbench-account-popover"
+        :width="228"
       >
-        <button type="button" class="workbench-rail-account" :title="platformAccountTitle">
+        <div class="workbench-account-card">
+          <div class="workbench-account-profile">
+            <span class="workbench-account-profile-avatar">
+              <img v-if="platformAccountAvatar" :src="platformAccountAvatar" alt="" />
+              <template v-else>{{ platformAccountInitial }}</template>
+            </span>
+            <span class="workbench-account-profile-name">{{ platformAccountName || platformAccountUsername || '平台账号' }}</span>
+          </div>
+          <div class="workbench-account-divider"></div>
+          <div class="workbench-account-menu-group">
+            <div class="workbench-account-credit">
+              <span class="workbench-account-credit-label"><i class="el-icon-coin"></i>积分余额</span>
+              <b>{{ platformAccountCreditAmount }}</b>
+            </div>
+            <button type="button" class="workbench-account-menu-item" @click="handleAccountMenuCommand('account')">
+              <i class="el-icon-user"></i>
+              <span>账号与积分</span>
+              <i class="el-icon-arrow-right workbench-account-menu-arrow"></i>
+            </button>
+            <button type="button" class="workbench-account-menu-item" @click="handleAccountMenuCommand('settings')">
+              <i class="el-icon-setting"></i>
+              <span>工作台设置</span>
+              <i class="el-icon-arrow-right workbench-account-menu-arrow"></i>
+            </button>
+          </div>
+          <div class="workbench-account-divider"></div>
+          <button type="button" class="workbench-account-menu-item is-danger" @click="handleAccountMenuCommand('logout')">
+            <i class="el-icon-switch-button"></i>
+            <span>退出登录</span>
+          </button>
+        </div>
+        <button slot="reference" type="button" class="workbench-rail-account" :title="platformAccountTitle">
           <span class="workbench-rail-account-avatar">
             <img v-if="platformAccountAvatar" :src="platformAccountAvatar" alt="" />
             <template v-else>{{ platformAccountInitial }}</template>
           </span>
         </button>
-        <el-dropdown-menu slot="dropdown">
-          <el-dropdown-item command="account" icon="el-icon-user">账号与积分</el-dropdown-item>
-          <el-dropdown-item command="settings" icon="el-icon-setting">工作台设置</el-dropdown-item>
-          <el-dropdown-item command="logout" icon="el-icon-switch-button" divided class="account-logout-item">退出登录</el-dropdown-item>
-        </el-dropdown-menu>
-      </el-dropdown>
+      </el-popover>
     </nav>
     <aside v-show="!externalPageOpen" class="session-sidebar">
       <div class="session-head">
@@ -256,14 +284,11 @@
     </aside>
 
     <SkillManager v-if="skillManagerOpen && !externalPageOpen" />
-    <main v-if="externalPageOpen" class="external-page-panel">
-      <webview
-        ref="externalWebview"
-        class="external-page-frame"
-        :src="externalPageUrl"
-        allowpopups
-      ></webview>
-    </main>
+    <AgentHubWorkspace
+      v-if="externalPageOpen"
+      :platform-base-url="platformBaseUrl"
+      :user-id="platformUserId"
+    />
     <main
       ref="chatMain"
       v-show="!skillManagerOpen && !externalPageOpen"
@@ -641,6 +666,7 @@ import ConfigDrawer from '../../components/ConfigDrawer.vue'
 import InterruptCard from '../../components/InterruptCard.vue'
 import WorkspacePicker from '../../components/WorkspacePicker.vue'
 import SkillManager from '../../components/SkillManager.vue'
+import AgentHubWorkspace from '../../components/AgentHubWorkspace.vue'
 import ComposerInput from '../../components/ComposerInput.vue'
 import ComposerAddMenu from '../../components/ComposerAddMenu.vue'
 import ComposerResourceChip from '../../components/ComposerResourceChip.vue'
@@ -727,7 +753,6 @@ import openaiLogo from '../../assets/openai.svg'
 import { APP_NAME, APP_TAG } from '../../constants/appMeta'
 
 const COMPOSER_MAX_HEIGHT = 140
-const EXTERNAL_OPEN_AGENT_URL = 'http://172.16.114.23:8999/#/openAgent'
 const MODE_KEY = 'agentforge.render.mode'
 const PREVIEW_PANEL_WIDTH_KEY = 'agentforge.preview.panelWidth'
 
@@ -740,7 +765,7 @@ function parseSessionDate(item) {
 
 export default {
   name: 'ChatWorkbench',
-  components: { AgentMessageContent, ConfigDrawer, InterruptCard, WorkspacePicker, SkillManager, ComposerInput, ComposerAddMenu, ComposerResourceChip, ComposerSkillChip, SkillShortcutPanel, UserMessageContent, MessageNavigator, PlanSidePanel, PreviewArtifactsBar, PreviewPanel, TaskBoardDialog, ScheduledTaskDialog },
+  components: { AgentHubWorkspace, AgentMessageContent, ConfigDrawer, InterruptCard, WorkspacePicker, SkillManager, ComposerInput, ComposerAddMenu, ComposerResourceChip, ComposerSkillChip, SkillShortcutPanel, UserMessageContent, MessageNavigator, PlanSidePanel, PreviewArtifactsBar, PreviewPanel, TaskBoardDialog, ScheduledTaskDialog },
   // chatAnchorNav 需在 chatAutoScroll 之后：它复用 scrollToBottom / followScroll 状态
   // chatCatchUp 排最后：它读 followScroll / isUserScrolledUp，并在追平后负责落底收敛
   mixins: [chatAutoScroll, chatAnchorNav, chatCatchUp],
@@ -826,23 +851,9 @@ export default {
     previewPanelWidth: Number(localStorage.getItem(PREVIEW_PANEL_WIDTH_KEY)) || 0,
     // 平台账号（左下角展示；由 AccountPanel 广播 /api/account/status 维护）
     platformAccount: null,
-    externalPageOpen: false,
-    externalPageUrl: EXTERNAL_OPEN_AGENT_URL
+    accountMenuOpen: false,
+    externalPageOpen: false
   }),
-  watch: {
-    externalPageUrl(nextUrl) {
-      this.$nextTick(() => {
-        const webview = this.$refs.externalWebview
-        if (webview && typeof webview.loadURL === 'function') {
-          try {
-            webview.loadURL(nextUrl)
-          } catch (_error) {
-            webview.setAttribute('src', nextUrl)
-          }
-        }
-      })
-    }
-  },
   computed: {
     platformAccountChip() {
       return (
@@ -863,15 +874,33 @@ export default {
       const user = (this.platformAccount && this.platformAccount.user) || {}
       return user.avatar || ''
     },
+    platformAccountUsername() {
+      const user = (this.platformAccount && this.platformAccount.user) || {}
+      return user.username || ''
+    },
+    platformAccountCreditAmount() {
+      const credit = (this.platformAccount && this.platformAccount.credit) || {}
+      if (credit.unlimited) return '不限'
+      const balance = Number(credit.creditsBalance || 0)
+      if (!Number.isFinite(balance)) return '0'
+      return Number.isInteger(balance) ? String(balance) : balance.toFixed(2)
+    },
     platformAccountCredit() {
       const credit = (this.platformAccount && this.platformAccount.credit) || {}
       if (credit.unlimited) return '不限积分'
-      const balance = Number(credit.creditsBalance || 0)
-      return `${Math.round(balance)} 积分`
+      return `${this.platformAccountCreditAmount} 积分`
     },
     platformAccountTitle() {
       const user = (this.platformAccount && this.platformAccount.user) || {}
       return `${user.username || ''} · ${this.platformAccountCredit}（点击管理平台账号）`
+    },
+    /** 平台 Web 根地址：默认 http://127.0.0.1:81，拼接 #/openAgent 后内嵌。 */
+    platformBaseUrl() {
+      return platformConf.webBaseUrl || 'http://127.0.0.1:81'
+    },
+    platformUserId() {
+      const user = (this.platformAccount && this.platformAccount.user) || {}
+      return user.id == null ? '' : user.id
     },
     renderModes() {
       return RENDER_MODES
@@ -1135,15 +1164,6 @@ export default {
     }
   },
   created() {
-    if (window.electronAPI && window.electronAPI.onExternalOpen) {
-      this.offExternalOpen = window.electronAPI.onExternalOpen((url) => {
-        if (!url) return
-        this.skillManagerOpen = false
-        this.externalPageUrl = url
-        this.externalPageOpen = true
-      })
-    }
-    window.addEventListener('platform-account-changed', this.reloadPlatformModels)
     if (platformConf.enabled) {
       this.loadPlatformAccount()
       window.addEventListener('platform-account-changed', this.onAccountChanged)
@@ -1163,11 +1183,6 @@ export default {
     })
   },
   beforeDestroy() {
-    if (this.offExternalOpen) {
-      this.offExternalOpen()
-      this.offExternalOpen = null
-    }
-    window.removeEventListener('platform-account-changed', this.reloadPlatformModels)
     if (platformConf.enabled) {
       window.removeEventListener('platform-account-changed', this.onAccountChanged)
     }
@@ -1186,9 +1201,21 @@ export default {
         this.platformAccount = null
       }
     },
-    onAccountChanged(event) {
+    async onAccountChanged(event) {
+      const previousAccount = this.platformAccount || {}
+      const previousUser = previousAccount.user || {}
       if (event && event.detail) this.platformAccount = event.detail
-      else this.loadPlatformAccount()
+      else await this.loadPlatformAccount()
+      const nextAccount = this.platformAccount || {}
+      const nextUser = nextAccount.user || {}
+      const loginChanged = Boolean(previousAccount.loggedIn) !== Boolean(nextAccount.loggedIn)
+      const userChanged = String(previousUser.id || '') !== String(nextUser.id || '')
+      // 账号定时刷新只更新左下角展示；仅在登录态或账号真正变化时刷新模型，避免后台轮询拉取。
+      if (loginChanged || userChanged) this.reloadPlatformModels()
+    },
+    handleAccountMenuCommand(command) {
+      this.accountMenuOpen = false
+      this.handleAccountCommand(command)
     },
     handleAccountCommand(command) {
       if (command === "account") {
@@ -1536,12 +1563,11 @@ export default {
       this.externalPageOpen = false
     },
     toggleExternalPage() {
-      if (this.externalPageOpen && this.externalPageUrl === EXTERNAL_OPEN_AGENT_URL) {
+      if (this.externalPageOpen) {
         this.externalPageOpen = false
         return
       }
       this.skillManagerOpen = false
-      this.externalPageUrl = EXTERNAL_OPEN_AGENT_URL
       this.externalPageOpen = true
     },
     onRailKeydown(event) {
