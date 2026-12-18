@@ -131,6 +131,93 @@
   min-height: 0;
 }
 
+/*
+ * 会话侧边栏收拢：宽度过渡到 0，配合 overflow hidden 让内容随宽度一起裁剪。
+ * 注意保持与展开态相同的 flex-basis 类型（px），避免过渡中途布局跳变。
+ */
+.session-sidebar.collapsed {
+  width: 0;
+  flex-basis: 0;
+  min-width: 0;
+  overflow: hidden;
+  border-right-color: transparent;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.session-sidebar {
+  transition: width 0.22s ease, flex-basis 0.22s ease, opacity 0.18s ease, border-color 0.18s ease;
+}
+
+/* 侧边栏头部右上角的收拢入口（面板图标），悬停时轻微高亮 */
+.sidebar-collapse-trigger {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #8a94a6;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.sidebar-collapse-trigger svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.sidebar-collapse-trigger:hover,
+.sidebar-collapse-trigger:focus-visible {
+  background: #eef2ff;
+  border-color: #dbe2f0;
+  color: #4f46e5;
+}
+
+/* 侧边栏收拢后，聊天标题左侧的展开入口 */
+.chat-sidebar-expand-trigger {
+  display: inline-flex;
+  align-self: center;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #5f6672;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.chat-sidebar-expand-trigger svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.chat-sidebar-expand-trigger:hover,
+.chat-sidebar-expand-trigger:focus-visible {
+  background: #eef2ff;
+  border-color: #dbe2f0;
+  color: #4f46e5;
+}
+
 .session-head {
   flex: 0 0 auto;
   box-sizing: border-box;
@@ -177,6 +264,7 @@
 .current-agent-info {
   display: flex;
   min-width: 0;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 3px;
 }

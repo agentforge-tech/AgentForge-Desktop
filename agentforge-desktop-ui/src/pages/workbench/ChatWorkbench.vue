@@ -81,7 +81,7 @@
         </button>
       </el-popover>
     </nav>
-    <aside v-show="!externalPageOpen" class="session-sidebar">
+    <aside v-show="!externalPageOpen" class="session-sidebar" :class="{ collapsed: !sidebarOpen }">
       <div class="session-head">
         <div class="current-agent-summary">
           <div v-if="currentAgentHeaderAvatar" class="current-agent-avatar">
@@ -93,6 +93,20 @@
               <span v-if="appTag" class="app-version-tag">{{ appTag }}</span>
             </div>
           </div>
+          <!-- 收拢左侧会话侧边栏：位于侧边栏头部右上角 -->
+          <button
+            v-show="!externalPageOpen"
+            type="button"
+            class="sidebar-collapse-trigger"
+            title="收拢侧边栏"
+            aria-label="收拢侧边栏"
+            @click="toggleSidebar"
+          >
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <rect x="3" y="4" width="14" height="12" rx="2.2" />
+              <path d="M7.2 4.4v11.2" />
+            </svg>
+          </button>
         </div>
         <el-button size="small" class="new-chat-btn" :class="{ active: newChatHighlighted }" @click="newChat">
           <svg class="sidebar-action-icon" viewBox="0 0 20 20" aria-hidden="true">
@@ -306,6 +320,20 @@
       <div class="chat-column">
       <header class="chat-header">
         <div class="chat-title">
+          <!-- 侧边栏收拢后，在标题左侧显示展开入口（对齐参考图 img_1） -->
+          <button
+            v-if="!externalPageOpen && !sidebarOpen"
+            type="button"
+            class="chat-sidebar-expand-trigger"
+            title="展开侧边栏"
+            aria-label="展开侧边栏"
+            @click="toggleSidebar"
+          >
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <rect x="3" y="4" width="14" height="12" rx="2.2" />
+              <path d="M7.2 4.4v11.2" />
+            </svg>
+          </button>
           <span>{{ title }}</span>
         </div>
         <div class="chat-toolbar">
@@ -828,6 +856,8 @@ export default {
     workspaceOpen: true,
     pinnedTasksOpen: true,
     normalTasksOpen: true,
+    // 左侧会话侧边栏收拢开关：不持久化，每次启动默认展开
+    sidebarOpen: true,
     skillManagerOpen: false,
     // 输入框 `/` 唤起的 Skill 面板
     availableSkills: [],
@@ -1613,6 +1643,10 @@ export default {
     },
     showWorkbench() {
       this.externalPageOpen = false
+    },
+    /** 收拢/展开左侧会话侧边栏；收拢后左窄条与右上角图标均可再次展开。 */
+    toggleSidebar() {
+      this.sidebarOpen = !this.sidebarOpen
     },
     toggleExternalPage() {
       if (this.externalPageOpen) {
@@ -3236,7 +3270,11 @@ export default {
             inputValidator: (val) => (val && val.trim() ? true : '工作空间名称不能为空')
           })
           const updated = await renameWorkspace(workspace.id, value.trim())
-          Object.assign(workspace, updated)
+          // workspace 是 workspaceGroups 计算属性产出的浅拷贝，直接改它不会同步左侧列表，
+          // 必须回写 this.workspaces 数据源，派生视图才会刷新。
+          const index = this.workspaces.findIndex((item) => item.id === workspace.id)
+          if (index >= 0) this.$set(this.workspaces, index, updated)
+          else this.workspaces.unshift(updated)
           this.$message.success('已重命名')
         } catch (error) {
           if (error !== 'cancel' && error !== 'close') this.$message.error(error.message || '重命名失败')
