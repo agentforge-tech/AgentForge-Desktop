@@ -1,13 +1,14 @@
 package cloud.changlu.agentforge.desktop.modules.chat.interrupt;
 
-import cloud.changlu.agentforge.agent.domain.pojo.AgentChatContext;
 import cloud.changlu.agentforge.agent.component.governance.interrupt.domain.AgentInterruptSnapshot;
 import cloud.changlu.agentforge.agent.component.governance.interrupt.domain.InterruptBatchStatus;
 import cloud.changlu.agentforge.agent.component.governance.interrupt.spi.AgentInterruptStore;
+import cloud.changlu.agentforge.agent.domain.pojo.AgentChatContext;
 import cloud.changlu.agentforge.desktop.modules.chat.context.DesktopAgentContextAccessor;
 import cloud.changlu.agentforge.desktop.modules.chat.context.DesktopExecutionContext;
 import cloud.changlu.agentforge.desktop.modules.chat.dao.AgentInterruptSnapshotMapper;
 import cloud.changlu.agentforge.desktop.modules.chat.domain.AgentInterruptSnapshotPojo;
+
 import org.springframework.dao.DataAccessException;
 
 import java.time.LocalDateTime;
@@ -16,9 +17,9 @@ import java.time.format.DateTimeFormatter;
 /**
  * SQLite 版 AgentInterruptStore。
  *
- * <p>与上游 {@code MysqlAgentInterruptStore} 语义对齐：归属上下文在 {@code save} 时由执行上下文写入
- * {@code snapshot_json.contextAttributes}；get 不存在报错、claim 以单条 PENDING -> RESUMING 的条件更新完成
- * CAS、complete 幂等、cancel 仅取消 PENDING。快照可跨进程恢复执行。
+ * <p>与上游 {@code MysqlAgentInterruptStore} 语义对齐：归属上下文在 {@code save} 时由执行上下文写入 {@code
+ * snapshot_json.contextAttributes}；get 不存在报错、claim 以单条 PENDING -> RESUMING 的条件更新完成 CAS、complete
+ * 幂等、cancel 仅取消 PENDING。快照可跨进程恢复执行。
  */
 public final class SqliteAgentInterruptStore implements AgentInterruptStore {
 

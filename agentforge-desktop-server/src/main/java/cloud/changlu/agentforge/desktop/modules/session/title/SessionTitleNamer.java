@@ -14,9 +14,7 @@ public interface SessionTitleNamer {
                             + "请提炼用户真正要做的事情，优先使用‘动作 + 对象’的短语。"
                             + "标题必须是 2 到 20 个 Unicode 字符，不要 Markdown、引号、编号、句号或解释。"
                             + "如果输入没有明确任务，只返回空字符串。",
-            question =
-                    "请为以下用户任务生成一个会话标题：\n"
-                            + "<task>\n{{task}}\n</task>",
+            question = "请为以下用户任务生成一个会话标题：\n" + "<task>\n{{task}}\n</task>",
             retryCount = 0,
             retryInterval = 0)
     SessionTitleResult name(@AiParameterName("task") String task);

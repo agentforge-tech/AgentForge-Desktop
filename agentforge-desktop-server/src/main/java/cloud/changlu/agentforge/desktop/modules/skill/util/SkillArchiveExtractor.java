@@ -15,9 +15,7 @@ import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
-/**
- * Skill ZIP 解压工具：手动导入与内置 Skill 安装共用同一套安全校验。
- */
+/** Skill ZIP 解压工具：手动导入与内置 Skill 安装共用同一套安全校验。 */
 public final class SkillArchiveExtractor {
 
     public static final String SKILL_FILE = "SKILL.md";
@@ -85,9 +83,7 @@ public final class SkillArchiveExtractor {
         }
     }
 
-    /**
-     * 兼容 SKILL.md 位于 ZIP 根目录或唯一顶层目录的常见打包方式。
-     */
+    /** 兼容 SKILL.md 位于 ZIP 根目录或唯一顶层目录的常见打包方式。 */
     public static Path locateExtractedSkill(Path extraction) throws IOException {
         if (Files.isRegularFile(extraction.resolve(SKILL_FILE))) {
             return extraction;
@@ -138,25 +134,30 @@ public final class SkillArchiveExtractor {
             return;
         }
         try {
-            Files.walkFileTree(root, new SimpleFileVisitor<Path>() {
-                @Override
-                public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
-                    Files.deleteIfExists(file);
-                    return FileVisitResult.CONTINUE;
-                }
+            Files.walkFileTree(
+                    root,
+                    new SimpleFileVisitor<Path>() {
+                        @Override
+                        public FileVisitResult visitFile(Path file, BasicFileAttributes attrs)
+                                throws IOException {
+                            Files.deleteIfExists(file);
+                            return FileVisitResult.CONTINUE;
+                        }
 
-                @Override
-                public FileVisitResult postVisitDirectory(Path dir, IOException exc) throws IOException {
-                    Files.deleteIfExists(dir);
-                    return FileVisitResult.CONTINUE;
-                }
-            });
+                        @Override
+                        public FileVisitResult postVisitDirectory(Path dir, IOException exc)
+                                throws IOException {
+                            Files.deleteIfExists(dir);
+                            return FileVisitResult.CONTINUE;
+                        }
+                    });
         } catch (IOException ignored) {
         }
     }
 
     private static boolean isJunk(String entryName) {
-        return entryName.endsWith("/.DS_Store") || entryName.endsWith(".DS_Store")
+        return entryName.endsWith("/.DS_Store")
+                || entryName.endsWith(".DS_Store")
                 || entryName.startsWith("__MACOSX/");
     }
 }

@@ -15,8 +15,11 @@ public final class DesktopSkillTool {
         this.workspaceRoot = workspaceRoot;
     }
 
-    @Tool(name = "skill", value = "Read the complete SKILL.md for one Skill path from the injected Skill index")
-    public String skill(@P("Skill directory or SKILL.md path from the injected Skill index") String path) {
+    @Tool(
+            name = "skill",
+            value = "Read the complete SKILL.md for one Skill path from the injected Skill index")
+    public String skill(
+            @P("Skill directory or SKILL.md path from the injected Skill index") String path) {
         return loader.skill(workspaceRoot, path);
     }
 }

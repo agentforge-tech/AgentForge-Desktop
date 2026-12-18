@@ -1,6 +1,7 @@
 package cloud.changlu.agentforge.desktop.modules.skill.bootstrap;
 
 import cloud.changlu.agentforge.desktop.config.DesktopProperties;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -12,8 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BuiltinSkillInstallerTest {
 
-    @TempDir
-    Path tempDir;
+    @TempDir Path tempDir;
 
     @Test
     void shouldInstallBuiltinSkillsAndKeepUserSkills() throws Exception {
@@ -28,7 +28,9 @@ class BuiltinSkillInstallerTest {
 
         Path userSkill = tempDir.resolve("skills/my-user-skill");
         Files.createDirectories(userSkill);
-        Files.writeString(userSkill.resolve("SKILL.md"), "---\nname: my-user-skill\ndescription: user\n---\n");
+        Files.writeString(
+                userSkill.resolve("SKILL.md"),
+                "---\nname: my-user-skill\ndescription: user\n---\n");
 
         installer.run(null);
 
@@ -45,7 +47,9 @@ class BuiltinSkillInstallerTest {
 
         Path obsolete = tempDir.resolve("skills/ags-obsolete-skill");
         Files.createDirectories(obsolete);
-        Files.writeString(obsolete.resolve("SKILL.md"), "---\nname: ags-obsolete-skill\ndescription: old\n---\n");
+        Files.writeString(
+                obsolete.resolve("SKILL.md"),
+                "---\nname: ags-obsolete-skill\ndescription: old\n---\n");
         assertTrue(Files.isDirectory(obsolete));
 
         installer.run(null);

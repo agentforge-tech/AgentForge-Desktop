@@ -4,6 +4,7 @@ import cloud.changlu.agentforge.desktop.modules.session.domain.SessionBoardCount
 import cloud.changlu.agentforge.desktop.modules.session.domain.SessionListReq;
 import cloud.changlu.agentforge.desktop.modules.session.domain.SessionVo;
 import cloud.changlu.agentforge.desktop.modules.session.service.AgentSessionService;
+
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -14,8 +15,7 @@ import java.util.List;
 /**
  * 任务看板专属接口。
  *
- * <p>三个列表各自用互斥的状态条件查询；数量统计独立查询，
- * 不依赖列表的加载条数。
+ * <p>三个列表各自用互斥的状态条件查询；数量统计独立查询， 不依赖列表的加载条数。
  */
 @RestController
 @RequestMapping("/api/agent/task-board")

@@ -10,6 +10,7 @@ import cloud.changlu.agentforge.model.chat.request.ChatRequest;
 import cloud.changlu.agentforge.model.chat.response.ChatResponse;
 import cloud.changlu.agentforge.model.chat.response.TokenUsage;
 import cloud.changlu.agentforge.service.protocol.StreamEventResponse;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -35,6 +36,7 @@ public class ContextUsageMiddleware implements IStreamingIAgentMiddleware {
     private final ServiceStreamingMiddleware streamingMiddleware;
     private final SessionLifecycleMiddleware lifecycleMiddleware;
     private final ContextTokenEstimator tokenEstimator;
+
     /** memoryId -> 会话级缓存统计（跨多轮、跨多次提问累计）。 */
     private final Map<Object, SessionCacheStats> cacheStats =
             new ConcurrentHashMap<Object, SessionCacheStats>();
@@ -65,10 +67,7 @@ public class ContextUsageMiddleware implements IStreamingIAgentMiddleware {
 
     @Override
     public ChatResponse afterModelCall(
-            int currentStep,
-            ChatRequest request,
-            ChatResponse response,
-            AgentChatContext context) {
+            int currentStep, ChatRequest request, ChatResponse response, AgentChatContext context) {
         try {
             if (context == null || response == null) {
                 return response;

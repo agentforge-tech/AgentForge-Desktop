@@ -2,7 +2,7 @@
 
 [English](README.md) | **简体中文**
 
-面向 macOS 与 Windows 的本地优先 AI Agent 工作台。AgentForge Desktop 由 Vue 2 + Vite + Electron 桌面壳、内置 Spring Boot 后端和随包 JRE 8 运行时组成：用户只需安装一个应用，就能直接与 Agent 对话，无需打开终端或配置 JDK。
+面向 macOS 与 Windows 的本地优先 AI Agent 工作台。AgentForge Desktop 由 Vue 2 + Vite + Electron 桌面壳、内置 Spring Boot 后端和随包 JRE 17 运行时组成：用户只需安装一个应用，就能直接与 Agent 对话，无需打开终端或配置 JDK。
 
 ![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-4f46e5)
 ![Electron](https://img.shields.io/badge/Electron-31-47848f)
@@ -56,7 +56,7 @@
 └───────────────────────────────┬──────────────────────────────┘
                                 │ HTTP / SSE（127.0.0.1）
 ┌───────────────────────────────▼──────────────────────────────┐
-│ agentforge-desktop-server（Spring Boot 2.7 / Java 8）         │
+│ agentforge-desktop-server（Spring Boot 2.7 / Java 17）         │
 │  · Chat / Session / Message / Model / Agent 接口              │
 │  · HarnessAgent + LocalRuntime、资源装配链路、SSE 协议        │
 │  · DesktopConfigStore 与 SQLite 迁移器                        │
@@ -70,11 +70,11 @@
 | 桌面壳 | Electron 31 |
 | 前端 | Vue 2.7、Vue Router 3、Vite 5、Element UI 2.15 |
 | Markdown | markdown-it、highlight.js、KaTeX、DOMPurify |
-| 后端 | Spring Boot 2.7.18、Java 8、MyBatis 2.3 |
+| 后端 | Spring Boot 2.7.18、Java 17、MyBatis 2.3 |
 | 持久化 | SQLite（sqlite-jdbc 3.46.x，桌面运行时）；MySQL 8.0（管理后台/网关） |
 | Agent 运行时 | AgentForge `agentforge-agent-core`、`agentforge-harness-agent`、`agentforge-model-registry` |
 | 模型网关 | OpenAI 兼容 `/v1`、OpenAI/Anthropic 上游适配、分组路由（优先级 / 轮询 / 缓存亲和） |
-| 打包 | spring-boot-maven-plugin、内置 JRE 8、electron-builder |
+| 打包 | spring-boot-maven-plugin、内置 JRE 17、electron-builder |
 
 ## 仓库结构
 
@@ -88,18 +88,18 @@ docs/                        设计说明、本地调试指南与打包文档
 ## 环境要求
 
 - Node.js 22+ 与 npm 10+
-- JDK 8（推荐 Zulu 8 / Temurin 8）
+- JDK 17（推荐 Zulu 17 / Temurin 17）
 - Maven 3.9+
 - macOS（arm64/x64）或 Windows x64
 
-构建脚本会自动识别 `/Library/Java/JavaVirtualMachines/zulu-8.jdk/Contents/Home`，也可通过 `AGENTFORGE_DESKTOP_JAVA_HOME` 指定。
+构建脚本会自动识别 `/Library/Java/JavaVirtualMachines/jdk-17.jdk/Contents/Home`，也可通过 `AGENTFORGE_DESKTOP_JAVA_HOME` 指定。
 
 首次构建会把 AgentForge 核心构件安装到本地 Maven 仓库。默认源码位于 `../../AgentForge`，可用 `AGENTFORGE_HOME` 覆盖。
 
 ## 快速开始
 
 ```bash
-# 0. 只读环境体检：Node/npm/JDK 8/Maven/核心构件/依赖/runtime/磁盘
+# 0. 只读环境体检：Node/npm/JDK 17/Maven/核心构件/依赖/runtime/磁盘
 cd agentforge-desktop-ui
 npm install
 npm run doctor
@@ -160,9 +160,9 @@ macOS 本地打包会复用 `node_modules/electron/dist`，避免重新下载 El
 ```json
 {
   "jreHomes": {
-    "mac-arm64": "/Library/Java/JavaVirtualMachines/zulu-8.jdk/Contents/Home",
-    "mac-x64": "/path/to/macos-x64-jre-8/Contents/Home",
-    "win-x64": "C:\\Tools\\jre8-win-x64"
+    "mac-arm64": "/Library/Java/JavaVirtualMachines/jdk-17.jdk/Contents/Home",
+    "mac-x64": "/path/to/macos-x64-jre-17/Contents/Home",
+    "win-x64": "C:\\Tools\\jre17-win-x64"
   }
 }
 ```

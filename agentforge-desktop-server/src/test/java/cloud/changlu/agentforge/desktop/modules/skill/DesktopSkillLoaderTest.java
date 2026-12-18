@@ -3,6 +3,7 @@ package cloud.changlu.agentforge.desktop.modules.skill;
 import cloud.changlu.agentforge.desktop.config.DesktopProperties;
 import cloud.changlu.agentforge.desktop.modules.skill.api.SkillMetadata;
 import cloud.changlu.agentforge.desktop.modules.skill.service.DesktopSkillLoader;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -26,7 +27,8 @@ class DesktopSkillLoaderTest {
         DesktopSkillLoader loader = loader();
         writeSkill(loader.globalRoot().resolve("review"), "review", "global description");
         Path workspace = temp.resolve("project");
-        writeSkill(workspace.resolve(".agentforge/skills/review"), "review", "workspace description");
+        writeSkill(
+                workspace.resolve(".agentforge/skills/review"), "review", "workspace description");
 
         List<SkillMetadata> skills = loader.listEffectiveSkills(workspace);
 
@@ -68,7 +70,9 @@ class DesktopSkillLoaderTest {
         Path zip = temp.resolve("dt-zentao.zip");
         try (ZipOutputStream output = new ZipOutputStream(Files.newOutputStream(zip))) {
             output.putNextEntry(new ZipEntry("dt-zentao/SKILL.md"));
-            output.write("---\nname: dt-zentao\ndescription: 禅道助手\n---\n".getBytes(StandardCharsets.UTF_8));
+            output.write(
+                    "---\nname: dt-zentao\ndescription: 禅道助手\n---\n"
+                            .getBytes(StandardCharsets.UTF_8));
             output.closeEntry();
             output.putNextEntry(new ZipEntry("dt-zentao/references/guide.md"));
             output.write("guide".getBytes(StandardCharsets.UTF_8));
@@ -78,7 +82,8 @@ class DesktopSkillLoaderTest {
         SkillMetadata imported = loader.importGlobalSkill(zip);
 
         assertEquals("dt-zentao", imported.getName());
-        assertTrue(Files.isRegularFile(loader.globalRoot().resolve("dt-zentao/references/guide.md")));
+        assertTrue(
+                Files.isRegularFile(loader.globalRoot().resolve("dt-zentao/references/guide.md")));
         assertTrue(Files.isRegularFile(zip));
     }
 
@@ -87,12 +92,15 @@ class DesktopSkillLoaderTest {
         DesktopSkillLoader loader = loader();
         Path directory = loader.globalRoot().resolve("open-reach-skill");
         Files.createDirectories(directory);
-        Files.write(directory.resolve("SKILL.md"), ("---\n"
-                + "name: openreach\n"
-                + "description: >-\n"
-                + "  第一行描述。\n"
-                + "  第二行描述。\n"
-                + "---\n").getBytes(StandardCharsets.UTF_8));
+        Files.write(
+                directory.resolve("SKILL.md"),
+                ("---\n"
+                                + "name: openreach\n"
+                                + "description: >-\n"
+                                + "  第一行描述。\n"
+                                + "  第二行描述。\n"
+                                + "---\n")
+                        .getBytes(StandardCharsets.UTF_8));
 
         SkillMetadata skill = loader.listGlobalSkills().get(0);
 
@@ -105,7 +113,8 @@ class DesktopSkillLoaderTest {
         return new DesktopSkillLoader(properties);
     }
 
-    private static Path writeSkill(Path directory, String name, String description) throws Exception {
+    private static Path writeSkill(Path directory, String name, String description)
+            throws Exception {
         Files.createDirectories(directory);
         Path file = directory.resolve("SKILL.md");
         String text = "---\nname: " + name + "\ndescription: " + description + "\n---\n\n# " + name;

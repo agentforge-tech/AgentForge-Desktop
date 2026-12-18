@@ -12,6 +12,11 @@ public enum SessionMessageRoleEnum {
         this.description = description;
     }
 
-    public Integer getCode() { return code; }
-    public String getDescription() { return description; }
+    public Integer getCode() {
+        return code;
+    }
+
+    public String getDescription() {
+        return description;
+    }
 }

@@ -26,7 +26,8 @@ public final class ShellCommandPermissionRuleHandler implements PermissionRuleHa
         if (context.getRequest() == null || !BASH_TOOL.equals(context.getRequest().name())) {
             return false;
         }
-        return ((ShellCommandPermissionRule) rule).matches(extractCommand(context.getRequest().arguments()));
+        return ((ShellCommandPermissionRule) rule)
+                .matches(extractCommand(context.getRequest().arguments()));
     }
 
     static String extractCommand(String arguments) {

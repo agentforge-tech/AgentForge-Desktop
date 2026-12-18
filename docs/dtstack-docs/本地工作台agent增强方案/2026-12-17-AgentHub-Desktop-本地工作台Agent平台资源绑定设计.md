@@ -2299,7 +2299,226 @@ Agent 调用 platform_agent_talk
 
 ---
 
-### 6.2 实施阶段与结论
+### 6.2 实现落地与模块规划
+
+**仓库与模块拆分**
+
+```text
+ai-chat
+├─ sql/increment/1.3/
+│    └─ 20261218000000_v1.3.x.sql          # ai_desktop_agent_config 增量 SQL
+└─ dt-ai-chat-sdk
+     └─ src/main/java/com/dtstack/ai/chat/sdk/
+          ├─ domain/vo/DesktopAgent*.java
+          ├─ domain/req/DesktopAgent*.java
+          └─ feign/gateway/
+               ├─ IGatewayDesktopAgentClient.java
+               ├─ IDesktopResourceToolClient.java
+               ├─ IDesktopKnowledgeClient.java
+               ├─ IDesktopPluginClient.java
+               ├─ IDesktopMcpClient.java
+               └─ IDesktopAgentClient.java
+
+AgentForge-Desktop
+├─ agentforge-desktop-server
+│    └─ modules/account
+│         ├─ agent/
+│         │    ├─ DesktopAgentConfigSyncService.java
+│         │    ├─ PlatformAgentBinding.java
+│         │    └─ tools/
+│         │         ├─ PlatformResourceToolAssembler.java
+│         │         ├─ common/PlatformToolContext.java
+│         │         ├─ common/PlatformResourceKind.java
+│         │         ├─ knowledge/PlatformKnowledgeTool.java
+│         │         ├─ plugin/PlatformPluginMethodTool.java
+│         │         ├─ mcp/PlatformMcpTool.java
+│         │         └─ agent/PlatformRelatedAgentTool.java
+│         ├─ controller/DesktopAgentController.java
+│         └─ factory/AccountSdkClients.java
+│    └─ store/DesktopConfigStore.java
+│         ├─ AgentConfig.platformAgentBinding
+│         └─ PlatformAgentBinding
+│
+└─ agentforge-desktop-ui
+     └─ src
+          ├─ api/desktopAgent.js
+          ├─ components/platform/
+          │    ├─ PlatformResourceQuickPanel.vue
+          │    └─ PlatformResourceBindingDrawer.vue
+          └─ pages/platform/PlatformResourcePage.vue
+```
+
+**平台侧落地内容**
+
+1. 增量 SQL：新增 `ai_desktop_agent_config`。
+2. SDK 契约：
+   - 配置同步：`IGatewayDesktopAgentClient`
+   - Tool 描述：`IDesktopResourceToolClient`
+   - 能力调用：知识库、插件、MCP、关联 Agent 四个客户端
+3. 平台接口实现：
+   - `/open/v1/desktop/agent-config`
+   - `/open/v1/desktop/resources/tools/describe`
+   - `/open/v1/desktop/resources/knowledge/*`
+   - `/open/v1/desktop/resources/plugin/*`
+   - `/open/v1/desktop/resources/mcp/*`
+   - `/open/v1/desktop/resources/agent/*`
+4. 平台 Tool 描述生成：
+   - `DesktopResourceToolDescriptorService`
+   - 知识库、插件、MCP、关联 Agent 各一个 Describer
+   - Tool 名称、描述、参数 Schema 由平台统一产出
+
+**桌面工具模块**
+
+按资源拆分目录：
+
+```text
+modules/account/agent/tools/
+├─ PlatformResourceToolAssembler.java
+├─ common/
+│    ├─ PlatformToolContext.java
+│    └─ PlatformResourceKind.java
+├─ knowledge/
+│    └─ PlatformKnowledgeTool.java
+├─ plugin/
+│    └─ PlatformPluginMethodTool.java
+├─ mcp/
+│    └─ PlatformMcpTool.java
+└─ agent/
+     └─ PlatformRelatedAgentTool.java
+```
+
+实现约定：
+
+- 知识库、关联 Agent：`@Tool` 注解方法，方法内直接调 SDK。
+- HTTP 插件、MCP：描述驱动，每个方法/工具一个实例，实例内直接调 SDK。
+- 不实现统一资源分发器和万能 `platform_resource_call`。
+- 公共 Token、超时、错误转换放在工具上下文或轻量基类中。
+
+**桌面工作台挂载**
+
+1. 登录后同步：
+
+```text
+DesktopAgentController
+  ├─ POST /api/desktop-agent/sync
+  └─ GET  /api/desktop-agent/status
+```
+
+2. 本地 Agent 扩展：
+
+```text
+AgentConfig.platformAgentBinding
+  ├─ configAid
+  ├─ configVersion
+  ├─ knowledgeIds
+  ├─ plugins
+  ├─ mcpPlugins
+  ├─ relAgentAids
+  └─ syncedAt
+```
+
+3. Agent 运行时装配：
+
+```text
+AgentRuntimeService.buildAgent()
+  ├─ 本地 Tool
+  ├─ PlatformResourceToolAssembler
+  │    ├─ 获取 Tool 描述
+  │    ├─ 按资源类型创建 Tool
+  │    └─ 转为 Map<ToolSpecification, ToolExecutor>
+  └─ HarnessAgent.additionalTools(合并结果)
+```
+
+4. 同步原则：
+
+- 登录后同步一次
+- 手动刷新可再次同步
+- 资源版本变化后新会话生效
+- 不覆盖本地模型、系统提示词、记忆、本地 Skill、工作区
+
+**本地主页左侧资源快速配置**
+
+左侧栏增加平台资源快捷区：
+
+```text
+PlatformResourceQuickPanel
+  ├─ 知识库   已绑定 N 个
+  ├─ 插件工具 已绑定 N 个
+  ├─ MCP      已绑定 N 个
+  └─ 关联Agent 已绑定 N 个
+  ├─ 同步状态 / 更新时间
+  └─ 操作：刷新同步、管理资源
+```
+
+交互：
+
+- 点击某一资源类型打开 `PlatformResourceBindingDrawer`。
+- 抽屉中展示平台可绑定资源、当前已选状态、失效状态。
+- 保存后调用本地接口更新平台配置，再同步回本地 Agent。
+- 本地只做展示和选择，资源元数据来自平台接口。
+
+**本地资源绑定页面渲染**
+
+新增页面：
+
+```text
+/platform-resources
+```
+
+组件：
+
+```text
+PlatformResourcePage
+  ├─ 知识库列表
+  ├─ HTTP 插件与工具列表
+  ├─ MCP 插件与 Server 列表
+  └─ 关联 Agent 列表
+```
+
+渲染要求：
+
+- 显示资源名称、类型、状态、是否已绑定。
+- 显示失效资源和失效原因。
+- 支持搜索、分页、刷新。
+- 保存后显示同步结果和配置版本。
+- 平台资源列表通过本地接口代理平台开放接口，前端不直接访问平台内部 API。
+
+**本地接口规划**
+
+```text
+GET  /api/desktop-agent/status
+POST /api/desktop-agent/sync
+GET  /api/desktop-agent/resources/knowledge
+GET  /api/desktop-agent/resources/plugins
+GET  /api/desktop-agent/resources/mcp
+GET  /api/desktop-agent/resources/agents
+POST /api/desktop-agent/resources/bind
+```
+
+这些接口由本地 Desktop Server 使用 SDK 调平台接口，统一处理平台 JWT 和错误。
+
+**实施顺序**
+
+1. 平台增量 SQL 与 SDK 契约。
+2. 平台配置接口与 Tool 描述接口。
+3. 桌面同步服务与本地 `platformAgentBinding`。
+4. 四个资源 Tool 模块。
+5. Agent 运行时装配。
+6. 左侧资源快捷区与资源绑定页面。
+7. 资源失效、版本冲突、权限错误处理。
+8. 单测、联调、UI 构建和桌面打包验证。
+
+**验收标准**
+
+- 登录后自动拉取默认配置。
+- 左侧栏可看到四类资源绑定数量和同步状态。
+- 修改配置后新会话的 Tool 列表更新。
+- 知识库、插件、MCP、关联 Agent 都能被模型正确调用。
+- 本地模型、提示词、记忆和本地 Skill 不被覆盖。
+- 平台资源失效时只降级对应 Tool。
+- 不暴露平台密钥、MCP 凭证或内部 Service。
+
+### 6.3 实施阶段与结论
 
 **P0：配置同步**
 

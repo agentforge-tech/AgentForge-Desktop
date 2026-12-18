@@ -4,6 +4,7 @@ import cloud.changlu.agentforge.desktop.config.DesktopProperties;
 import cloud.changlu.agentforge.desktop.modules.session.dao.AgentSessionMapper;
 import cloud.changlu.agentforge.desktop.modules.workspace.dao.WorkspaceMapper;
 import cloud.changlu.agentforge.desktop.modules.workspace.domain.WorkspacePojo;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,18 +17,24 @@ import java.util.List;
 
 @Service
 public class WorkspaceService {
-    private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    private static final DateTimeFormatter FORMATTER =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     private final WorkspaceMapper mapper;
     private final AgentSessionMapper sessionMapper;
     private final DesktopProperties properties;
 
-    public WorkspaceService(WorkspaceMapper mapper, AgentSessionMapper sessionMapper, DesktopProperties properties) {
+    public WorkspaceService(
+            WorkspaceMapper mapper,
+            AgentSessionMapper sessionMapper,
+            DesktopProperties properties) {
         this.mapper = mapper;
         this.sessionMapper = sessionMapper;
         this.properties = properties;
     }
 
-    public List<WorkspacePojo> list() { return mapper.selectList(); }
+    public List<WorkspacePojo> list() {
+        return mapper.selectList();
+    }
 
     public WorkspacePojo create(String rawName, String remark) {
         String name = normalizeName(rawName);
@@ -50,9 +57,10 @@ public class WorkspaceService {
         WorkspacePojo existing = mapper.selectByFolderPath(folder.toString());
         if (existing != null) return existing;
         Path fileName = folder.getFileName();
-        String name = rawName == null || rawName.trim().isEmpty()
-                ? (fileName == null ? folder.toString() : fileName.toString())
-                : normalizeName(rawName);
+        String name =
+                rawName == null || rawName.trim().isEmpty()
+                        ? (fileName == null ? folder.toString() : fileName.toString())
+                        : normalizeName(rawName);
         WorkspacePojo pojo = base(name, folder.toString(), 2, 1);
         mapper.insert(pojo);
         return pojo;
@@ -69,7 +77,8 @@ public class WorkspaceService {
         WorkspacePojo pojo = require(id);
         String name = normalizeName(rawName);
         String now = LocalDateTime.now().format(FORMATTER);
-        if (mapper.updateName(id, name, now) == 0) throw new IllegalArgumentException("工作空间不存在或已移除");
+        if (mapper.updateName(id, name, now) == 0)
+            throw new IllegalArgumentException("工作空间不存在或已移除");
         pojo.setName(name);
         pojo.setModifyTime(now);
         return pojo;
@@ -100,7 +109,10 @@ public class WorkspaceService {
         if (raw == null || raw.trim().isEmpty()) throw new IllegalArgumentException("工作空间名称不能为空");
         String name = raw.trim();
         if (name.length() > 60) throw new IllegalArgumentException("工作空间名称不能超过 60 个字符");
-        if (name.contains("/") || name.contains("\\") || name.contains("..") || name.indexOf('\0') >= 0) {
+        if (name.contains("/")
+                || name.contains("\\")
+                || name.contains("..")
+                || name.indexOf('\0') >= 0) {
             throw new IllegalArgumentException("工作空间名称包含非法字符");
         }
         return name;

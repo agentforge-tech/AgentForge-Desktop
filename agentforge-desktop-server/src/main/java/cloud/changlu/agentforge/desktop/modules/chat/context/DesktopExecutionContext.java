@@ -5,8 +5,8 @@ import cloud.changlu.agentforge.agent.component.governance.permission.domain.Per
 /**
  * 桌面端一次 Agent 执行的归属上下文。
  *
- * <p>只保留重启恢复真正需要的字段；executionId 由快照列 {@code source_execution_id} 承载，
- * memoryId 由快照列 {@code memory_id} 承载，均不重复写入 contextAttributes。
+ * <p>只保留重启恢复真正需要的字段；executionId 由快照列 {@code source_execution_id} 承载， memoryId 由快照列 {@code
+ * memory_id} 承载，均不重复写入 contextAttributes。
  */
 public final class DesktopExecutionContext {
 

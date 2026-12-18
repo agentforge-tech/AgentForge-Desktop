@@ -7,11 +7,11 @@ import { resolveFromUi, runtimeDir } from '../lib/paths.mjs'
 
 const configPath = resolveFromUi(process.env.AGENTFORGE_PACKAGING_CONFIG || 'packaging.config.local.json')
 const cacheDir = resolveFromUi('.cache', 'windows-jre')
-const archive = path.join(cacheDir, 'jre8-win-x64.zip')
+const archive = path.join(cacheDir, 'jre17-win-x64.zip')
 const extracted = path.join(cacheDir, 'extracted')
 const output = path.join(runtimeDir, 'jre')
 const url = process.env.AGENTFORGE_WINDOWS_JRE_URL
-  || 'https://api.adoptium.net/v3/binary/latest/8/ga/windows/x64/jre/hotspot/normal/eclipse?project=jdk'
+  || 'https://api.adoptium.net/v3/binary/latest/17/ga/windows/x64/jre/hotspot/normal/eclipse?project=jdk'
 
 const expand = (value) => value
   ? path.resolve(String(value).replace(/^~(?=$|[\\/])/, os.homedir()))
@@ -44,7 +44,7 @@ function findHome(root) {
 }
 
 async function download(destination) {
-  console.log(`[AgentForge] downloading Windows x64 JRE 8: ${url}`)
+  console.log(`[AgentForge] downloading Windows x64 JRE 17: ${url}`)
   const response = await fetch(url, { redirect: 'follow' })
   if (!response.ok || !response.body) {
     throw new Error(`Windows JRE download failed: HTTP ${response.status}`)
@@ -93,10 +93,10 @@ if (!runtimeHome) {
 }
 
 const release = await fsp.readFile(path.join(runtimeHome, 'release'), 'utf8')
-if (!/JAVA_VERSION="1\.8/.test(release)) throw new Error(`Windows JRE must be 1.8: ${runtimeHome}`)
+if (!/JAVA_VERSION="17(?:\.|\")/.test(release)) throw new Error(`Windows JRE must be 17: ${runtimeHome}`)
 if (!/OS_ARCH="(?:amd64|x86_64)"/i.test(release)) throw new Error(`Windows JRE must be x64: ${runtimeHome}`)
 
 await fsp.rm(output, { recursive: true, force: true })
 await fsp.mkdir(path.dirname(output), { recursive: true })
 await fsp.cp(runtimeHome, output, { recursive: true })
-console.log(`[AgentForge] embedded Windows x64 JRE 8 prepared: ${output}`)
+console.log(`[AgentForge] embedded Windows x64 JRE 17 prepared: ${output}`)

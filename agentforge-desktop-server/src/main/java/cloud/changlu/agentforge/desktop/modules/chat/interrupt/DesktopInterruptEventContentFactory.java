@@ -1,9 +1,9 @@
 package cloud.changlu.agentforge.desktop.modules.chat.interrupt;
 
-import cloud.changlu.agentforge.agent.domain.pojo.AgentChatContext;
 import cloud.changlu.agentforge.agent.component.governance.interrupt.domain.AgentInterruptSnapshot;
 import cloud.changlu.agentforge.agent.component.governance.interrupt.domain.AgentSuspendInfo;
 import cloud.changlu.agentforge.agent.component.governance.interrupt.domain.InterruptRequest;
+import cloud.changlu.agentforge.agent.domain.pojo.AgentChatContext;
 import cloud.changlu.agentforge.desktop.modules.chat.context.DesktopAgentContextAccessor;
 import cloud.changlu.agentforge.desktop.modules.chat.context.DesktopExecutionContext;
 import cloud.changlu.agentforge.model.chat.message.ToolExecutionRequest;
@@ -20,6 +20,7 @@ public class DesktopInterruptEventContentFactory {
     private static final long DESKTOP_SINGLE_USER_ID = 1L;
 
     private final DesktopAgentContextAccessor contextAccessor;
+
     /** 通用审批描述增强器（由 agent-tool 模块提供），仅需注入即可对齐 agentx 的审批卡描述。 */
     private final ToolApprovalContentEnricher approvalContentEnricher;
 

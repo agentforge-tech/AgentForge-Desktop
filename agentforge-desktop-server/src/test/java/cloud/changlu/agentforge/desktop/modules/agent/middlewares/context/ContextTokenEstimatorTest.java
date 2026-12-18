@@ -5,6 +5,7 @@ import cloud.changlu.agentforge.model.chat.message.AiMessage;
 import cloud.changlu.agentforge.model.chat.message.ChatMessage;
 import cloud.changlu.agentforge.model.chat.message.SystemMessage;
 import cloud.changlu.agentforge.model.chat.message.UserMessage;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -44,7 +45,8 @@ class ContextTokenEstimatorTest {
 
         // 窗口裁剪：长度变短 -> 全量重算。
         List<ChatMessage> trimmed = Arrays.<ChatMessage>asList(UserMessage.from("first answer"));
-        assertEquals(TokenStatsUtil.estimateTotalTokens(trimmed), estimator.estimate("s2", trimmed));
+        assertEquals(
+                TokenStatsUtil.estimateTotalTokens(trimmed), estimator.estimate("s2", trimmed));
 
         // 前缀被改写但长度不变 -> 尾部锚点不一致 -> 全量重算。
         List<ChatMessage> rewritten = new ArrayList<ChatMessage>();

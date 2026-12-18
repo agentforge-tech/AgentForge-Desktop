@@ -66,6 +66,31 @@
         <circle cx="12" cy="12" r="8.2" stroke="currentColor" stroke-width="1.6" />
         <path d="M12 7.4V12l3 1.9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
       </svg>
+      <!-- 平台知识库检索 -->
+      <svg v-else-if="iconKey === 'knowledge'" class="elegant-tool-icon elegant-tool-glyph" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M12 6.2C10.4 5 8.2 4.4 5.6 4.4c-.6 0-1 .4-1 1v11.2c0 .6.4 1 1 1 2.6 0 4.8.6 6.4 1.8 1.6-1.2 3.8-1.8 6.4-1.8.6 0 1-.4 1-1V5.4c0-.6-.4-1-1-1-2.6 0-4.8.6-6.4 1.8Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M12 6.2v13.2M7.6 8.6h2.3M7.6 11.2h2.3M14.1 8.6h2.3M14.1 11.2h2.3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <!-- 平台插件工具 -->
+      <svg v-else-if="iconKey === 'plugin'" class="elegant-tool-icon elegant-tool-glyph" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M10 4.2a1.9 1.9 0 0 1 3.8 0v1.2h2.6c.7 0 1.3.6 1.3 1.3v2.6h1.2a1.9 1.9 0 0 1 0 3.8h-1.2v2.6c0 .7-.6 1.3-1.3 1.3h-2.6v1.2a1.9 1.9 0 0 1-3.8 0v-1.2H7.4c-.7 0-1.3-.6-1.3-1.3v-2.6H7.3a1.9 1.9 0 0 0 0-3.8H6.1V6.7c0-.7.6-1.3 1.3-1.3H10V4.2Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <!-- 平台 MCP 工具 -->
+      <svg v-else-if="iconKey === 'mcp'" class="elegant-tool-icon elegant-tool-glyph" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M12 3 18.5 6.7v7.4L12 17.8 5.5 14.1V6.7L12 3Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+        <circle cx="12" cy="10.4" r="2.5" stroke="currentColor" stroke-width="1.5" />
+        <path d="M12 12.9v2.9M8.1 8.3l2.2 1.4M15.9 8.3l-2.2 1.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+        <circle cx="12" cy="7.4" r="1.15" fill="currentColor" />
+        <circle cx="6.7" cy="13.9" r="1.15" fill="currentColor" />
+        <circle cx="17.3" cy="13.9" r="1.15" fill="currentColor" />
+      </svg>
+      <!-- 平台关联 Agent -->
+      <svg v-else-if="iconKey === 'agent'" class="elegant-tool-icon elegant-tool-glyph" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="10.4" cy="8" r="3.4" stroke="currentColor" stroke-width="1.6" />
+        <path d="M4.3 19.4c.6-3.1 3-5.1 6.1-5.1s5.5 2 6.1 5.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+        <circle cx="18.2" cy="6.6" r="1.9" stroke="currentColor" stroke-width="1.4" />
+        <path d="M16.3 11.4c2 .4 3.4 1.7 4 3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+      </svg>
       <!-- 未映射工具兜底：通用扳手 -->
       <svg v-else class="elegant-tool-icon elegant-tool-wrench" viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <path

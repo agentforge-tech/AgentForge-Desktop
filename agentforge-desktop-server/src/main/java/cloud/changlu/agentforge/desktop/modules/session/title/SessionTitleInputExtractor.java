@@ -1,6 +1,7 @@
 package cloud.changlu.agentforge.desktop.modules.session.title;
 
 import cloud.changlu.agentforge.desktop.modules.resource.domain.ResolvedResource;
+
 import org.springframework.stereotype.Component;
 
 import java.io.UnsupportedEncodingException;
@@ -43,9 +44,10 @@ public class SessionTitleInputExtractor {
                     break;
                 }
                 Path path = resource.getPath();
-                String rawName = path == null || path.getFileName() == null
-                        ? resource.getName()
-                        : path.getFileName().toString();
+                String rawName =
+                        path == null || path.getFileName() == null
+                                ? resource.getName()
+                                : path.getFileName().toString();
                 String name = normalize(rawName, 120);
                 if (!name.isEmpty()) {
                     resourceNames.add(name);

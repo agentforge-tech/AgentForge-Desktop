@@ -26,7 +26,8 @@ class AgentSessionChannelTest {
 
     @Test
     void scheduledChatCreatesScheduledChannelSession() {
-        AgentSessionPojo created = captureCreatedSession(SessionChannelTypeEnum.SCHEDULED.getCode());
+        AgentSessionPojo created =
+                captureCreatedSession(SessionChannelTypeEnum.SCHEDULED.getCode());
         assertEquals(SessionChannelTypeEnum.SCHEDULED.getCode(), created.getChannelType());
     }
 
@@ -60,8 +61,7 @@ class AgentSessionChannelTest {
                         messageMapper,
                         new ObjectMapper(),
                         mock(SessionForkMemoryService.class));
-        service.initChat(
-                "agt_default", "sched-1", "定时任务执行", 1L, 1L, null, null, null, channelType);
+        service.initChat("agt_default", "sched-1", "定时任务执行", 1L, 1L, null, null, null, channelType);
 
         ArgumentCaptor<AgentSessionPojo> captor = ArgumentCaptor.forClass(AgentSessionPojo.class);
         verify(sessionMapper).insert(captor.capture());

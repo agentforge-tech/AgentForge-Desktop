@@ -31,7 +31,8 @@ public class InMemoryMessageEventStore implements MessageEventStore, MessageEven
         event.setEventType(eventType);
         event.setPayload(payload);
         event.setCreateTime(new Date());
-        streams.computeIfAbsent(messageId, ignored -> new ConcurrentSkipListMap<Long, StoredMessageEvent>())
+        streams.computeIfAbsent(
+                        messageId, ignored -> new ConcurrentSkipListMap<Long, StoredMessageEvent>())
                 .put(eventSeq, event);
         Object signal = signals.computeIfAbsent(messageId, ignored -> new Object());
         synchronized (signal) {

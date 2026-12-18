@@ -4,6 +4,7 @@ import cloud.changlu.agentforge.agent.config.LlmModelConfig;
 import cloud.changlu.agentforge.agent.config.LlmModelConfigRegistry;
 import cloud.changlu.agentforge.desktop.store.DesktopConfigStore;
 import cloud.changlu.agentforge.model.registry.enums.LlmEnum;
+
 import org.springframework.stereotype.Component;
 
 /**
@@ -24,11 +25,11 @@ public class DesktopModelCapabilities {
         if (model.supportsImage != null) {
             return model.supportsImage.booleanValue();
         }
-        boolean registered = LlmModelConfigRegistry.hasExactConfig(model.url, model.modelName)
-                || LlmModelConfigRegistry.hasModelNameConfig(model.modelName);
+        boolean registered =
+                LlmModelConfigRegistry.hasExactConfig(model.url, model.modelName)
+                        || LlmModelConfigRegistry.hasModelNameConfig(model.modelName);
         if (registered) {
-            LlmModelConfig config =
-                    LlmModelConfigRegistry.getConfig(model.url, model.modelName);
+            LlmModelConfig config = LlmModelConfigRegistry.getConfig(model.url, model.modelName);
             return config != null && config.isSupportsImage();
         }
         // 未注册的自定义模型：Anthropic 协议默认按视觉模型处理，其余保持文本能力。

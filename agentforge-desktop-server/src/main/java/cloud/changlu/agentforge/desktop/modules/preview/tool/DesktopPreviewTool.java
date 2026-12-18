@@ -11,9 +11,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * 声明需要展示给用户的资源产物，只做路径校验与登记，不读取文件内容。
- */
+/** 声明需要展示给用户的资源产物，只做路径校验与登记，不读取文件内容。 */
 public final class DesktopPreviewTool {
 
     public static final String TOOL_NAME = "preview";

@@ -4,6 +4,7 @@ import cloud.changlu.agentforge.desktop.config.DesktopProperties;
 import cloud.changlu.agentforge.desktop.modules.skill.api.SkillLoader;
 import cloud.changlu.agentforge.desktop.modules.skill.api.SkillMetadata;
 import cloud.changlu.agentforge.desktop.modules.skill.util.SkillArchiveExtractor;
+
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -33,10 +34,14 @@ public class DesktopSkillLoader implements SkillLoader {
     private static final int MAX_IMPORT_FILES = 2000;
     private final DesktopProperties properties;
 
-    public DesktopSkillLoader(DesktopProperties properties) { this.properties = properties; }
+    public DesktopSkillLoader(DesktopProperties properties) {
+        this.properties = properties;
+    }
 
     @Override
-    public Path globalRoot() { return properties.globalSkillRoot(); }
+    public Path globalRoot() {
+        return properties.globalSkillRoot();
+    }
 
     @Override
     public Path ensureGlobalRoot() {
@@ -48,15 +53,19 @@ public class DesktopSkillLoader implements SkillLoader {
     }
 
     @Override
-    public List<SkillMetadata> listGlobalSkills() { return discover(globalRoot(), "global"); }
+    public List<SkillMetadata> listGlobalSkills() {
+        return discover(globalRoot(), "global");
+    }
 
     @Override
     public List<SkillMetadata> listEffectiveSkills(Path workspaceRoot) {
         // 先放入全局 Skill，再用工作空间同名 Skill 覆盖，保证项目级规则优先。
         Map<String, SkillMetadata> effective = new LinkedHashMap<String, SkillMetadata>();
-        for (SkillMetadata item : discover(globalRoot(), "global")) effective.put(item.getName(), item);
+        for (SkillMetadata item : discover(globalRoot(), "global"))
+            effective.put(item.getName(), item);
         if (workspaceRoot != null) {
-            for (SkillMetadata item : discover(workspaceRoot.resolve(".agentforge").resolve("skills"), "workspace")) {
+            for (SkillMetadata item :
+                    discover(workspaceRoot.resolve(".agentforge").resolve("skills"), "workspace")) {
                 effective.put(item.getName(), item);
             }
         }
@@ -72,17 +81,23 @@ public class DesktopSkillLoader implements SkillLoader {
         if (skills.isEmpty()) return "";
         StringBuilder out = new StringBuilder("<desktop-skills>\nAvailable skills:");
         for (SkillMetadata skill : skills) {
-            out.append("\n- name: ").append(skill.getName())
-                    .append("\n  description: ").append(skill.getDescription())
-                    .append("\n  scope: ").append(skill.getScope())
-                    .append("\n  path: ").append(skill.getPath());
+            out.append("\n- name: ")
+                    .append(skill.getName())
+                    .append("\n  description: ")
+                    .append(skill.getDescription())
+                    .append("\n  scope: ")
+                    .append(skill.getScope())
+                    .append("\n  path: ")
+                    .append(skill.getPath());
         }
         return out.append("\n</desktop-skills>").toString();
     }
 
     @Override
     public String skill(Path workspaceRoot, String requestedPath) {
-        if (requestedPath == null || requestedPath.trim().isEmpty() || requestedPath.indexOf('\0') >= 0) {
+        if (requestedPath == null
+                || requestedPath.trim().isEmpty()
+                || requestedPath.indexOf('\0') >= 0) {
             throw new IllegalArgumentException("Skill path 不能为空");
         }
         try {
@@ -96,10 +111,13 @@ public class DesktopSkillLoader implements SkillLoader {
             // Tool 不是通用文件读取器：只允许全局根和当前工作空间 Skill 根。
             boolean allowed = insideExistingRoot(realFile, globalRoot());
             if (!allowed && workspaceRoot != null) {
-                allowed = insideExistingRoot(realFile, workspaceRoot.resolve(".agentforge").resolve("skills"));
+                allowed =
+                        insideExistingRoot(
+                                realFile, workspaceRoot.resolve(".agentforge").resolve("skills"));
             }
             if (!allowed) throw new SecurityException("Skill path 不在允许的目录中");
-            if (Files.size(realFile) > MAX_SKILL_BYTES) throw new IllegalArgumentException("SKILL.md 超过 512 KiB 限制");
+            if (Files.size(realFile) > MAX_SKILL_BYTES)
+                throw new IllegalArgumentException("SKILL.md 超过 512 KiB 限制");
             return new String(Files.readAllBytes(realFile), StandardCharsets.UTF_8);
         } catch (IOException e) {
             throw new IllegalStateException("读取 Skill 失败: " + e.getMessage(), e);
@@ -113,7 +131,9 @@ public class DesktopSkillLoader implements SkillLoader {
         // ZIP 先解压到全局根下的临时目录，通过校验后再进入统一导入流程。
         final Path extraction = globalRoot().resolve(".extract-" + UUID.randomUUID().toString());
         Path source = original;
-        boolean zip = Files.isRegularFile(original) && original.getFileName().toString().toLowerCase().endsWith(".zip");
+        boolean zip =
+                Files.isRegularFile(original)
+                        && original.getFileName().toString().toLowerCase().endsWith(".zip");
         try {
             Files.createDirectories(globalRoot());
             if (zip) {
@@ -131,19 +151,26 @@ public class DesktopSkillLoader implements SkillLoader {
             throw e;
         }
         String folderName = source.getFileName() == null ? "" : source.getFileName().toString();
-        if (zip && source.equals(extraction)) folderName = stripZipSuffix(original.getFileName().toString());
-        if (folderName.isEmpty() || ".".equals(folderName) || "..".equals(folderName)) throw new IllegalArgumentException("Skill 目录名无效");
+        if (zip && source.equals(extraction))
+            folderName = stripZipSuffix(original.getFileName().toString());
+        if (folderName.isEmpty() || ".".equals(folderName) || "..".equals(folderName))
+            throw new IllegalArgumentException("Skill 目录名无效");
         Path root = globalRoot();
         Path target = root.resolve(folderName).normalize();
-        if (!target.getParent().equals(root.normalize())) throw new IllegalArgumentException("Skill 目录名无效");
+        if (!target.getParent().equals(root.normalize()))
+            throw new IllegalArgumentException("Skill 目录名无效");
         // 先完整复制到临时目录，再原子移动，避免扫描到半导入状态。
         Path temporary = root.resolve(".import-" + UUID.randomUUID().toString());
         try {
             Files.createDirectories(root);
-            if (Files.exists(target)) throw new IllegalArgumentException("已存在同名 Skill: " + folderName);
+            if (Files.exists(target))
+                throw new IllegalArgumentException("已存在同名 Skill: " + folderName);
             copyValidated(source, temporary);
-            try { Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE); }
-            catch (AtomicMoveNotSupportedException ignored) { Files.move(temporary, target); }
+            try {
+                Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException ignored) {
+                Files.move(temporary, target);
+            }
             return metadata(target.resolve(SKILL_FILE), "global");
         } catch (IOException e) {
             throw new IllegalStateException("导入 Skill 失败: " + e.getMessage(), e);
@@ -154,7 +181,9 @@ public class DesktopSkillLoader implements SkillLoader {
     }
 
     private static String stripZipSuffix(String fileName) {
-        return fileName.toLowerCase().endsWith(".zip") ? fileName.substring(0, fileName.length() - 4) : fileName;
+        return fileName.toLowerCase().endsWith(".zip")
+                ? fileName.substring(0, fileName.length() - 4)
+                : fileName;
     }
 
     private List<SkillMetadata> discover(Path root, String scope) {
@@ -163,16 +192,20 @@ public class DesktopSkillLoader implements SkillLoader {
         List<SkillMetadata> result = new ArrayList<SkillMetadata>();
         addIfSkill(root.resolve(SKILL_FILE), scope, result);
         try (java.nio.file.DirectoryStream<Path> children = Files.newDirectoryStream(root)) {
-            for (Path child : children) if (Files.isDirectory(child)) addIfSkill(child.resolve(SKILL_FILE), scope, result);
-        } catch (IOException ignored) { }
+            for (Path child : children)
+                if (Files.isDirectory(child)) addIfSkill(child.resolve(SKILL_FILE), scope, result);
+        } catch (IOException ignored) {
+        }
         sort(result);
         return result;
     }
 
     private void addIfSkill(Path file, String scope, List<SkillMetadata> result) {
         if (!Files.isRegularFile(file)) return;
-        try { if (Files.size(file) <= MAX_SKILL_BYTES) result.add(metadata(file, scope)); }
-        catch (IOException ignored) { }
+        try {
+            if (Files.size(file) <= MAX_SKILL_BYTES) result.add(metadata(file, scope));
+        } catch (IOException ignored) {
+        }
     }
 
     private SkillMetadata metadata(Path file, String scope) throws IOException {
@@ -183,7 +216,13 @@ public class DesktopSkillLoader implements SkillLoader {
         String description = clean(frontmatter.get("description"));
         if (name.isEmpty()) name = fallback;
         if (description.isEmpty()) description = "未提供技能描述";
-        return new SkillMetadata(name, description, scope, file.getParent().toAbsolutePath().normalize().toString(), file.toAbsolutePath().normalize().toString(), Files.getLastModifiedTime(file).toMillis());
+        return new SkillMetadata(
+                name,
+                description,
+                scope,
+                file.getParent().toAbsolutePath().normalize().toString(),
+                file.toAbsolutePath().normalize().toString(),
+                Files.getLastModifiedTime(file).toMillis());
     }
 
     private static Map<String, String> parseFrontmatter(String content) {
@@ -203,7 +242,8 @@ public class DesktopSkillLoader implements SkillLoader {
             String value = line.substring(colon + 1).trim();
             if (value.matches("[>|][+-]?")) {
                 StringBuilder block = new StringBuilder();
-                while (i + 1 < lines.length && (lines[i + 1].startsWith(" ") || lines[i + 1].startsWith("\t"))) {
+                while (i + 1 < lines.length
+                        && (lines[i + 1].startsWith(" ") || lines[i + 1].startsWith("\t"))) {
                     if (block.length() > 0) block.append(' ');
                     block.append(lines[++i].trim());
                 }
@@ -217,7 +257,10 @@ public class DesktopSkillLoader implements SkillLoader {
     private static String clean(String value) {
         if (value == null) return "";
         String result = value.trim();
-        if (result.length() >= 2 && ((result.startsWith("\"") && result.endsWith("\"")) || (result.startsWith("'") && result.endsWith("'")))) result = result.substring(1, result.length() - 1);
+        if (result.length() >= 2
+                && ((result.startsWith("\"") && result.endsWith("\""))
+                        || (result.startsWith("'") && result.endsWith("'"))))
+            result = result.substring(1, result.length() - 1);
         return result.replace('\n', ' ').trim();
     }
 
@@ -229,35 +272,66 @@ public class DesktopSkillLoader implements SkillLoader {
         // 导入不跟随符号链接，并同时限制文件数量与累计大小。
         final long[] bytes = {0L};
         final int[] files = {0};
-        Files.walkFileTree(source, new SimpleFileVisitor<Path>() {
-            @Override public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) throws IOException {
-                if (Files.isSymbolicLink(dir)) throw new IOException("导入目录不允许包含符号链接");
-                Files.createDirectories(target.resolve(source.relativize(dir).toString()));
-                return FileVisitResult.CONTINUE;
-            }
-            @Override public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
-                if (Files.isSymbolicLink(file)) throw new IOException("导入目录不允许包含符号链接");
-                files[0]++; bytes[0] += attrs.size();
-                if (files[0] > MAX_IMPORT_FILES || bytes[0] > MAX_IMPORT_BYTES) throw new IOException("Skill 目录超过导入限制");
-                Files.copy(file, target.resolve(source.relativize(file).toString()), StandardCopyOption.COPY_ATTRIBUTES);
-                return FileVisitResult.CONTINUE;
-            }
-        });
+        Files.walkFileTree(
+                source,
+                new SimpleFileVisitor<Path>() {
+                    @Override
+                    public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs)
+                            throws IOException {
+                        if (Files.isSymbolicLink(dir)) throw new IOException("导入目录不允许包含符号链接");
+                        Files.createDirectories(target.resolve(source.relativize(dir).toString()));
+                        return FileVisitResult.CONTINUE;
+                    }
+
+                    @Override
+                    public FileVisitResult visitFile(Path file, BasicFileAttributes attrs)
+                            throws IOException {
+                        if (Files.isSymbolicLink(file)) throw new IOException("导入目录不允许包含符号链接");
+                        files[0]++;
+                        bytes[0] += attrs.size();
+                        if (files[0] > MAX_IMPORT_FILES || bytes[0] > MAX_IMPORT_BYTES)
+                            throw new IOException("Skill 目录超过导入限制");
+                        Files.copy(
+                                file,
+                                target.resolve(source.relativize(file).toString()),
+                                StandardCopyOption.COPY_ATTRIBUTES);
+                        return FileVisitResult.CONTINUE;
+                    }
+                });
     }
 
     private static void deleteQuietly(Path root) {
         if (root == null || !Files.exists(root)) return;
         try {
-            Files.walkFileTree(root, new SimpleFileVisitor<Path>() {
-                @Override public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException { Files.deleteIfExists(file); return FileVisitResult.CONTINUE; }
-                @Override public FileVisitResult postVisitDirectory(Path dir, IOException exc) throws IOException { Files.deleteIfExists(dir); return FileVisitResult.CONTINUE; }
-            });
-        } catch (IOException ignored) { }
+            Files.walkFileTree(
+                    root,
+                    new SimpleFileVisitor<Path>() {
+                        @Override
+                        public FileVisitResult visitFile(Path file, BasicFileAttributes attrs)
+                                throws IOException {
+                            Files.deleteIfExists(file);
+                            return FileVisitResult.CONTINUE;
+                        }
+
+                        @Override
+                        public FileVisitResult postVisitDirectory(Path dir, IOException exc)
+                                throws IOException {
+                            Files.deleteIfExists(dir);
+                            return FileVisitResult.CONTINUE;
+                        }
+                    });
+        } catch (IOException ignored) {
+        }
     }
 
     private static void sort(List<SkillMetadata> items) {
-        Collections.sort(items, new Comparator<SkillMetadata>() {
-            @Override public int compare(SkillMetadata a, SkillMetadata b) { return a.getName().compareToIgnoreCase(b.getName()); }
-        });
+        Collections.sort(
+                items,
+                new Comparator<SkillMetadata>() {
+                    @Override
+                    public int compare(SkillMetadata a, SkillMetadata b) {
+                        return a.getName().compareToIgnoreCase(b.getName());
+                    }
+                });
     }
 }

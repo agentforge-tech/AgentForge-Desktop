@@ -1,11 +1,11 @@
 package cloud.changlu.agentforge.desktop.modules.account.service.impl;
 
 import cloud.changlu.agentforge.desktop.config.DesktopProperties;
+import cloud.changlu.agentforge.desktop.modules.account.context.AccountTokenContext;
 import cloud.changlu.agentforge.desktop.modules.account.domain.req.AccountLoginReq;
 import cloud.changlu.agentforge.desktop.modules.account.domain.req.AccountRegisterReq;
 import cloud.changlu.agentforge.desktop.modules.account.domain.req.AccountResetPasswordReq;
 import cloud.changlu.agentforge.desktop.modules.account.domain.vo.AccountConfigVo;
-import cloud.changlu.agentforge.desktop.modules.account.context.AccountTokenContext;
 import cloud.changlu.agentforge.desktop.modules.account.domain.vo.AccountStatusVo;
 import cloud.changlu.agentforge.desktop.modules.account.factory.AccountSdkClients;
 import cloud.changlu.agentforge.desktop.modules.account.service.AccountUnauthorizedException;
@@ -14,15 +14,18 @@ import cloud.changlu.agentforge.desktop.modules.model.domain.ModelSource;
 import cloud.changlu.agentforge.desktop.store.DesktopConfigStore.ModelConfig;
 import cloud.changlu.agentforge.desktop.store.DesktopConfigStore.PlatformModelConfig;
 import cloud.changlu.agentforge.model.registry.enums.LlmEnum;
+
 import com.dtstack.ai.chat.sdk.SdkException;
-import feign.FeignException;
+import com.dtstack.ai.chat.sdk.domain.req.DesktopResourceReqs.ConfigUpdateReq;
 import com.dtstack.ai.chat.sdk.domain.req.GatewayLoginReq;
 import com.dtstack.ai.chat.sdk.domain.req.GatewayRegisterReq;
 import com.dtstack.ai.chat.sdk.domain.req.GatewayResetPasswordReq;
 import com.dtstack.ai.chat.sdk.domain.vo.*;
-
+import com.dtstack.knowledge.business.domain.agent.dto.AgentPublicPageQueryDTO;
+import com.dtstack.knowledge.business.domain.agent.vo.AgentPublicPageVo;
+import com.dtstack.knowledge.common.domain.common.pager.PageResult;
 import com.fasterxml.jackson.databind.ObjectMapper;
-
+import feign.FeignException;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
@@ -35,12 +38,10 @@ import java.util.*;
  * <p>平台接入开关与后台根地址来自 application.yml（agentforge.desktop.account.*）：
  * 前端只需感知开关，登录只提交账号密码，后台地址由本实现解析，不向前端暴露。
  *
- * <p>{@link AccountSession} 负责跨进程恢复账号资料与用户 Key；平台登录 JWT 不落盘，
- * 由客户端本地保存并在每次请求的 Authorization 头携带，账号层按当前请求透传给平台接口。
- * JWT 失效或后台拒绝会话时，保留用户 Key 供同账号重新登录时沿用。
+ * <p>{@link AccountSession} 负责跨进程恢复账号资料与用户 Key；平台登录 JWT 不落盘， 由客户端本地保存并在每次请求的 Authorization
+ * 头携带，账号层按当前请求透传给平台接口。 JWT 失效或后台拒绝会话时，保留用户 Key 供同账号重新登录时沿用。
  *
- * <p>会话中有两种凭据：JWT 用于模型列表、积分等后台接口（客户端持有并随请求透传）；
- * 用户 API Key 用于网关的模型调用（加密存于本地会话），模型列表只提供模型标识、能力和价格信息。
+ * <p>会话中有两种凭据：JWT 用于模型列表、积分等后台接口（客户端持有并随请求透传）； 用户 API Key 用于网关的模型调用（加密存于本地会话），模型列表只提供模型标识、能力和价格信息。
  *
  * @author changlu
  * @date 2026-12-10
@@ -70,7 +71,8 @@ public class AccountServiceImpl implements IAccountService {
         String base = text(properties.getAccount().getPlatformBaseUrl()).trim();
         out.platformBaseUrl = base.replaceAll("/+$", "");
         String webBase = text(properties.getAccount().getPlatformWebBaseUrl()).trim();
-        out.platformWebBaseUrl = (webBase.isEmpty() ? "http://127.0.0.1:81" : webBase).replaceAll("/+$", "");
+        out.platformWebBaseUrl =
+                (webBase.isEmpty() ? "http://127.0.0.1:81" : webBase).replaceAll("/+$", "");
         return out;
     }
 
@@ -152,8 +154,15 @@ public class AccountServiceImpl implements IAccountService {
         if (!platformEnabled()) throw new IllegalArgumentException("平台功能未启用");
         String base = rootUrl(properties.getAccount().getPlatformBaseUrl());
         load();
-        LoginVo result = invoke(null, () -> new AccountSdkClients(base, null)
-                .authClient().login(new GatewayLoginReq(text(req.username), text(req.password))));
+        LoginVo result =
+                invoke(
+                        null,
+                        () ->
+                                new AccountSdkClients(base, null)
+                                        .authClient()
+                                        .login(
+                                                new GatewayLoginReq(
+                                                        text(req.username), text(req.password))));
         if (result.user != null) {
             result.user.avatar = normalizeAvatar(base, result.user.avatar);
         }
@@ -179,28 +188,34 @@ public class AccountServiceImpl implements IAccountService {
         String email = text(req.getEmail()).trim();
         String username = text(req.getUsername()).trim();
         if (username.isEmpty()) username = email;
-        GatewayRegisterReq sdkReq = new GatewayRegisterReq(
-                username,
-                email,
-                text(req.getNickname()).trim(),
-                text(req.getPassword()),
-                text(req.getConfirmPassword()),
-                text(req.getEmailCode()).trim());
-        invoke(null, () -> {
-            new AccountSdkClients(base, null).authClient().register(sdkReq);
-            return null;
-        });
+        GatewayRegisterReq sdkReq =
+                new GatewayRegisterReq(
+                        username,
+                        email,
+                        text(req.getNickname()).trim(),
+                        text(req.getPassword()),
+                        text(req.getConfirmPassword()),
+                        text(req.getEmailCode()).trim());
+        invoke(
+                null,
+                () -> {
+                    new AccountSdkClients(base, null).authClient().register(sdkReq);
+                    return null;
+                });
     }
 
     @Override
     public void sendEmailCode(String email, String codeType) {
         if (!platformEnabled()) throw new IllegalArgumentException("平台功能未启用");
         String base = rootUrl(properties.getAccount().getPlatformBaseUrl());
-        String resolved = codeType == null || codeType.trim().isEmpty() ? "REGISTER" : codeType.trim();
-        invoke(null, () -> {
-            new AccountSdkClients(base, null).authClient().sendEmailCode(email, resolved);
-            return null;
-        });
+        String resolved =
+                codeType == null || codeType.trim().isEmpty() ? "REGISTER" : codeType.trim();
+        invoke(
+                null,
+                () -> {
+                    new AccountSdkClients(base, null).authClient().sendEmailCode(email, resolved);
+                    return null;
+                });
     }
 
     @Override
@@ -208,15 +223,18 @@ public class AccountServiceImpl implements IAccountService {
         if (!platformEnabled()) throw new IllegalArgumentException("平台功能未启用");
         if (req == null) throw new IllegalArgumentException("重置信息不能为空");
         String base = rootUrl(properties.getAccount().getPlatformBaseUrl());
-        GatewayResetPasswordReq sdkReq = new GatewayResetPasswordReq(
-                text(req.getEmail()).trim(),
-                text(req.getEmailCode()).trim(),
-                text(req.getPassword()),
-                text(req.getConfirmPassword()));
-        invoke(null, () -> {
-            new AccountSdkClients(base, null).authClient().resetPassword(sdkReq);
-            return null;
-        });
+        GatewayResetPasswordReq sdkReq =
+                new GatewayResetPasswordReq(
+                        text(req.getEmail()).trim(),
+                        text(req.getEmailCode()).trim(),
+                        text(req.getPassword()),
+                        text(req.getConfirmPassword()));
+        invoke(
+                null,
+                () -> {
+                    new AccountSdkClients(base, null).authClient().resetPassword(sdkReq);
+                    return null;
+                });
     }
 
     @Override
@@ -267,7 +285,8 @@ public class AccountServiceImpl implements IAccountService {
     public void resetKey() {
         AccountSession current = requireSession();
         String token = requireToken();
-        ApiKeyResetVo r = invoke(current, () -> current.clients(token).apiKeyClient().resetApiKey());
+        ApiKeyResetVo r =
+                invoke(current, () -> current.clients(token).apiKeyClient().resetApiKey());
         saveKey(current, r == null ? "" : text(r.apiKey));
     }
 
@@ -313,11 +332,128 @@ public class AccountServiceImpl implements IAccountService {
             // 未携带登录 Token 时无法请求平台，回退到当前会话已拉取的模型。
             if (token.isEmpty()) return new ArrayList<>(current.models);
             // 每次调用都从平台拉取最新模型列表，不使用本地时间缓存。
-            current.models = projectModels(
-                    invoke(current, () -> current.clients(token).modelClient().models()),
-                    current.baseUrl);
-            return activeSession() == current ? new ArrayList<>(current.models) : Collections.emptyList();
+            current.models =
+                    projectModels(
+                            invoke(current, () -> current.clients(token).modelClient().models()),
+                            current.baseUrl);
+            return activeSession() == current
+                    ? new ArrayList<>(current.models)
+                    : Collections.emptyList();
         }
+    }
+
+    @Override
+    public DesktopAgentConfigVo desktopAgentConfig() {
+        AccountSession current = requireSession();
+        String token = requireToken();
+        return invoke(
+                current, () -> current.clients(token).desktopAgentClient().getDesktopAgentConfig());
+    }
+
+    @Override
+    public DesktopAgentConfigVo updateDesktopAgentConfig(ConfigUpdateReq req) {
+        AccountSession current = requireSession();
+        String token = requireToken();
+        return invoke(
+                current,
+                () -> current.clients(token).desktopAgentClient().updateDesktopAgentConfig(req));
+    }
+
+    @Override
+    public PageResult<List<Map<String, Object>>> desktopKnowledgePage(Map<String, Object> query) {
+        AccountSession current = requireSession();
+        String token = requireToken();
+        return invoke(
+                current,
+                () -> current.clients(token).desktopResourceCatalogClient().knowledgePage(query));
+    }
+
+    @Override
+    public PageResult<List<Map<String, Object>>> desktopPluginPage(Map<String, Object> query) {
+        AccountSession current = requireSession();
+        String token = requireToken();
+        return invoke(
+                current,
+                () -> current.clients(token).desktopResourceCatalogClient().pluginPage(query));
+    }
+
+    @Override
+    public PageResult<List<Map<String, Object>>> desktopMcpPage(Map<String, Object> query) {
+        AccountSession current = requireSession();
+        String token = requireToken();
+        return invoke(
+                current,
+                () -> current.clients(token).desktopResourceCatalogClient().mcpPage(query));
+    }
+
+    @Override
+    public PageResult<List<AgentPublicPageVo>> desktopAgentPage(AgentPublicPageQueryDTO query) {
+        AccountSession current = requireSession();
+        String token = requireToken();
+        return invoke(
+                current,
+                () -> current.clients(token).desktopResourceCatalogClient().agentPage(query));
+    }
+
+    @Override
+    public com.dtstack.ai.chat.sdk.domain.vo.DesktopResourceDtos.SelectionPage<
+                    com.dtstack.ai.chat.sdk.domain.vo.DesktopResourceDtos.KnowledgeOption>
+            desktopKnowledgeQuery(
+                    com.dtstack.ai.chat.sdk.domain.req.DesktopResourceReqs.ResourceQueryReq query) {
+        AccountSession current = requireSession();
+        String token = requireToken();
+        return invoke(
+                current,
+                () -> current.clients(token).desktopResourceCatalogClient().queryKnowledge(query));
+    }
+
+    @Override
+    public com.dtstack.ai.chat.sdk.domain.vo.DesktopResourceDtos.SelectionPage<
+                    com.dtstack.ai.chat.sdk.domain.vo.DesktopResourceDtos.PluginOption>
+            desktopPluginQuery(
+                    com.dtstack.ai.chat.sdk.domain.req.DesktopResourceReqs.ResourceQueryReq query) {
+        AccountSession current = requireSession();
+        String token = requireToken();
+        return invoke(
+                current,
+                () -> current.clients(token).desktopResourceCatalogClient().queryPlugins(query));
+    }
+
+    @Override
+    public List<com.dtstack.ai.chat.sdk.domain.vo.DesktopResourceDtos.PluginMethodOption>
+            desktopPluginMethods(Long pluginId) {
+        AccountSession current = requireSession();
+        String token = requireToken();
+        return invoke(
+                current,
+                () ->
+                        current.clients(token)
+                                .desktopResourceCatalogClient()
+                                .pluginMethods(pluginId));
+    }
+
+    @Override
+    public com.dtstack.ai.chat.sdk.domain.vo.DesktopResourceDtos.SelectionPage<
+                    com.dtstack.ai.chat.sdk.domain.vo.DesktopResourceDtos.McpPluginOption>
+            desktopMcpQuery(
+                    com.dtstack.ai.chat.sdk.domain.req.DesktopResourceReqs.ResourceQueryReq query) {
+        AccountSession current = requireSession();
+        String token = requireToken();
+        return invoke(
+                current,
+                () -> current.clients(token).desktopResourceCatalogClient().queryMcp(query));
+    }
+
+    @Override
+    public com.dtstack.ai.chat.sdk.domain.vo.DesktopResourceDtos.SelectionPage<
+                    com.dtstack.ai.chat.sdk.domain.vo.DesktopResourceDtos.RelAgentOption>
+            desktopAgentQuery(
+                    com.dtstack.ai.chat.sdk.domain.req.DesktopResourceReqs.AgentQueryReq query) {
+        AccountSession current = requireSession();
+        String token = requireToken();
+        return invoke(
+                current,
+                () -> current.clients(token).desktopResourceCatalogClient().queryAgents(query));
     }
 
     /** 平台内置模型稳定 ID：编码 SHA-256 前 48 位取负，避开本地自增正数 ID 且在 JS 安全整数范围内。 */
@@ -338,7 +474,9 @@ public class AccountServiceImpl implements IAccountService {
     private static String normalizeAvatar(String base, String avatar) {
         if (avatar == null || avatar.trim().isEmpty()) return "";
         String value = avatar.trim();
-        if (value.startsWith("http://") || value.startsWith("https://") || value.startsWith("data:")) {
+        if (value.startsWith("http://")
+                || value.startsWith("https://")
+                || value.startsWith("data:")) {
             return value;
         }
         return base + (value.startsWith("/") ? value : "/" + value);
@@ -370,8 +508,10 @@ public class AccountServiceImpl implements IAccountService {
         if (key.isEmpty()) key = carryoverApiKey(base, result);
         if (Boolean.TRUE.equals(req.resetKey) || key.isEmpty()) {
             String token = text(result.token);
-            ApiKeyResetVo reset = invoke(null, () ->
-                    new AccountSdkClients(base, token).apiKeyClient().resetApiKey());
+            ApiKeyResetVo reset =
+                    invoke(
+                            null,
+                            () -> new AccountSdkClients(base, token).apiKeyClient().resetApiKey());
             key = reset == null || reset.apiKey == null ? "" : reset.apiKey;
         }
         return key;
@@ -380,11 +520,14 @@ public class AccountServiceImpl implements IAccountService {
     /** 同账号同后台重新登录时沿用旧会话的用户 Key；否则返回空。 */
     private String carryoverApiKey(String base, LoginVo result) {
         AccountSession previous = session;
-        boolean same = previous != null
-                && base.equals(previous.baseUrl)
-                && result.user != null && result.user.id != null
-                && previous.user != null && previous.user.id != null
-                && previous.user.id.longValue() == result.user.id.longValue();
+        boolean same =
+                previous != null
+                        && base.equals(previous.baseUrl)
+                        && result.user != null
+                        && result.user.id != null
+                        && previous.user != null
+                        && previous.user.id != null
+                        && previous.user.id.longValue() == result.user.id.longValue();
         return same ? text(previous.apiKey) : "";
     }
 
@@ -438,5 +581,4 @@ public class AccountServiceImpl implements IAccountService {
         }
         return next;
     }
-
 }

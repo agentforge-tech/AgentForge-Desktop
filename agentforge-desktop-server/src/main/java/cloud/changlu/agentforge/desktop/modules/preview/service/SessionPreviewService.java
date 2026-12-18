@@ -4,6 +4,7 @@ import cloud.changlu.agentforge.desktop.modules.preview.dao.SessionPreviewMapper
 import cloud.changlu.agentforge.desktop.modules.preview.domain.SessionPreviewPojo;
 import cloud.changlu.agentforge.desktop.modules.preview.domain.vo.SessionPreviewVo;
 import cloud.changlu.agentforge.desktop.modules.session.dao.AgentSessionMapper;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -40,7 +41,9 @@ public class SessionPreviewService {
         String id = requireSessionId(sessionId);
         requireSession(id);
         SessionPreviewPojo pojo = previewMapper.selectBySessionId(id);
-        if (pojo == null || pojo.getPreviewContent() == null || pojo.getPreviewContent().trim().isEmpty()) {
+        if (pojo == null
+                || pojo.getPreviewContent() == null
+                || pojo.getPreviewContent().trim().isEmpty()) {
             return new SessionPreviewVo(id, defaultContent());
         }
         try {

@@ -11,8 +11,7 @@ public final class SessionTitleInput {
     private final List<String> skillNames;
     private final List<String> resourceNames;
 
-    public SessionTitleInput(
-            String userText, List<String> skillNames, List<String> resourceNames) {
+    public SessionTitleInput(String userText, List<String> skillNames, List<String> resourceNames) {
         this.userText = userText == null ? "" : userText.trim();
         this.skillNames = immutableCopy(skillNames);
         this.resourceNames = immutableCopy(resourceNames);

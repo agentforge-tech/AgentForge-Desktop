@@ -3,14 +3,14 @@ package cloud.changlu.agentforge.desktop.modules.agent.attachment;
 import cloud.changlu.agentforge.agent.enums.AgentAttachmentType;
 import cloud.changlu.agentforge.agent.enums.AttachmentPayloadType;
 import cloud.changlu.agentforge.model.registry.enums.LlmEnum;
+
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class DesktopAttachmentRoutingServiceTest {
 
-    private final DesktopAttachmentRoutingService service =
-            new DesktopAttachmentRoutingService();
+    private final DesktopAttachmentRoutingService service = new DesktopAttachmentRoutingService();
 
     @Test
     void localImageRoutesToInlineForVisionModel() {

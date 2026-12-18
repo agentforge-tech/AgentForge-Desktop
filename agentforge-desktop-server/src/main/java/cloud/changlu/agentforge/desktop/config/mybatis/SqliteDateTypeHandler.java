@@ -17,10 +17,10 @@ import java.util.Date;
 /**
  * SQLite 的 {@link Date} 类型处理器。
  *
- * <p>调度模块（agentforge-service-schedule）的若干表（如 {@code schedule_task_shade.commit_time}、
- * {@code schedule_job.exec_start_time}）以 {@link Date} 映射，但 SQLite 列是 TEXT。sqlite-jdbc 的默认
- * {@code setTimestamp} 会把时间写成毫秒串（如 {@code 1797227330035}），随后用 {@code getTimestamp} 读回
- * 会报 {@code Error parsing time stamp}。
+ * <p>调度模块（agentforge-service-schedule）的若干表（如 {@code schedule_task_shade.commit_time}、 {@code
+ * schedule_job.exec_start_time}）以 {@link Date} 映射，但 SQLite 列是 TEXT。sqlite-jdbc 的默认 {@code
+ * setTimestamp} 会把时间写成毫秒串（如 {@code 1797227330035}），随后用 {@code getTimestamp} 读回 会报 {@code Error
+ * parsing time stamp}。
  *
  * <p>本处理器统一以 {@code yyyy-MM-dd HH:mm:ss} 文本读写；同时兼容历史毫秒串，保证旧数据可读。
  */
@@ -32,8 +32,7 @@ public class SqliteDateTypeHandler extends BaseTypeHandler<Date> {
     private static final ZoneId ZONE = ZoneId.systemDefault();
 
     @Override
-    public void setNonNullParameter(
-            PreparedStatement ps, int i, Date parameter, JdbcType jdbcType)
+    public void setNonNullParameter(PreparedStatement ps, int i, Date parameter, JdbcType jdbcType)
             throws SQLException {
         LocalDateTime value =
                 LocalDateTime.ofInstant(Instant.ofEpochMilli(parameter.getTime()), ZONE);
@@ -78,9 +77,7 @@ public class SqliteDateTypeHandler extends BaseTypeHandler<Date> {
             // SQLite 可能返回 ISO-8601（带 T）；做一次宽松回退。
             try {
                 return Date.from(
-                        LocalDateTime.parse(
-                                        text.replace('T', ' '),
-                                        FORMATTER)
+                        LocalDateTime.parse(text.replace('T', ' '), FORMATTER)
                                 .atZone(ZONE)
                                 .toInstant());
             } catch (RuntimeException ignored) {

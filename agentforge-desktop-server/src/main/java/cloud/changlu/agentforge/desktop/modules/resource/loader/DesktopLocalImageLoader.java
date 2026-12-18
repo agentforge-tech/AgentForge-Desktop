@@ -1,10 +1,12 @@
 package cloud.changlu.agentforge.desktop.modules.resource.loader;
 
-import cloud.changlu.agentforge.agent.component.attachment.ImageLoader;
 import cloud.changlu.agentforge.agent.component.attachment.AttachmentContentAssembler;
+import cloud.changlu.agentforge.agent.component.attachment.ImageLoader;
+
 import org.springframework.stereotype.Component;
 
 import javax.annotation.PostConstruct;
+
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -143,9 +145,10 @@ public class DesktopLocalImageLoader implements ImageLoader {
     }
 
     private String detectMime(Path path) {
-        String name = path.getFileName() == null
-                ? ""
-                : path.getFileName().toString().toLowerCase(Locale.ROOT);
+        String name =
+                path.getFileName() == null
+                        ? ""
+                        : path.getFileName().toString().toLowerCase(Locale.ROOT);
         int dot = name.lastIndexOf('.');
         String ext = dot < 0 ? "" : name.substring(dot + 1);
         String mime = EXT_MIME.get(ext);

@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { runtimeDir, resolveFromUi } from '../lib/paths.mjs'
-import { javaBinary, isJava8, macJavaHomes } from '../lib/java.mjs'
+import { javaBinary, isJava17, macJavaHomes } from '../lib/java.mjs'
 
 const target = process.argv[2] || 'mac-arm64'
 const targets = {
@@ -35,15 +35,24 @@ const candidates = [
   process.env.JAVA_HOME,
   ...macFallbacks
 ].map(expand).filter(Boolean)
-const base = candidates.find(isJava8)
+// macOS 需要按目标架构挑选 JRE（arm64 / x64），避免选到同版本但架构不匹配的 JDK。
+const archMatches = (home) => {
+  if (spec.platform !== 'darwin') return true
+  const bin = javaBinary(home)
+  if (!bin) return false
+  const result = spawnSync('file', [bin], { encoding: 'utf8' })
+  const text = result.stdout || ''
+  return spec.arch === 'arm64' ? /arm64/.test(text) : /x86_64/.test(text)
+}
+const base = candidates.find((home) => isJava17(home) && archMatches(home)) || candidates.find(isJava17)
 if (!base) {
-  throw new Error(`No JRE 8 found for ${target}. Set ${spec.env} or packaging.config.local.json jreHomes.${target}`)
+  throw new Error(`No JRE 17+ found for ${target}. Set ${spec.env} or packaging.config.local.json jreHomes.${target}`)
 }
 
 const nestedJre = path.join(base, 'jre', 'bin', javaName)
 const jreHome = fs.existsSync(nestedJre) ? path.join(base, 'jre') : base
 const java = javaBinary(jreHome)
-if (!java) throw new Error(`JRE 8 not found for ${target}: ${jreHome}`)
+if (!java) throw new Error(`JRE 17+ not found for ${target}: ${jreHome}`)
 
 if (spec.platform === 'darwin') {
   const file = spawnSync('file', [java], { encoding: 'utf8' })
@@ -60,4 +69,4 @@ const output = path.join(runtimeDir, 'jre')
 await fsp.rm(output, { recursive: true, force: true })
 await fsp.mkdir(path.dirname(output), { recursive: true })
 await fsp.cp(jreHome, output, { recursive: true })
-console.log(`[AgentForge] embedded JRE 8 prepared for ${target}: ${output}`)
+console.log(`[AgentForge] embedded JRE 17+ prepared for ${target}: ${output}`)

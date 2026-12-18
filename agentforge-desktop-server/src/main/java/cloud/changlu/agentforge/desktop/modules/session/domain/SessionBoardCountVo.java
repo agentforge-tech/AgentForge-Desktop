@@ -14,10 +14,27 @@ public class SessionBoardCountVo {
         this.done = done;
     }
 
-    public int getRunning() { return running; }
-    public void setRunning(int running) { this.running = running; }
-    public int getWaiting() { return waiting; }
-    public void setWaiting(int waiting) { this.waiting = waiting; }
-    public int getDone() { return done; }
-    public void setDone(int done) { this.done = done; }
+    public int getRunning() {
+        return running;
+    }
+
+    public void setRunning(int running) {
+        this.running = running;
+    }
+
+    public int getWaiting() {
+        return waiting;
+    }
+
+    public void setWaiting(int waiting) {
+        this.waiting = waiting;
+    }
+
+    public int getDone() {
+        return done;
+    }
+
+    public void setDone(int done) {
+        this.done = done;
+    }
 }

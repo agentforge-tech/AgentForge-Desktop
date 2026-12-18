@@ -18,8 +18,13 @@ public enum SessionMessageStatusEnum {
         this.description = description;
     }
 
-    public Integer getCode() { return code; }
-    public String getDescription() { return description; }
+    public Integer getCode() {
+        return code;
+    }
+
+    public String getDescription() {
+        return description;
+    }
 
     public static SessionMessageStatusEnum getByCode(Integer code) {
         if (code == null) {

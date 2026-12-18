@@ -7,6 +7,7 @@ import cloud.changlu.agentforge.desktop.modules.chat.domain.ChatStreamRequest;
 import cloud.changlu.agentforge.desktop.modules.chat.domain.ChatTaskSubmitVo;
 import cloud.changlu.agentforge.desktop.modules.chat.service.ChatTaskService;
 import cloud.changlu.agentforge.desktop.modules.chat.service.ReconnectableChatStreamService;
+
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,8 +27,7 @@ public class ChatTaskController {
     private final ReconnectableChatStreamService streamService;
 
     public ChatTaskController(
-            ChatTaskService taskService,
-            ReconnectableChatStreamService streamService) {
+            ChatTaskService taskService, ReconnectableChatStreamService streamService) {
         this.taskService = taskService;
         this.streamService = streamService;
     }

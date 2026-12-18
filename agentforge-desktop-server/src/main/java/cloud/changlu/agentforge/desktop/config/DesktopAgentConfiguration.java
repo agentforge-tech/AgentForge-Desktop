@@ -1,7 +1,7 @@
 package cloud.changlu.agentforge.desktop.config;
 
-import cloud.changlu.agentforge.agent.extend.middlewares.append.event.UserMessageAppendEventListener;
 import cloud.changlu.agentforge.agent.component.governance.interrupt.spi.AgentInterruptStore;
+import cloud.changlu.agentforge.agent.extend.middlewares.append.event.UserMessageAppendEventListener;
 import cloud.changlu.agentforge.agent.extend.middlewares.append.store.UserMessageAppendStore;
 import cloud.changlu.agentforge.desktop.modules.chat.append.SqliteUserMessageAppendStore;
 import cloud.changlu.agentforge.desktop.modules.chat.context.DesktopAgentContextAccessor;
@@ -18,6 +18,7 @@ import cloud.changlu.agentforge.desktop.modules.session.dao.AgentSessionMapper;
 import cloud.changlu.agentforge.desktop.modules.session.dao.AgentSessionMessageMapper;
 import cloud.changlu.agentforge.desktop.store.SqliteChatMemoryStore;
 import cloud.changlu.agentforge.service.schedule.tool.approval.ToolApprovalContentEnricher;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -51,8 +52,7 @@ public class DesktopAgentConfiguration {
     public ServiceStreamingMiddleware serviceStreamingMiddleware(
             SessionLifecycleMiddleware sessionLifecycleMiddleware,
             DesktopInterruptEventContentFactory interruptContentFactory) {
-        return new ServiceStreamingMiddleware(
-                sessionLifecycleMiddleware, interruptContentFactory);
+        return new ServiceStreamingMiddleware(sessionLifecycleMiddleware, interruptContentFactory);
     }
 
     @Bean
@@ -73,8 +73,7 @@ public class DesktopAgentConfiguration {
     public UserMessageAppendEventListener userMessageAppendEventListener(
             ServiceStreamingMiddleware streamingMiddleware,
             SessionLifecycleMiddleware lifecycleMiddleware) {
-        return new DesktopUserMessageAppendEventListener(
-                streamingMiddleware, lifecycleMiddleware);
+        return new DesktopUserMessageAppendEventListener(streamingMiddleware, lifecycleMiddleware);
     }
 
     @Bean

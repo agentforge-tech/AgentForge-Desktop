@@ -8,8 +8,10 @@ public class AccountStatusVo {
     public UserVo user;
     public Boolean needsKey;
     public CreditVo credit;
+
     /** 仅登录响应返回：平台登录 JWT，由客户端本地保存并在后续请求中携带。 */
     public String token;
+
     /** 仅登录响应返回：Token 有效期（秒）。 */
     public Long expiresIn;
 }

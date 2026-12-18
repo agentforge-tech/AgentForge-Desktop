@@ -4,6 +4,7 @@ import cloud.changlu.agentforge.desktop.modules.chat.event.sink.StreamEventSink;
 import cloud.changlu.agentforge.desktop.modules.chat.event.store.MessageEventFactory;
 import cloud.changlu.agentforge.desktop.modules.chat.event.store.StoredMessageEvent;
 import cloud.changlu.agentforge.service.protocol.processor.AiResponseProcessor;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;

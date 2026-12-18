@@ -1,15 +1,16 @@
 package cloud.changlu.agentforge.desktop.modules.chat.governance;
 
-import cloud.changlu.agentforge.agent.domain.pojo.AgentChatContext;
-import cloud.changlu.agentforge.agent.domain.req.AgentRequest;
 import cloud.changlu.agentforge.agent.component.governance.PermissionInterruptModule;
-import cloud.changlu.agentforge.agent.component.governance.interrupt.support.InMemoryAgentInterruptStore;
 import cloud.changlu.agentforge.agent.component.governance.interrupt.domain.InterruptType;
+import cloud.changlu.agentforge.agent.component.governance.interrupt.support.InMemoryAgentInterruptStore;
 import cloud.changlu.agentforge.agent.component.governance.permission.domain.PermissionMode;
 import cloud.changlu.agentforge.agent.component.governance.permission.domain.PermissionPreflightResult;
+import cloud.changlu.agentforge.agent.domain.pojo.AgentChatContext;
+import cloud.changlu.agentforge.agent.domain.req.AgentRequest;
 import cloud.changlu.agentforge.model.chat.message.ToolExecutionRequest;
 import cloud.changlu.agentforge.service.schedule.tool.domain.permission.PermissionBehavior;
 import cloud.changlu.agentforge.service.schedule.tool.domain.permission.PermissionRule;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.Collections;
@@ -23,10 +24,7 @@ class DesktopPermissionModuleTest {
     @Test
     void rmCommandRequiresApproval() {
         PermissionPreflightResult result =
-                module().preflight(
-                                1,
-                                Collections.singletonList(bash("rm -rf build")),
-                                context());
+                module().preflight(1, Collections.singletonList(bash("rm -rf build")), context());
 
         assertTrue(result.isSuspended());
         assertTrue(
@@ -71,8 +69,7 @@ class DesktopPermissionModuleTest {
 
         assertFalse(module.isAskUserEnabled());
         PermissionPreflightResult result =
-                module.preflight(
-                        1, Collections.singletonList(bash("rm -rf build")), context());
+                module.preflight(1, Collections.singletonList(bash("rm -rf build")), context());
         assertFalse(result.isSuspended());
     }
 
@@ -107,7 +104,10 @@ class DesktopPermissionModuleTest {
     @Test
     void shellRuleDetectsCompoundAndWrappedCommands() {
         ShellCommandPermissionRule rule =
-                new ShellCommandPermissionRule("test", cloud.changlu.agentforge.agent.component.governance.permission.domain.PermissionDecision.ASK);
+                new ShellCommandPermissionRule(
+                        "test",
+                        cloud.changlu.agentforge.agent.component.governance.permission.domain
+                                .PermissionDecision.ASK);
 
         assertTrue(rule.matches("cd project && rm -rf target"));
         assertTrue(rule.matches("sudo /bin/rm notes.txt"));

@@ -3,8 +3,8 @@ package cloud.changlu.agentforge.desktop.modules.chat.domain;
 /**
  * 对应 ai_agent_memory 的一条 Agent 记忆快照。
  *
- * <p>{@code memoryId} 是会话 UUID（{@code ai_agent_session.session_id}），{@code content} 是
- * AgentForge {@code ChatMessage} 列表的 JSON 编码结果，由 {@code ChatMessageCodec} 负责编解码。
+ * <p>{@code memoryId} 是会话 UUID（{@code ai_agent_session.session_id}），{@code content} 是 AgentForge
+ * {@code ChatMessage} 列表的 JSON 编码结果，由 {@code ChatMessageCodec} 负责编解码。
  */
 public class AgentMemoryPojo {
     private Long id;

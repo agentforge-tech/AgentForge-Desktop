@@ -28,10 +28,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * 内置 Skill 安装器：每次启动主动扫描 classpath:skills/*.zip，
- * 按文件名顺序覆盖安装到全局 Skill 目录。只管理配置前缀（默认 ags-）的目录。
- */
+/** 内置 Skill 安装器：每次启动主动扫描 classpath:skills/*.zip， 按文件名顺序覆盖安装到全局 Skill 目录。只管理配置前缀（默认 ags-）的目录。 */
 @Component
 @Order(0)
 public class BuiltinSkillInstaller implements ApplicationRunner {
@@ -62,8 +59,11 @@ public class BuiltinSkillInstaller implements ApplicationRunner {
         Path root = properties.globalSkillRoot();
         Files.createDirectories(root);
 
-        try (FileChannel channel = FileChannel.open(
-                        root.resolve(LOCK_FILE), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+        try (FileChannel channel =
+                        FileChannel.open(
+                                root.resolve(LOCK_FILE),
+                                StandardOpenOption.CREATE,
+                                StandardOpenOption.WRITE);
                 FileLock lock = channel.tryLock()) {
             if (lock == null) {
                 log.warn(LOG + "phase=skip reason=locked prefix={} root={}", prefix, root);
@@ -72,7 +72,8 @@ public class BuiltinSkillInstaller implements ApplicationRunner {
 
             List<Resource> zips = loadZipResources(prefix);
             if (zips.isEmpty()) {
-                log.warn(LOG + "phase=skip reason=no-zip prefix={} pattern={}", prefix, ZIP_PATTERN);
+                log.warn(
+                        LOG + "phase=skip reason=no-zip prefix={} pattern={}", prefix, ZIP_PATTERN);
                 return;
             }
 
@@ -110,16 +111,19 @@ public class BuiltinSkillInstaller implements ApplicationRunner {
                 result.add(resource);
             }
         }
-        Collections.sort(result, new Comparator<Resource>() {
-            @Override
-            public int compare(Resource a, Resource b) {
-                return filenameOf(a).compareToIgnoreCase(filenameOf(b));
-            }
-        });
+        Collections.sort(
+                result,
+                new Comparator<Resource>() {
+                    @Override
+                    public int compare(Resource a, Resource b) {
+                        return filenameOf(a).compareToIgnoreCase(filenameOf(b));
+                    }
+                });
         return result;
     }
 
-    private void installOne(Path root, Path stagingRoot, Resource zip, String name) throws IOException {
+    private void installOne(Path root, Path stagingRoot, Resource zip, String name)
+            throws IOException {
         String filename = filenameOf(zip);
         log.info(LOG + "phase=install-start skill={} zip={}", name, filename);
         long start = System.currentTimeMillis();
@@ -142,8 +146,11 @@ public class BuiltinSkillInstaller implements ApplicationRunner {
         if (!Files.isRegularFile(target.resolve(SkillArchiveExtractor.SKILL_FILE))) {
             throw new IOException("内置 Skill 缺少 SKILL.md: " + name);
         }
-        log.info(LOG + "phase=install-done skill={} elapsedMs={} target={}",
-                name, System.currentTimeMillis() - start, target);
+        log.info(
+                LOG + "phase=install-done skill={} elapsedMs={} target={}",
+                name,
+                System.currentTimeMillis() - start,
+                target);
     }
 
     private void removeObsolete(Path root, Set<String> expectedNames, String prefix) {
@@ -175,7 +182,8 @@ public class BuiltinSkillInstaller implements ApplicationRunner {
     }
 
     private static void copy(InputStream input, Path target) throws IOException {
-        try (InputStream in = input; OutputStream out = Files.newOutputStream(target)) {
+        try (InputStream in = input;
+                OutputStream out = Files.newOutputStream(target)) {
             byte[] buffer = new byte[8192];
             int read;
             while ((read = in.read(buffer)) >= 0) {
@@ -188,7 +196,11 @@ public class BuiltinSkillInstaller implements ApplicationRunner {
 
     private static void move(Path source, Path target) throws IOException {
         try {
-            Files.move(source, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            Files.move(
+                    source,
+                    target,
+                    StandardCopyOption.REPLACE_EXISTING,
+                    StandardCopyOption.ATOMIC_MOVE);
         } catch (Exception e) {
             Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
         }

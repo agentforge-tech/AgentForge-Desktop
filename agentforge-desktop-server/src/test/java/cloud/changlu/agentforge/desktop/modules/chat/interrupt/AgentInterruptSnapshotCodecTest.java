@@ -57,8 +57,7 @@ class AgentInterruptSnapshotCodecTest {
     @Test
     void permissionSnapshotKeepsDenialsAndNullPayload() {
         ToolExecutionRequest bash =
-                ToolExecutionRequest.from(
-                        "call_bash", "bash", "{\"command\":\"rm -rf build\"}");
+                ToolExecutionRequest.from("call_bash", "bash", "{\"command\":\"rm -rf build\"}");
         AgentInterruptSnapshot snapshot =
                 snapshot(
                         bash,
@@ -66,7 +65,8 @@ class AgentInterruptSnapshotCodecTest {
                                 new InterruptRequest(
                                         "int_1", InterruptType.PERMISSION_APPROVAL, bash, null)),
                         Collections.singletonList(
-                                new PermissionDenial(bash, "tool call denied by permission policy")));
+                                new PermissionDenial(
+                                        bash, "tool call denied by permission policy")));
 
         AgentInterruptSnapshot decoded = codec.decode(pojo(snapshot));
 
@@ -94,7 +94,8 @@ class AgentInterruptSnapshotCodecTest {
 
         AgentInterruptSnapshot decoded = codec.decode(pojo(snapshot));
 
-        assertEquals("9012", decoded.getContextAttributes().get("agentforge.execution.aiMessageId"));
+        assertEquals(
+                "9012", decoded.getContextAttributes().get("agentforge.execution.aiMessageId"));
         assertEquals("agt_default", decoded.getContextAttributes().get("agentforge.execution.aid"));
     }
 

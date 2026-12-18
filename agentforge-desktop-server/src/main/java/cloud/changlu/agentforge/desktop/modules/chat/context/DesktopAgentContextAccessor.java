@@ -1,8 +1,8 @@
 package cloud.changlu.agentforge.desktop.modules.chat.context;
 
-import cloud.changlu.agentforge.agent.domain.pojo.AgentChatContext;
 import cloud.changlu.agentforge.agent.component.governance.interrupt.domain.AgentInterruptSnapshot;
 import cloud.changlu.agentforge.agent.component.governance.permission.domain.PermissionMode;
+import cloud.changlu.agentforge.agent.domain.pojo.AgentChatContext;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -10,8 +10,8 @@ import java.util.Map;
 /**
  * 桌面端 Agent 执行上下文的唯一键定义与存取入口，对齐上游 {@code ServiceAgentContextAccessor}。
  *
- * <p>执行入口把归属写进 {@code AgentRequest.extensions}，框架 {@code BaseAgent} 会复制到
- * {@code AgentChatContext.extensions}；HITL 落库时由 Store 转成 {@code snapshot_json.contextAttributes}，
+ * <p>执行入口把归属写进 {@code AgentRequest.extensions}，框架 {@code BaseAgent} 会复制到 {@code
+ * AgentChatContext.extensions}；HITL 落库时由 Store 转成 {@code snapshot_json.contextAttributes}，
  * 重启恢复时再从快照读回。归属字段缺失即 fail-closed，不允许写入半截快照。
  */
 public class DesktopAgentContextAccessor {
@@ -135,7 +135,8 @@ public class DesktopAgentContextAccessor {
         try {
             return PermissionMode.valueOf(text);
         } catch (RuntimeException error) {
-            throw new IllegalStateException("invalid permissionMode context attribute: " + value, error);
+            throw new IllegalStateException(
+                    "invalid permissionMode context attribute: " + value, error);
         }
     }
 

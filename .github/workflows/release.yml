@@ -31,11 +31,11 @@ jobs:
         with:
           path: AgentForge-Desktop
 
-      - name: Set up Java 8 for build and embedded runtime
+      - name: Set up Java 17 for build and embedded runtime
         uses: actions/setup-java@v4
         with:
           distribution: zulu
-          java-version: '8'
+          java-version: '17'
           cache: maven
 
       - name: Set up Node.js

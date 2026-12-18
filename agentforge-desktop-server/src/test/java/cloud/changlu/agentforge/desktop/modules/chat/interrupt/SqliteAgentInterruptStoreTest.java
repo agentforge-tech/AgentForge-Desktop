@@ -1,16 +1,17 @@
 package cloud.changlu.agentforge.desktop.modules.chat.interrupt;
 
-import cloud.changlu.agentforge.agent.domain.pojo.AgentChatContext;
-import cloud.changlu.agentforge.agent.domain.req.AgentRequest;
 import cloud.changlu.agentforge.agent.component.governance.interrupt.domain.AgentInterruptSnapshot;
 import cloud.changlu.agentforge.agent.component.governance.interrupt.domain.InterruptBatchStatus;
 import cloud.changlu.agentforge.agent.component.governance.interrupt.domain.InterruptRequest;
 import cloud.changlu.agentforge.agent.component.governance.interrupt.domain.InterruptType;
 import cloud.changlu.agentforge.agent.component.governance.interrupt.spi.AgentInterruptStore;
 import cloud.changlu.agentforge.agent.component.governance.permission.domain.PermissionMode;
+import cloud.changlu.agentforge.agent.domain.pojo.AgentChatContext;
+import cloud.changlu.agentforge.agent.domain.req.AgentRequest;
 import cloud.changlu.agentforge.desktop.modules.chat.context.DesktopAgentContextAccessor;
 import cloud.changlu.agentforge.desktop.modules.chat.context.DesktopExecutionContext;
 import cloud.changlu.agentforge.model.chat.message.ToolExecutionRequest;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -40,9 +41,7 @@ class SqliteAgentInterruptStoreTest {
         String sessionId = "session-" + UUID.randomUUID();
         ToolExecutionRequest bash =
                 ToolExecutionRequest.from(
-                        "call_" + UUID.randomUUID(),
-                        "bash",
-                        "{\"command\":\"rm -rf build\"}");
+                        "call_" + UUID.randomUUID(), "bash", "{\"command\":\"rm -rf build\"}");
         AgentInterruptSnapshot snapshot =
                 AgentInterruptSnapshot.initial(
                         batchId,
@@ -62,10 +61,13 @@ class SqliteAgentInterruptStoreTest {
         assertEquals(InterruptBatchStatus.PENDING, loaded.getStatus());
         assertEquals(bash.arguments(), loaded.getToolRequests().get(0).arguments());
         assertEquals(
-                "9012", loaded.getContextAttributes().get(DesktopAgentContextAccessor.AI_MESSAGE_ID));
+                "9012",
+                loaded.getContextAttributes().get(DesktopAgentContextAccessor.AI_MESSAGE_ID));
         assertEquals(
                 "agt_test", loaded.getContextAttributes().get(DesktopAgentContextAccessor.AID));
-        assertThrows(IllegalStateException.class, () -> store.save(snapshot, chatContext(sessionId, 9012L)));
+        assertThrows(
+                IllegalStateException.class,
+                () -> store.save(snapshot, chatContext(sessionId, 9012L)));
 
         store.claim(batchId);
         assertEquals(InterruptBatchStatus.RESUMING, store.get(batchId).getStatus());
@@ -86,7 +88,8 @@ class SqliteAgentInterruptStoreTest {
     void cancelPendingByMemoryIdOnlyCancelsPending() {
         String sessionId = "session-" + UUID.randomUUID();
         ToolExecutionRequest bash =
-                ToolExecutionRequest.from("call_" + UUID.randomUUID(), "bash", "{\"command\":\"ls\"}");
+                ToolExecutionRequest.from(
+                        "call_" + UUID.randomUUID(), "bash", "{\"command\":\"ls\"}");
         AgentInterruptSnapshot pending =
                 AgentInterruptSnapshot.initial(
                         "batch_" + UUID.randomUUID(),
@@ -112,7 +115,8 @@ class SqliteAgentInterruptStoreTest {
     void saveWithoutAttributionFailsClosed() {
         String sessionId = "session-" + UUID.randomUUID();
         ToolExecutionRequest bash =
-                ToolExecutionRequest.from("call_" + UUID.randomUUID(), "bash", "{\"command\":\"ls\"}");
+                ToolExecutionRequest.from(
+                        "call_" + UUID.randomUUID(), "bash", "{\"command\":\"ls\"}");
         AgentInterruptSnapshot snapshot =
                 AgentInterruptSnapshot.initial(
                         "batch_" + UUID.randomUUID(),
@@ -147,11 +151,7 @@ class SqliteAgentInterruptStoreTest {
                         "/tmp/workspace",
                         PermissionMode.DEFAULT));
         return AgentChatContext.builder()
-                .request(
-                        AgentRequest.builder()
-                                .memoryId(sessionId)
-                                .question("test")
-                                .build())
+                .request(AgentRequest.builder().memoryId(sessionId).question("test").build())
                 .extensions(extensions)
                 .build();
     }

@@ -83,9 +83,10 @@ public final class DesktopLocalReadFetcher implements ReadResourceFetcher {
     private ReadResult readLocal(String raw) {
         Path path;
         try {
-            path = raw.toLowerCase(Locale.ROOT).startsWith("file://")
-                    ? Paths.get(URI.create(raw))
-                    : Paths.get(raw).toAbsolutePath().normalize();
+            path =
+                    raw.toLowerCase(Locale.ROOT).startsWith("file://")
+                            ? Paths.get(URI.create(raw))
+                            : Paths.get(raw).toAbsolutePath().normalize();
         } catch (RuntimeException e) {
             return ReadResult.failure(raw, "INVALID_PATH", "invalid local path");
         }
@@ -147,7 +148,10 @@ public final class DesktopLocalReadFetcher implements ReadResourceFetcher {
                     builder.append('\n');
                 }
                 builder.append(Files.isDirectory(child) ? "[目录] " : "[文件] ");
-                builder.append(child.getFileName() == null ? child.toString() : child.getFileName().toString());
+                builder.append(
+                        child.getFileName() == null
+                                ? child.toString()
+                                : child.getFileName().toString());
                 count++;
             }
         } catch (IOException e) {
@@ -189,9 +193,10 @@ public final class DesktopLocalReadFetcher implements ReadResourceFetcher {
     }
 
     private static String extension(Path path) {
-        String name = path.getFileName() == null
-                ? ""
-                : path.getFileName().toString().toLowerCase(Locale.ROOT);
+        String name =
+                path.getFileName() == null
+                        ? ""
+                        : path.getFileName().toString().toLowerCase(Locale.ROOT);
         int dot = name.lastIndexOf('.');
         return dot < 0 || dot == name.length() - 1 ? "" : name.substring(dot + 1);
     }

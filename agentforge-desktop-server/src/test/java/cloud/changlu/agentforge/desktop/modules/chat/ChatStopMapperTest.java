@@ -4,6 +4,7 @@ import cloud.changlu.agentforge.desktop.modules.session.dao.AgentSessionMessageM
 import cloud.changlu.agentforge.desktop.modules.session.domain.AgentSessionMessagePojo;
 import cloud.changlu.agentforge.desktop.modules.session.enums.SessionMessageStatusEnum;
 import cloud.changlu.agentforge.desktop.modules.session.service.AgentSessionService;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -38,7 +39,9 @@ class ChatStopMapperTest {
 
         AgentSessionMessagePojo running = messageMapper.selectById(init.getAiMessageId());
         assertEquals("exec-1", running.getExecutionId());
-        assertEquals(init.getAiMessageId(), messageMapper.selectActiveAiMessage(init.getSessionPk()).getId());
+        assertEquals(
+                init.getAiMessageId(),
+                messageMapper.selectActiveAiMessage(init.getSessionPk()).getId());
 
         assertEquals(1, messageMapper.markCancelling(init.getAiMessageId(), now()));
         assertEquals(

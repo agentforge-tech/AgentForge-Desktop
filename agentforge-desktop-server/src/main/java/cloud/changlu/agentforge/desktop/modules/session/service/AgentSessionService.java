@@ -14,6 +14,7 @@ import cloud.changlu.agentforge.desktop.modules.session.enums.SessionMessageRole
 import cloud.changlu.agentforge.desktop.modules.session.enums.SessionMessageStatusEnum;
 import cloud.changlu.agentforge.desktop.modules.session.enums.SessionStatusEnum;
 import cloud.changlu.agentforge.desktop.modules.session.util.SessionTitleUtil;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
@@ -56,28 +57,52 @@ public class AgentSessionService {
 
     @Transactional(rollbackFor = Exception.class)
     public SessionInitResult initChat(
-            String aid, String sessionId, String message, Long modelId, Long userId,
-            Long workspaceId, String workspacePath) {
-        return initChat(
-                aid, sessionId, message, modelId, userId, workspaceId, workspacePath, null);
+            String aid,
+            String sessionId,
+            String message,
+            Long modelId,
+            Long userId,
+            Long workspaceId,
+            String workspacePath) {
+        return initChat(aid, sessionId, message, modelId, userId, workspaceId, workspacePath, null);
     }
 
     @Transactional(rollbackFor = Exception.class)
     public SessionInitResult initChat(
-            String aid, String sessionId, String message, Long modelId, Long userId,
-            Long workspaceId, String workspacePath, String reqJson) {
+            String aid,
+            String sessionId,
+            String message,
+            Long modelId,
+            Long userId,
+            Long workspaceId,
+            String workspacePath,
+            String reqJson) {
         return initChat(
-                aid, sessionId, message, modelId, userId, workspaceId, workspacePath, reqJson, null);
+                aid,
+                sessionId,
+                message,
+                modelId,
+                userId,
+                workspaceId,
+                workspacePath,
+                reqJson,
+                null);
     }
 
     /**
-     * @param channelType 会话渠道类别（{@link SessionChannelTypeEnum}）；仅新建会话时写入，
-     *                    已存在会话不改动。为空时默认正常对话。
+     * @param channelType 会话渠道类别（{@link SessionChannelTypeEnum}）；仅新建会话时写入， 已存在会话不改动。为空时默认正常对话。
      */
     @Transactional(rollbackFor = Exception.class)
     public SessionInitResult initChat(
-            String aid, String sessionId, String message, Long modelId, Long userId,
-            Long workspaceId, String workspacePath, String reqJson, Integer channelType) {
+            String aid,
+            String sessionId,
+            String message,
+            Long modelId,
+            Long userId,
+            Long workspaceId,
+            String workspacePath,
+            String reqJson,
+            Integer channelType) {
         if (aid == null || aid.trim().isEmpty()) {
             throw new IllegalArgumentException("aid 不能为空");
         }
@@ -92,8 +117,7 @@ public class AgentSessionService {
         String now = now();
         long user = userId == null ? DEFAULT_USER_ID : userId;
 
-        AgentSessionPojo session =
-                sessionMapper.selectBySessionIdAndAid(resolvedSessionId, aid);
+        AgentSessionPojo session = sessionMapper.selectBySessionIdAndAid(resolvedSessionId, aid);
         boolean created = false;
         if (session == null) {
             created = true;
@@ -109,16 +133,15 @@ public class AgentSessionService {
             session.setCreateUserId(user);
             session.setIsDeleted(0);
             session.setChannelType(
-                    channelType == null
-                            ? SessionChannelTypeEnum.NORMAL.getCode()
-                            : channelType);
+                    channelType == null ? SessionChannelTypeEnum.NORMAL.getCode() : channelType);
             session.setCreateTime(now);
             session.setModifyTime(now);
             sessionMapper.insert(session);
         } else {
             sessionMapper.touch(session.getId(), now);
             if ((session.getWorkspacePath() == null || session.getWorkspacePath().trim().isEmpty())
-                    && workspacePath != null && !workspacePath.trim().isEmpty()) {
+                    && workspacePath != null
+                    && !workspacePath.trim().isEmpty()) {
                 sessionMapper.updateWorkspace(session.getId(), workspaceId, workspacePath, now);
                 session.setWorkspaceId(workspaceId);
                 session.setWorkspacePath(workspacePath);
@@ -303,19 +326,18 @@ public class AgentSessionService {
         return toVo(session);
     }
 
-    /**
-     * 后台智能标题的条件更新：如果用户已经手动改名，或其他流程已经更新过标题，则放弃覆盖。
-     */
+    /** 后台智能标题的条件更新：如果用户已经手动改名，或其他流程已经更新过标题，则放弃覆盖。 */
     @Transactional(rollbackFor = Exception.class)
     public boolean updateGeneratedTitleIfUnchanged(
             Long sessionId, String expectedTitle, String generatedTitle) {
-        if (sessionId == null || expectedTitle == null || generatedTitle == null
+        if (sessionId == null
+                || expectedTitle == null
+                || generatedTitle == null
                 || generatedTitle.trim().isEmpty()) {
             return false;
         }
         String title = generatedTitle.trim();
-        return sessionMapper.updateGeneratedTitleIfUnchanged(
-                sessionId, expectedTitle, title) > 0;
+        return sessionMapper.updateGeneratedTitleIfUnchanged(sessionId, expectedTitle, title) > 0;
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -340,8 +362,7 @@ public class AgentSessionService {
     /**
      * 从指定历史消息复制出一个新的分支会话。
      *
-     * <p>事务边界覆盖三步：新会话、复制消息快照、目标记忆初始化。任一步失败都整体回滚，
-     * 避免返回“页面有历史但 Agent 没有上下文”的半成品分支。
+     * <p>事务边界覆盖三步：新会话、复制消息快照、目标记忆初始化。任一步失败都整体回滚， 避免返回“页面有历史但 Agent 没有上下文”的半成品分支。
      */
     @Transactional(rollbackFor = Exception.class)
     public SessionForkVo forkSession(Long sourceSessionId, Long sourceMessageId) {
@@ -354,8 +375,9 @@ public class AgentSessionService {
         AgentSessionPojo target = buildForkedSession(source, now);
         sessionMapper.insertWithContext(target);
 
-        int copiedMessageCount = messageMapper.insertForkedUntil(
-                source.getId(), target.getId(), boundary.getSeqNum());
+        int copiedMessageCount =
+                messageMapper.insertForkedUntil(
+                        source.getId(), target.getId(), boundary.getSeqNum());
         if (copiedMessageCount <= 0) {
             throw new IllegalArgumentException("源会话没有可复制内容");
         }
@@ -366,8 +388,9 @@ public class AgentSessionService {
         }
         // 4. 按 execution_id 读取执行记忆快照，将原始 content 写入新会话的 memory_id。
         //    任一步失败均由当前事务回滚，避免生成只有页面历史、缺少 Agent 上下文的分支。
-        SessionForkMemoryService.ForkMemoryResult memoryResult = forkMemoryService.initializeFromMemory(
-                source.getSessionId(), target.getSessionId(), boundary.getExecutionId());
+        SessionForkMemoryService.ForkMemoryResult memoryResult =
+                forkMemoryService.initializeFromMemory(
+                        source.getSessionId(), target.getSessionId(), boundary.getExecutionId());
 
         // 5. 返回新会话与记忆来源，供前端打开分支会话。
         SessionVo sessionVo = toVo(target);
@@ -386,9 +409,13 @@ public class AgentSessionService {
         log.info(
                 "session forked, sourceSessionPk={}, sourceMessageId={}, targetSessionPk={},"
                         + " copiedMessages={}, copiedMemory={}, sourceExecutionId={}, degradedMemory={}",
-                source.getId(), boundary.getId(), target.getId(), copiedMessageCount,
+                source.getId(),
+                boundary.getId(),
+                target.getId(),
+                copiedMessageCount,
                 memoryResult.getCopiedMemorySize(),
-                memoryResult.getSourceExecutionId(), memoryResult.isDegraded());
+                memoryResult.getSourceExecutionId(),
+                memoryResult.isDegraded());
         return result;
     }
 
@@ -440,9 +467,10 @@ public class AgentSessionService {
 
     /** 分支标题：原标题 + （分支），并按现有标题长度规则截断。 */
     private static String forkTitle(String sourceTitle) {
-        String base = sourceTitle == null || sourceTitle.trim().isEmpty()
-                ? SessionTitleUtil.DEFAULT_TITLE
-                : sourceTitle.trim();
+        String base =
+                sourceTitle == null || sourceTitle.trim().isEmpty()
+                        ? SessionTitleUtil.DEFAULT_TITLE
+                        : sourceTitle.trim();
         String suffix = "（分支）";
         int maxBase = SessionTitleUtil.TITLE_MAX_LENGTH - suffix.codePointCount(0, suffix.length());
         if (base.codePointCount(0, base.length()) > maxBase) {
@@ -504,8 +532,8 @@ public class AgentSessionService {
     /**
      * 组装会话 VO。
      *
-     * @param stat        批量统计结果，可为 null
-     * @param bulk        是否批量场景：true 时不再回退单条 SQL，缺失统计按“无消息”处理
+     * @param stat 批量统计结果，可为 null
+     * @param bulk 是否批量场景：true 时不再回退单条 SQL，缺失统计按“无消息”处理
      */
     private SessionVo toVo(AgentSessionPojo session, AgentSessionMessageStat stat, boolean bulk) {
         SessionVo vo = new SessionVo();
@@ -534,7 +562,8 @@ public class AgentSessionService {
         return vo;
     }
 
-    private SessionMessageVo toMessageVo(AgentSessionPojo session, AgentSessionMessagePojo message) {
+    private SessionMessageVo toMessageVo(
+            AgentSessionPojo session, AgentSessionMessagePojo message) {
         SessionMessageVo vo = new SessionMessageVo();
         vo.setId(message.getId());
         vo.setSessionRefId(message.getSessionId());
@@ -584,12 +613,32 @@ public class AgentSessionService {
             this.created = created;
         }
 
-        public String getSessionId() { return sessionId; }
-        public Long getSessionPk() { return sessionPk; }
-        public Long getUserMessageId() { return userMessageId; }
-        public Long getAiMessageId() { return aiMessageId; }
-        public Integer getAiSeqNum() { return aiSeqNum; }
-        public String getTitle() { return title; }
-        public boolean isCreated() { return created; }
+        public String getSessionId() {
+            return sessionId;
+        }
+
+        public Long getSessionPk() {
+            return sessionPk;
+        }
+
+        public Long getUserMessageId() {
+            return userMessageId;
+        }
+
+        public Long getAiMessageId() {
+            return aiMessageId;
+        }
+
+        public Integer getAiSeqNum() {
+            return aiSeqNum;
+        }
+
+        public String getTitle() {
+            return title;
+        }
+
+        public boolean isCreated() {
+            return created;
+        }
     }
 }

@@ -2,6 +2,7 @@ package cloud.changlu.agentforge.desktop.modules.resource.service;
 
 import cloud.changlu.agentforge.desktop.modules.resource.domain.ResolvedResource;
 import cloud.changlu.agentforge.desktop.modules.resource.domain.ResourceRef;
+
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -40,8 +41,7 @@ public class DesktopResourceService {
     /**
      * 输入框内联 Skill 标记：{@code [[agentforge-skill:encodedName:encodedPath]]}。
      *
-     * <p>与资源标记同构，位置由用户决定。这里只做文本替换，不查询 Skill 列表、不拼
-     * description，也不校验 Skill 是否仍然存在——失效 Skill 会在模型调用
+     * <p>与资源标记同构，位置由用户决定。这里只做文本替换，不查询 Skill 列表、不拼 description，也不校验 Skill 是否仍然存在——失效 Skill 会在模型调用
      * {@code skill(path)} 时暴露，且 path 越界由该工具自身的根目录校验兜住。
      */
     private static final Pattern SKILL_PATTERN =
@@ -103,8 +103,7 @@ public class DesktopResourceService {
         if (references == null || references.isEmpty()) {
             return new ArrayList<ResolvedResource>();
         }
-        Map<String, ResolvedResource> unique =
-                new LinkedHashMap<String, ResolvedResource>();
+        Map<String, ResolvedResource> unique = new LinkedHashMap<String, ResolvedResource>();
         for (ResourceRef reference : references) {
             if (reference == null || !StringUtils.hasText(reference.getPath())) {
                 continue;
@@ -130,7 +129,8 @@ public class DesktopResourceService {
         if (rawMessage == null) {
             return "";
         }
-        return SKILL_PATTERN.matcher(RESOURCE_PATTERN.matcher(rawMessage).replaceAll(""))
+        return SKILL_PATTERN
+                .matcher(RESOURCE_PATTERN.matcher(rawMessage).replaceAll(""))
                 .replaceAll("")
                 .trim();
     }
@@ -152,9 +152,10 @@ public class DesktopResourceService {
             String identity = normalizeIdentity(path);
             seen.add(identity);
             // 类型以解析结果为准：标记里可能是旧版前端写入的过期类型
-            String type = resolvedTypes.containsKey(identity)
-                    ? resolvedTypes.get(identity)
-                    : matcher.group(1);
+            String type =
+                    resolvedTypes.containsKey(identity)
+                            ? resolvedTypes.get(identity)
+                            : matcher.group(1);
             String replacement = "\n[本地资源(" + type + ")： " + path + "]\n";
             matcher.appendReplacement(buffer, Matcher.quoteReplacement(replacement));
         }
@@ -180,9 +181,10 @@ public class DesktopResourceService {
             if (result.isEmpty()) {
                 result = "请处理我提供的本地资源。";
             }
-            result = result
-                    + "\n\n以上资源来自用户本机。图片会作为附件提供；其他文件或文件夹可使用 "
-                    + "read_resource 工具按路径读取，或使用文件工具在工作空间内检索。";
+            result =
+                    result
+                            + "\n\n以上资源来自用户本机。图片会作为附件提供；其他文件或文件夹可使用 "
+                            + "read_resource 工具按路径读取，或使用文件工具在工作空间内检索。";
         }
         return result.isEmpty() ? "我上传了附件，请结合附件内容回答。" : result;
     }
@@ -218,8 +220,11 @@ public class DesktopResourceService {
                 }
                 // 与主链路同口径：目录或扩展名能确证时以确证结果为准，避免旧标记类型影响 prompt
                 String type = resolveReferenceType(reference);
-                result.append("\n[本地资源(").append(type).append(")： ")
-                        .append(reference.getPath()).append("]");
+                result.append("\n[本地资源(")
+                        .append(type)
+                        .append(")： ")
+                        .append(reference.getPath())
+                        .append("]");
             }
         }
         return result.toString().trim();
@@ -258,11 +263,12 @@ public class DesktopResourceService {
             }
         }
         String type = resolveType(reference.getType(), fileType, directory);
-        String name = StringUtils.hasText(reference.getName())
-                ? reference.getName().trim()
-                : absolute.getFileName() == null
-                        ? absolute.toString()
-                        : absolute.getFileName().toString();
+        String name =
+                StringUtils.hasText(reference.getName())
+                        ? reference.getName().trim()
+                        : absolute.getFileName() == null
+                                ? absolute.toString()
+                                : absolute.getFileName().toString();
         return new ResolvedResource(absolute, name, fileType, size, type, directory);
     }
 
@@ -283,9 +289,8 @@ public class DesktopResourceService {
     /**
      * 判定资源类型。
      *
-     * <p>顺序：目录 → 扩展名（强证据）→ 客户端声明 → file。
-     * 与 Electron {@code describeResource} 及前端 {@code inferResourceType} 保持同一口径：
-     * 历史标记里可能留有旧版写入的过期类型（例如把文件夹写成 file），
+     * <p>顺序：目录 → 扩展名（强证据）→ 客户端声明 → file。 与 Electron {@code describeResource} 及前端 {@code
+     * inferResourceType} 保持同一口径： 历史标记里可能留有旧版写入的过期类型（例如把文件夹写成 file），
      * 只要能被文件系统或扩展名确证，就以确证结果为准，否则才采信客户端声明。
      */
     private String resolveType(String provided, String fileType, boolean directory) {
@@ -347,15 +352,21 @@ public class DesktopResourceService {
     /**
      * 把内联 Skill 标记替换成模型可读的指令文本，并保留用户在正文中的位置。
      *
-     * <p>不校验 Skill 是否仍存在：列表只由前端筛选，后端注入的 path 也会被
-     * {@code DesktopSkillTool} 的根目录校验兜住，因此失效 Skill 自然在工具调用时暴露。
+     * <p>不校验 Skill 是否仍存在：列表只由前端筛选，后端注入的 path 也会被 {@code DesktopSkillTool} 的根目录校验兜住，因此失效 Skill
+     * 自然在工具调用时暴露。
      */
     private String replaceSkillMarkers(String text) {
         Matcher matcher = SKILL_PATTERN.matcher(text);
         StringBuffer buffer = new StringBuffer();
         while (matcher.find()) {
-            matcher.appendReplacement(buffer, Matcher.quoteReplacement(
-                    "[使用 Skill：" + decode(matcher.group(1)) + "（" + decode(matcher.group(2)) + "）]"));
+            matcher.appendReplacement(
+                    buffer,
+                    Matcher.quoteReplacement(
+                            "[使用 Skill："
+                                    + decode(matcher.group(1))
+                                    + "（"
+                                    + decode(matcher.group(2))
+                                    + "）]"));
         }
         matcher.appendTail(buffer);
         return buffer.toString();

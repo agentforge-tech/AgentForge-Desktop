@@ -6,6 +6,7 @@ import cloud.changlu.agentforge.agent.enums.AttachmentPayloadType;
 import cloud.changlu.agentforge.desktop.modules.chat.domain.ChatStreamRequest;
 import cloud.changlu.agentforge.desktop.modules.resource.domain.ResolvedResource;
 import cloud.changlu.agentforge.desktop.modules.resource.service.DesktopResourceService;
+
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Service;
@@ -157,7 +158,10 @@ public class DesktopAgentAttachmentService {
                     builder.append('\n');
                 }
                 builder.append(Files.isDirectory(child) ? "[目录] " : "[文件] ");
-                builder.append(child.getFileName() == null ? child.toString() : child.getFileName().toString());
+                builder.append(
+                        child.getFileName() == null
+                                ? child.toString()
+                                : child.getFileName().toString());
                 count++;
             }
         } catch (IOException e) {

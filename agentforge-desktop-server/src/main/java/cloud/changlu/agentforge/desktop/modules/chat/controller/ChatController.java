@@ -1,7 +1,5 @@
 package cloud.changlu.agentforge.desktop.modules.chat.controller;
 
-import cloud.changlu.agentforge.agent.domain.pojo.AgentAttachment;
-import cloud.changlu.agentforge.agent.domain.req.AgentRequest;
 import cloud.changlu.agentforge.agent.component.governance.interrupt.domain.AgentInterruptSnapshot;
 import cloud.changlu.agentforge.agent.component.governance.interrupt.domain.ApprovalAction;
 import cloud.changlu.agentforge.agent.component.governance.interrupt.domain.InterruptBatchResumeCommand;
@@ -13,21 +11,21 @@ import cloud.changlu.agentforge.agent.component.governance.permission.domain.Per
 import cloud.changlu.agentforge.agent.component.governance.tool.askuser.AskUserAnswer;
 import cloud.changlu.agentforge.agent.component.governance.tool.askuser.AskUserResponse;
 import cloud.changlu.agentforge.agent.component.governance.tool.askuser.AskUserSupport;
+import cloud.changlu.agentforge.agent.domain.pojo.AgentAttachment;
+import cloud.changlu.agentforge.agent.domain.req.AgentRequest;
 import cloud.changlu.agentforge.desktop.config.DesktopProperties;
 import cloud.changlu.agentforge.desktop.modules.agent.attachment.DesktopAgentAttachmentService;
 import cloud.changlu.agentforge.desktop.modules.agent.attachment.DesktopModelCapabilities;
 import cloud.changlu.agentforge.desktop.modules.agent.runtime.AgentRuntimeService;
-import cloud.changlu.agentforge.desktop.modules.chat.domain.AgentInterruptResumeReq;
-import cloud.changlu.agentforge.desktop.modules.chat.domain.AgentInterruptResponseReq;
 import cloud.changlu.agentforge.desktop.modules.chat.context.DesktopAgentContextAccessor;
 import cloud.changlu.agentforge.desktop.modules.chat.context.DesktopExecutionContext;
+import cloud.changlu.agentforge.desktop.modules.chat.domain.AgentInterruptResponseReq;
+import cloud.changlu.agentforge.desktop.modules.chat.domain.AgentInterruptResumeReq;
 import cloud.changlu.agentforge.desktop.modules.chat.domain.AskUserAnswerReq;
-import cloud.changlu.agentforge.desktop.modules.chat.interrupt.DesktopInterruptEventContentFactory;
 import cloud.changlu.agentforge.desktop.modules.chat.domain.ChatStopVo;
-import cloud.changlu.agentforge.service.protocol.StreamEventResponse;
-import cloud.changlu.agentforge.service.protocol.processor.interrupt.InterruptEventProcessor;
 import cloud.changlu.agentforge.desktop.modules.chat.domain.ChatStreamRequest;
 import cloud.changlu.agentforge.desktop.modules.chat.governance.DesktopPermissionModule;
+import cloud.changlu.agentforge.desktop.modules.chat.interrupt.DesktopInterruptEventContentFactory;
 import cloud.changlu.agentforge.desktop.modules.chat.middleware.ServiceStreamingMiddleware;
 import cloud.changlu.agentforge.desktop.modules.chat.middleware.SessionLifecycleMiddleware;
 import cloud.changlu.agentforge.desktop.modules.resource.domain.ResolvedResource;
@@ -42,9 +40,12 @@ import cloud.changlu.agentforge.desktop.modules.session.enums.SessionStatusEnum;
 import cloud.changlu.agentforge.desktop.modules.session.enums.SessionStatusTransfer;
 import cloud.changlu.agentforge.desktop.modules.session.service.AgentSessionService;
 import cloud.changlu.agentforge.desktop.modules.trace.middleware.DesktopTraceMiddleware;
-import cloud.changlu.agentforge.desktop.store.DesktopConfigStore;
 import cloud.changlu.agentforge.desktop.modules.workspace.service.WorkspaceBindingService;
+import cloud.changlu.agentforge.desktop.store.DesktopConfigStore;
 import cloud.changlu.agentforge.harness.agent.HarnessAgent;
+import cloud.changlu.agentforge.service.protocol.StreamEventResponse;
+import cloud.changlu.agentforge.service.protocol.processor.interrupt.InterruptEventProcessor;
+
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -58,12 +59,12 @@ import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.LockSupport;
-import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/chat")
@@ -154,25 +155,37 @@ public class ChatController {
             String displayMessage = resourceService.displayText(body.getMessage());
             if (displayMessage.isEmpty() && !resources.isEmpty()) {
                 displayMessage = "请处理我提供的本地资源。";
-            } else if (displayMessage.isEmpty() && resourceService.hasSkillMarker(body.getMessage())) {
+            } else if (displayMessage.isEmpty()
+                    && resourceService.hasSkillMarker(body.getMessage())) {
                 displayMessage = "请按所选 Skill 执行。";
             }
             question = resourceService.buildAgentQuestion(body.getMessage(), resources);
             String reqJson = attachmentService.buildUserReqJson(body, resources, displayMessage);
-            attachments = attachmentService.toAgentAttachments(
-                    resources,
-                    modelCapabilities.supportsImage(model),
-                    modelCapabilities.providerCode(model));
-            String resolvedSessionId = body.getSessionId() == null || body.getSessionId().trim().isEmpty()
-                    ? UUID.randomUUID().toString()
-                    : body.getSessionId().trim();
-            WorkspaceBindingService.Binding binding = workspaceBindingService.prepare(
-                    aid, resolvedSessionId, body.getWorkspaceId(), body.getProjectPath());
-            init = sessionService.initChat(
-                    aid, resolvedSessionId, displayMessage, modelId, 1L,
-                    binding.getWorkspaceId(), binding.getWorkspacePath(), reqJson);
-            runtime = runtimeService.getOrCreate(
-                    agent, model, binding.getWorkspacePath(), permissionMode);
+            attachments =
+                    attachmentService.toAgentAttachments(
+                            resources,
+                            modelCapabilities.supportsImage(model),
+                            modelCapabilities.providerCode(model));
+            String resolvedSessionId =
+                    body.getSessionId() == null || body.getSessionId().trim().isEmpty()
+                            ? UUID.randomUUID().toString()
+                            : body.getSessionId().trim();
+            WorkspaceBindingService.Binding binding =
+                    workspaceBindingService.prepare(
+                            aid, resolvedSessionId, body.getWorkspaceId(), body.getProjectPath());
+            init =
+                    sessionService.initChat(
+                            aid,
+                            resolvedSessionId,
+                            displayMessage,
+                            modelId,
+                            1L,
+                            binding.getWorkspaceId(),
+                            binding.getWorkspacePath(),
+                            reqJson);
+            runtime =
+                    runtimeService.getOrCreate(
+                            agent, model, binding.getWorkspacePath(), permissionMode);
             executionContext =
                     new DesktopExecutionContext(
                             init.getAiMessageId(),
@@ -204,7 +217,8 @@ public class ChatController {
         extensions.put(SessionLifecycleMiddleware.EXT_AI_MESSAGE_ID, init.getAiMessageId());
         extensions.put("session.sessionPk", init.getSessionPk());
         extensions.put(DesktopTraceMiddleware.EXT_AID, aid);
-        extensions.put(DesktopTraceMiddleware.EXT_QUESTION_ROUND, Math.max(1, init.getAiSeqNum() / 2));
+        extensions.put(
+                DesktopTraceMiddleware.EXT_QUESTION_ROUND, Math.max(1, init.getAiSeqNum() / 2));
         contextAccessor.write(extensions, executionContext);
 
         executor.execute(
@@ -248,8 +262,12 @@ public class ChatController {
         if (model == null) {
             throw new IllegalArgumentException("模型不存在或已被删除: " + attribution.getModelId());
         }
-        HarnessAgent runtime = runtimeService.getOrCreate(
-                agent, model, attribution.getWorkspacePath(), attribution.getPermissionMode());
+        HarnessAgent runtime =
+                runtimeService.getOrCreate(
+                        agent,
+                        model,
+                        attribution.getWorkspacePath(),
+                        attribution.getPermissionMode());
 
         InterruptBatchResumeCommand command = toResumeCommand(snapshot, body);
 
@@ -259,9 +277,11 @@ public class ChatController {
         String executionId = snapshot.getSourceExecutionId();
         activeStops.put(
                 attribution.getSessionId(),
-                execId -> runtimeService.cancel(
-                        runtime, attribution.getSessionId(),
-                        execId == null ? executionId : execId));
+                execId ->
+                        runtimeService.cancel(
+                                runtime,
+                                attribution.getSessionId(),
+                                execId == null ? executionId : execId));
 
         final SseEmitter emitter = new SseEmitter(0L);
         streamingMiddleware.bind(attribution.getSessionId(), emitter);
@@ -284,9 +304,8 @@ public class ChatController {
     /**
      * 停止指定的一轮 AI 回答。
      *
-     * <p>可以通过 messageId 精确定位，也可以只传 sessionId 由服务端解析当前活动 AI 消息。
-     * 接口不是“发完 cancel 就返回”：先 CAS 标记 CANCELLING，再等待 Agent onStop 收口；
-     * 超时后通过条件 UPDATE 兜底为 TIMEOUT_CANCELLED，避免自然完成被覆盖。
+     * <p>可以通过 messageId 精确定位，也可以只传 sessionId 由服务端解析当前活动 AI 消息。 接口不是“发完 cancel 就返回”：先 CAS 标记
+     * CANCELLING，再等待 Agent onStop 收口； 超时后通过条件 UPDATE 兜底为 TIMEOUT_CANCELLED，避免自然完成被覆盖。
      */
     @PostMapping("/stop")
     public ChatStopVo stop(
@@ -308,8 +327,7 @@ public class ChatController {
                 && cancelWaitingInterrupt(session.getSessionId())) {
             activeStops.remove(session.getSessionId());
             AgentSessionMessagePojo canceled = messageMapper.selectById(message.getId());
-            return ChatStopVo.of(
-                    message.getId(), true, statusOf(canceled), false);
+            return ChatStopVo.of(message.getId(), true, statusOf(canceled), false);
         }
 
         String now = now();
@@ -374,9 +392,7 @@ public class ChatController {
     }
 
     private ChatStopVo timeoutCancel(
-            AgentSessionMessagePojo message,
-            AgentSessionPojo session,
-            boolean cancelRequested) {
+            AgentSessionMessagePojo message, AgentSessionPojo session, boolean cancelRequested) {
         long finishedMillis = System.currentTimeMillis();
         String finishedAt = formatTime(finishedMillis);
         long elapsedMs = elapsedMillis(message, finishedMillis);
@@ -423,9 +439,7 @@ public class ChatController {
                     LocalDateTime.ofInstant(
                             java.time.Instant.ofEpochMilli(finishedMillis),
                             java.time.ZoneId.systemDefault());
-            return Math.max(
-                    0L,
-                    java.time.Duration.between(start, finish).toMillis());
+            return Math.max(0L, java.time.Duration.between(start, finish).toMillis());
         } catch (RuntimeException ignored) {
             return 0L;
         }
@@ -440,8 +454,7 @@ public class ChatController {
 
     private static String formatTime(long millis) {
         return LocalDateTime.ofInstant(
-                        java.time.Instant.ofEpochMilli(millis),
-                        java.time.ZoneId.systemDefault())
+                        java.time.Instant.ofEpochMilli(millis), java.time.ZoneId.systemDefault())
                 .format(FORMATTER);
     }
 
@@ -464,8 +477,7 @@ public class ChatController {
             throw new IllegalArgumentException("messageId 不能为空");
         }
         AgentSessionMessagePojo message = messageMapper.selectById(messageId);
-        if (message == null
-                || !SessionMessageRoleEnum.AI.getCode().equals(message.getRoleType())) {
+        if (message == null || !SessionMessageRoleEnum.AI.getCode().equals(message.getRoleType())) {
             throw new IllegalArgumentException("AI消息不存在或已被删除");
         }
         return message;
@@ -540,13 +552,13 @@ public class ChatController {
             emitter.send(
                     SseEmitter.event()
                             .data(
-                                    cloud.changlu.agentforge.service.protocol.processor.AiResponseProcessor
-                                            .respText(message, false)));
+                                    cloud.changlu.agentforge.service.protocol.processor
+                                            .AiResponseProcessor.respText(message, false)));
             emitter.send(
                     SseEmitter.event()
                             .data(
-                                    cloud.changlu.agentforge.service.protocol.processor.AiResponseProcessor
-                                            .respEnd(true)));
+                                    cloud.changlu.agentforge.service.protocol.processor
+                                            .AiResponseProcessor.respEnd(true)));
         } catch (Exception ignored) {
             // client disconnected
         }

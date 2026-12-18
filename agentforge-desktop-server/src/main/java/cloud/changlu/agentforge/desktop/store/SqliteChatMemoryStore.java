@@ -5,6 +5,7 @@ import cloud.changlu.agentforge.agent.component.memory.store.ChatMessageCodec;
 import cloud.changlu.agentforge.desktop.modules.chat.dao.AgentMemoryMapper;
 import cloud.changlu.agentforge.desktop.modules.chat.domain.AgentMemoryPojo;
 import cloud.changlu.agentforge.model.chat.message.ChatMessage;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -16,9 +17,8 @@ import java.util.List;
 /**
  * SQLite 版 Agent 记忆存储。
  *
- * <p>本类只负责两件事：用 {@link ChatMessageCodec} 做消息列表与 JSON 之间的编解码、决定异常语义。
- * 所有 SQL 都下沉到 {@link AgentMemoryMapper}，与项目中其它 store（如 SqliteAgentInterruptStore）保持一致，
- * 避免在业务类里内联 SQL 造成的列名漂移与重复维护。
+ * <p>本类只负责两件事：用 {@link ChatMessageCodec} 做消息列表与 JSON 之间的编解码、决定异常语义。 所有 SQL 都下沉到 {@link
+ * AgentMemoryMapper}，与项目中其它 store（如 SqliteAgentInterruptStore）保持一致， 避免在业务类里内联 SQL 造成的列名漂移与重复维护。
  *
  * <p>异常语义分两档：
  *

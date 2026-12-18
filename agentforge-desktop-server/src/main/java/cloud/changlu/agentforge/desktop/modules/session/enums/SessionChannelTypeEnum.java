@@ -3,8 +3,8 @@ package cloud.changlu.agentforge.desktop.modules.session.enums;
 /**
  * 会话渠道类别。
  *
- * <p>用于区分会话来源：普通对话会话（左侧会话列表展示）与定时任务执行会话（后台运行，
- * 不在左侧对话列表展示）。持久化到 {@code ai_agent_session.channel_type}。
+ * <p>用于区分会话来源：普通对话会话（左侧会话列表展示）与定时任务执行会话（后台运行， 不在左侧对话列表展示）。持久化到 {@code
+ * ai_agent_session.channel_type}。
  */
 public enum SessionChannelTypeEnum {
 

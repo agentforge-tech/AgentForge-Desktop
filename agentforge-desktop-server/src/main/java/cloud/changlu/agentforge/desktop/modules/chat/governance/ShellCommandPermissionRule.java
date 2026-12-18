@@ -73,8 +73,8 @@ public final class ShellCommandPermissionRule implements PermissionRule {
     /**
      * 分析整条 shell 命令是否包含高风险动作。
      *
-     * <p>按常见命令分隔符拆成简单命令，跳过环境变量与包装命令后判断真实命令名；同时补充
-     * {@code git reset --hard}、{@code find -delete}、递归 chmod/chown 等破坏性用法。
+     * <p>按常见命令分隔符拆成简单命令，跳过环境变量与包装命令后判断真实命令名；同时补充 {@code git reset --hard}、{@code find -delete}、递归
+     * chmod/chown 等破坏性用法。
      */
     public boolean matches(String command) {
         if (command == null || command.trim().isEmpty()) {
@@ -172,7 +172,9 @@ public final class ShellCommandPermissionRule implements PermissionRule {
             return true;
         }
         return args.contains("push")
-                && (args.contains("--force") || args.contains("-f") || args.contains("--force-with-lease"));
+                && (args.contains("--force")
+                        || args.contains("-f")
+                        || args.contains("--force-with-lease"));
     }
 
     private static boolean isRiskyFind(List<String> tokens) {

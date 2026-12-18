@@ -2,14 +2,15 @@ package cloud.changlu.agentforge.desktop.modules.session.dao;
 
 import cloud.changlu.agentforge.desktop.modules.session.domain.AgentSessionMessagePojo;
 import cloud.changlu.agentforge.desktop.modules.session.domain.AgentSessionMessageStat;
+
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
 
 /**
- * {@code ai_agent_session_message} 的数据访问，SQL 见
- * {@code sqlMapper/session/AgentSessionMessageMapper.xml}。
+ * {@code ai_agent_session_message} 的数据访问，SQL 见 {@code
+ * sqlMapper/session/AgentSessionMessageMapper.xml}。
  */
 @Mapper
 public interface AgentSessionMessageMapper {

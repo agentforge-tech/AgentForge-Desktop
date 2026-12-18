@@ -13,6 +13,7 @@ import org.springframework.jdbc.datasource.init.ScriptUtils;
 import org.springframework.stereotype.Component;
 
 import javax.sql.DataSource;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -37,8 +38,8 @@ import java.util.Map;
  *
  * <p>任意增量脚本失败都会抛出异常，使 Spring 容器启动失败。这样可以避免应用在数据库结构不完整时继续对外提供服务。
  *
- * <p>增量 SQL 的仓库源目录为 {@code agentforge-desktop-server/sql/sqllite}（保留当前项目目录拼写），Maven
- * 打包时会将它映射到 {@code db/sqlite/increment/}。
+ * <p>增量 SQL 的仓库源目录为 {@code agentforge-desktop-server/sql/sqllite}（保留当前项目目录拼写），Maven 打包时会将它映射到
+ * {@code db/sqlite/increment/}。
  */
 @Component
 public class DesktopSchemaMigrator implements InitializingBean {
@@ -62,8 +63,7 @@ public class DesktopSchemaMigrator implements InitializingBean {
     /**
      * Spring 在属性注入完成后自动回调。
      *
-     * <p>迁移在 Web 服务完成启动前执行；如果 {@link #migrate()} 抛出异常，当前 Bean 创建失败，进而终止
-     * Spring Boot 启动。
+     * <p>迁移在 Web 服务完成启动前执行；如果 {@link #migrate()} 抛出异常，当前 Bean 创建失败，进而终止 Spring Boot 启动。
      */
     @Override
     public void afterPropertiesSet() {
@@ -111,7 +111,9 @@ public class DesktopSchemaMigrator implements InitializingBean {
         }
         log.info(
                 "SQLite incremental SQL scan completed: {} discovered, {} pending, {} already applied",
-                scripts.size(), pendingCount, scripts.size() - pendingCount);
+                scripts.size(),
+                pendingCount,
+                scripts.size() - pendingCount);
 
         if (pendingCount == 0) {
             // 即使没有新脚本，下方循环仍会逐个校验已执行脚本的 checksum。
@@ -155,7 +157,8 @@ public class DesktopSchemaMigrator implements InitializingBean {
                 throw e;
             } catch (Exception e) {
                 log.error("Incremental SQL migration failed: script={}", script.name, e);
-                throw new IllegalStateException("failed to apply incremental sql: " + script.name, e);
+                throw new IllegalStateException(
+                        "failed to apply incremental sql: " + script.name, e);
             }
         }
         log.info(
@@ -180,7 +183,10 @@ public class DesktopSchemaMigrator implements InitializingBean {
             for (Resource resource : resources) {
                 String url = resource.getURL().toString();
                 int index = url.indexOf(PREFIX);
-                String name = index >= 0 ? url.substring(index + PREFIX.length()) : resource.getFilename();
+                String name =
+                        index >= 0
+                                ? url.substring(index + PREFIX.length())
+                                : resource.getFilename();
                 name = name.replace('\\', '/');
                 scripts.add(new ScriptResource(name, resource));
             }
@@ -194,8 +200,7 @@ public class DesktopSchemaMigrator implements InitializingBean {
     /**
      * 在单个 JDBC 事务中执行一个 SQL 脚本并记录台账。
      *
-     * <p>SQL 执行和台账 INSERT 必须同时成功；任一步失败都回滚。这保证不会出现“表结构已改变，但台账
-     * 没记录”或“台账已记录，但 SQL 未生效”的中间状态。
+     * <p>SQL 执行和台账 INSERT 必须同时成功；任一步失败都回滚。这保证不会出现“表结构已改变，但台账 没记录”或“台账已记录，但 SQL 未生效”的中间状态。
      */
     private void execute(ScriptResource script, byte[] bytes, String checksum) {
         Connection connection = DataSourceUtils.getConnection(dataSource);
@@ -208,8 +213,7 @@ public class DesktopSchemaMigrator implements InitializingBean {
             // ScriptUtils 按 UTF-8 解析并执行多条 SQL 语句，任一语句失败会抛出异常。
             ScriptUtils.executeSqlScript(
                     connection,
-                    new EncodedResource(
-                            new ByteArrayResource(bytes), StandardCharsets.UTF_8));
+                    new EncodedResource(new ByteArrayResource(bytes), StandardCharsets.UTF_8));
             log.info("Incremental SQL statements executed successfully: script={}", script.name);
 
             // 脚本成功后写入文件名、版本目录、校验和与执行时间。
@@ -270,9 +274,7 @@ public class DesktopSchemaMigrator implements InitializingBean {
         }
     }
 
-    /**
-     * 从脚本相对路径提取版本。例如 {@code 1.0.x/20260101000000_desktop_baseline.sql} 返回 {@code 1.0.x}。
-     */
+    /** 从脚本相对路径提取版本。例如 {@code 1.0.x/20260101000000_desktop_baseline.sql} 返回 {@code 1.0.x}。 */
     private static String versionOf(String name) {
         int slash = name.lastIndexOf('/');
         return slash > 0 ? name.substring(0, slash) : "";

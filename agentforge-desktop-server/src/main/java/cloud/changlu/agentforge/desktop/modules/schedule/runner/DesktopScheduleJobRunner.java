@@ -9,7 +9,6 @@ import cloud.changlu.agentforge.service.schedule.enums.ScheduleTaskTypeEnum;
 import cloud.changlu.agentforge.service.schedule.service.ScheduleJobRunner;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Lazy;
@@ -19,8 +18,7 @@ import org.springframework.util.StringUtils;
 /**
  * 桌面端任务执行器：把到点的调度实例交给本地 Agent 执行。
  *
- * <p>调度内核负责实例生成、分发、状态流转与恢复；本 Runner 只负责「解析 taskConf → 阻塞执行本地 Agent →
- * 映射为统一运行状态」。
+ * <p>调度内核负责实例生成、分发、状态流转与恢复；本 Runner 只负责「解析 taskConf → 阻塞执行本地 Agent → 映射为统一运行状态」。
  */
 @Component
 public class DesktopScheduleJobRunner implements ScheduleJobRunner {
@@ -38,8 +36,7 @@ public class DesktopScheduleJobRunner implements ScheduleJobRunner {
 
     @Override
     public boolean supports(Integer taskType) {
-        return taskType == null
-                || ScheduleTaskTypeEnum.AGENT.getCode().equals(taskType);
+        return taskType == null || ScheduleTaskTypeEnum.AGENT.getCode().equals(taskType);
     }
 
     @Override

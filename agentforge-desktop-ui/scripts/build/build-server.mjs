@@ -14,7 +14,7 @@ if (!mvn) {
 
 const javaHome = findJavaHome()
 if (!javaHome) {
-  throw new Error('JDK 8 not found. Set AGENTFORGE_DESKTOP_JAVA_HOME to a JDK 8 home.')
+  throw new Error('JDK 17+ not found. Set AGENTFORGE_DESKTOP_JAVA_HOME to a JDK 17+ home.')
 }
 console.log(`[AgentForge] JAVA_HOME=${javaHome}`)
 console.log(`[AgentForge] Maven=${mvn}`)

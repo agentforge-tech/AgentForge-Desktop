@@ -2,6 +2,7 @@ package cloud.changlu.agentforge.desktop.modules.agent.protocal.processor;
 
 import cloud.changlu.agentforge.desktop.modules.agent.protocal.enums.AgentStreamEventEnums;
 import cloud.changlu.agentforge.service.protocol.StreamEventResponse;
+
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -18,7 +19,8 @@ class AgentSessionProcessorTest {
         assertEquals(AgentStreamEventEnums.TypeEnum.TITLE.getCode(), event.getType());
         assertEquals("session-1", event.getContent());
         assertEquals("修复登录接口", event.getTitle());
-        assertTrue(AgentStreamEventEnums.EventEnum.SESSION
-                .supports(AgentStreamEventEnums.TypeEnum.TITLE));
+        assertTrue(
+                AgentStreamEventEnums.EventEnum.SESSION.supports(
+                        AgentStreamEventEnums.TypeEnum.TITLE));
     }
 }

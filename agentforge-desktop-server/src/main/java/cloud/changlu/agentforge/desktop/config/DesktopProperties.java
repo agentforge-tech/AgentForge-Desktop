@@ -24,10 +24,7 @@ public class DesktopProperties {
 
     /** 模型调用配置。 */
     public static class Model {
-        /**
-         * 单次模型请求的读超时（秒）。默认 600s（10 分钟）；用于尽快发现 provider/网络卡死的流式调用，
-         * 避免默认的 2 小时读超时导致任务长时间挂起。
-         */
+        /** 单次模型请求的读超时（秒）。默认 600s（10 分钟）；用于尽快发现 provider/网络卡死的流式调用， 避免默认的 2 小时读超时导致任务长时间挂起。 */
         private int timeoutSeconds = 600;
 
         public int getTimeoutSeconds() {
@@ -67,6 +64,7 @@ public class DesktopProperties {
     public static class Account {
         private boolean platformEnabled = false;
         private String platformBaseUrl = "";
+
         /** 平台 Web 页面根地址：内嵌 AgentHub 页面使用，默认 http://127.0.0.1:81。 */
         private String platformWebBaseUrl = "http://127.0.0.1:81";
 

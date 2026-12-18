@@ -1,10 +1,9 @@
 package cloud.changlu.agentforge.desktop.modules.session.title;
 
-import cloud.changlu.agentforge.desktop.modules.model.service.ModelCallDiagnostics;
-
 import cloud.changlu.agentforge.agent.proxy.scense.model.AIProxyFactory;
 import cloud.changlu.agentforge.desktop.modules.agent.protocal.processor.AgentSessionProcessor;
 import cloud.changlu.agentforge.desktop.modules.chat.middleware.ServiceStreamingMiddleware;
+import cloud.changlu.agentforge.desktop.modules.model.service.ModelCallDiagnostics;
 import cloud.changlu.agentforge.desktop.modules.resource.domain.ResolvedResource;
 import cloud.changlu.agentforge.desktop.modules.session.service.AgentSessionService;
 import cloud.changlu.agentforge.desktop.store.DesktopConfigStore;
@@ -12,6 +11,7 @@ import cloud.changlu.agentforge.model.chat.ChatModel;
 import cloud.changlu.agentforge.model.registry.LlmFactory;
 import cloud.changlu.agentforge.model.registry.config.LlmBasicConfig;
 import cloud.changlu.agentforge.model.registry.constant.ChatModelProperties;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -23,8 +23,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * 新会话标题的异步生成器。
  *
- * <p>标题任务与主 Agent 解耦：配置缺失、模型调用失败、线程启动失败都只会保留同步兜底标题，
- * 不会影响主对话请求和流式执行。
+ * <p>标题任务与主 Agent 解耦：配置缺失、模型调用失败、线程启动失败都只会保留同步兜底标题， 不会影响主对话请求和流式执行。
  */
 @Service
 public class SessionTitleGenerationService {
@@ -59,31 +58,32 @@ public class SessionTitleGenerationService {
         if (sessionPk == null || !inFlight.add(sessionPk)) {
             return;
         }
-        Thread titleThread = new Thread(
-                new Runnable() {
-                    @Override
-                    public void run() {
-                        try {
-                            generate(
-                                    sessionPk,
-                                    sessionId,
-                                    fallbackTitle,
-                                    modelId,
-                                    displayMessage,
-                                    rawMessage,
-                                    resources);
-                        } catch (Throwable error) {
-                            // 标题是增强能力，任何异常都不能污染主对话线程。
-                            log.warn(
-                                    "会话标题生成失败, sessionPk={}, errorType={}",
-                                    sessionPk,
-                                    error.getClass().getSimpleName());
-                        } finally {
-                            inFlight.remove(sessionPk);
-                        }
-                    }
-                },
-                "agentforge-title-" + sessionPk);
+        Thread titleThread =
+                new Thread(
+                        new Runnable() {
+                            @Override
+                            public void run() {
+                                try {
+                                    generate(
+                                            sessionPk,
+                                            sessionId,
+                                            fallbackTitle,
+                                            modelId,
+                                            displayMessage,
+                                            rawMessage,
+                                            resources);
+                                } catch (Throwable error) {
+                                    // 标题是增强能力，任何异常都不能污染主对话线程。
+                                    log.warn(
+                                            "会话标题生成失败, sessionPk={}, errorType={}",
+                                            sessionPk,
+                                            error.getClass().getSimpleName());
+                                } finally {
+                                    inFlight.remove(sessionPk);
+                                }
+                            }
+                        },
+                        "agentforge-title-" + sessionPk);
         titleThread.setDaemon(true);
         try {
             titleThread.start();
@@ -123,8 +123,8 @@ public class SessionTitleGenerationService {
                 input.getSkillNames().size(),
                 input.getResourceNames().size());
 
-        SessionTitleNamer namer = AIProxyFactory.createAiProxy(
-                SessionTitleNamer.class, buildChatModel(model));
+        SessionTitleNamer namer =
+                AIProxyFactory.createAiProxy(SessionTitleNamer.class, buildChatModel(model));
         SessionTitleResult result;
         try {
             result = namer.name(renderedInput);

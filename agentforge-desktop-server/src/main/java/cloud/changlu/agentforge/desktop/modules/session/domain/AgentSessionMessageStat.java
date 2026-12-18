@@ -10,10 +10,27 @@ public class AgentSessionMessageStat {
     private Integer messageCount;
     private String lastMessageAt;
 
-    public Long getSessionId() { return sessionId; }
-    public void setSessionId(Long sessionId) { this.sessionId = sessionId; }
-    public Integer getMessageCount() { return messageCount; }
-    public void setMessageCount(Integer messageCount) { this.messageCount = messageCount; }
-    public String getLastMessageAt() { return lastMessageAt; }
-    public void setLastMessageAt(String lastMessageAt) { this.lastMessageAt = lastMessageAt; }
+    public Long getSessionId() {
+        return sessionId;
+    }
+
+    public void setSessionId(Long sessionId) {
+        this.sessionId = sessionId;
+    }
+
+    public Integer getMessageCount() {
+        return messageCount;
+    }
+
+    public void setMessageCount(Integer messageCount) {
+        this.messageCount = messageCount;
+    }
+
+    public String getLastMessageAt() {
+        return lastMessageAt;
+    }
+
+    public void setLastMessageAt(String lastMessageAt) {
+        this.lastMessageAt = lastMessageAt;
+    }
 }

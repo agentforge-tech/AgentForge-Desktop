@@ -4,6 +4,7 @@ import cloud.changlu.agentforge.agent.extend.middlewares.append.domain.AppendedU
 import cloud.changlu.agentforge.agent.extend.middlewares.append.domain.UserMessageAppendResult;
 import cloud.changlu.agentforge.agent.extend.middlewares.append.service.IUserMessageAppendService;
 import cloud.changlu.agentforge.agent.extend.middlewares.append.store.UserMessageAppendStore;
+
 import org.springframework.stereotype.Service;
 
 import java.util.List;

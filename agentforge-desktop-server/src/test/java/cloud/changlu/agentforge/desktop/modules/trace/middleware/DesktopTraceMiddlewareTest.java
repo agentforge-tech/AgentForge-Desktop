@@ -2,6 +2,7 @@ package cloud.changlu.agentforge.desktop.modules.trace.middleware;
 
 import cloud.changlu.agentforge.agent.domain.pojo.AgentChatContext;
 import cloud.changlu.agentforge.agent.extend.middlewares.trace.domain.AgentTraceSnapshot;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
@@ -17,8 +18,7 @@ class DesktopTraceMiddlewareTest {
         Map<String, Object> extensions = new HashMap<String, Object>();
         extensions.put(DesktopTraceMiddleware.EXT_AID, "agt_default");
         extensions.put(DesktopTraceMiddleware.EXT_QUESTION_ROUND, 3);
-        AgentChatContext context =
-                AgentChatContext.builder().extensions(extensions).build();
+        AgentChatContext context = AgentChatContext.builder().extensions(extensions).build();
 
         DesktopTraceMiddleware middleware = new DesktopTraceMiddleware(snapshot -> {});
         Map<String, Object> attributes = new LinkedHashMap<String, Object>();

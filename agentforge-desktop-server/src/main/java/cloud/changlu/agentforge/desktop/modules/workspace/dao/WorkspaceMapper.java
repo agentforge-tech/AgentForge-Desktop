@@ -1,14 +1,13 @@
 package cloud.changlu.agentforge.desktop.modules.workspace.dao;
 
 import cloud.changlu.agentforge.desktop.modules.workspace.domain.WorkspacePojo;
+
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
 
-/**
- * {@code ai_workspace} 的数据访问，SQL 见 {@code sqlMapper/workspace/WorkspaceMapper.xml}。
- */
+/** {@code ai_workspace} 的数据访问，SQL 见 {@code sqlMapper/workspace/WorkspaceMapper.xml}。 */
 @Mapper
 public interface WorkspaceMapper {
 

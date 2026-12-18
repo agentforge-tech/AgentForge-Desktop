@@ -4,16 +4,15 @@ import cloud.changlu.agentforge.desktop.config.DesktopProperties;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import javax.crypto.*;
+import javax.crypto.spec.*;
+
 import java.nio.file.*;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.security.*;
 
-import javax.crypto.*;
-import javax.crypto.spec.*;
-
 /**
- * 平台账号会话持久化：session.enc 以 local.key 做 AES-GCM 加密，
- * 文件与目录收紧为当前用户可读写，写入走临时文件 + 原子替换。
+ * 平台账号会话持久化：session.enc 以 local.key 做 AES-GCM 加密， 文件与目录收紧为当前用户可读写，写入走临时文件 + 原子替换。
  *
  * @author changlu
  * @date 2026-12-10
@@ -37,7 +36,10 @@ class AccountSessionStore {
             if (!Files.exists(file())) return null;
             byte[] key = master(), b = Files.readAllBytes(file());
             Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
-            c.init(Cipher.DECRYPT_MODE, new SecretKeySpec(key, "AES"), new GCMParameterSpec(128, b, 0, 12));
+            c.init(
+                    Cipher.DECRYPT_MODE,
+                    new SecretKeySpec(key, "AES"),
+                    new GCMParameterSpec(128, b, 0, 12));
             return json.readValue(c.doFinal(b, 12, b.length - 12), AccountSession.class);
         } catch (Exception e) {
             return null;
@@ -50,7 +52,10 @@ class AccountSessionStore {
             byte[] key = master(), iv = new byte[12];
             new SecureRandom().nextBytes(iv);
             Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
-            c.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(key, "AES"), new GCMParameterSpec(128, iv));
+            c.init(
+                    Cipher.ENCRYPT_MODE,
+                    new SecretKeySpec(key, "AES"),
+                    new GCMParameterSpec(128, iv));
             byte[] data = c.doFinal(json.writeValueAsBytes(session)),
                     out = new byte[12 + data.length];
             System.arraycopy(iv, 0, out, 0, 12);

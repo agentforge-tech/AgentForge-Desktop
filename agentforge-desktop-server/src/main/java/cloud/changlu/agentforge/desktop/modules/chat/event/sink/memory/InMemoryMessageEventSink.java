@@ -3,6 +3,7 @@ package cloud.changlu.agentforge.desktop.modules.chat.event.sink.memory;
 import cloud.changlu.agentforge.desktop.modules.chat.event.sink.StreamEventSink;
 import cloud.changlu.agentforge.desktop.modules.chat.event.store.MessageEventStore;
 import cloud.changlu.agentforge.service.protocol.StreamEventResponse;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 /** 进程内事件 Sink，适合测试和本地临时调试。 */

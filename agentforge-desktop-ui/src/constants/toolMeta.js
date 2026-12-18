@@ -37,7 +37,60 @@ export const TOOL_META = {
   delete_schedule_task: { label: '删除定时任务', iconKey: 'schedule' },
   list_schedule_runs: { label: '查询运行记录', iconKey: 'schedule' },
   rerun_schedule_run: { label: '重跑定时任务', iconKey: 'schedule' },
-  get_schedule_run_result: { label: '查看运行结果', iconKey: 'schedule' }
+  get_schedule_run_result: { label: '查看运行结果', iconKey: 'schedule' },
+  // 平台资源能力（agenthub 桌面资源 SDK 提供）
+  platform_knowledge_search: { label: '检索知识库', iconKey: 'knowledge' },
+  platform_agent_detail: { label: '查看关联 Agent', iconKey: 'agent' },
+  platform_agent_talk: { label: '咨询关联 Agent', iconKey: 'agent' }
+}
+
+/** 平台插件工具前缀：`platform_plugin_{methodName}`。 */
+const PLATFORM_PLUGIN_PREFIX = 'platform_plugin_'
+
+/** 平台 MCP 工具前缀：`platform_mcp_{pluginId}_{serverName}__{toolName}`。 */
+const PLATFORM_MCP_PREFIX = 'platform_mcp_'
+
+/** 是否为平台插件方法工具（方法名在编译期未知，按前缀识别）。 */
+export function isPlatformPluginTool(toolName) {
+  return String(toolName == null ? '' : toolName).toLowerCase().startsWith(PLATFORM_PLUGIN_PREFIX)
+}
+
+/** 是否为平台 MCP 工具（工具名动态下发，按前缀识别）。 */
+export function isPlatformMcpTool(toolName) {
+  return String(toolName == null ? '' : toolName).toLowerCase().startsWith(PLATFORM_MCP_PREFIX)
+}
+
+/** 提取平台插件方法名（去掉 `platform_plugin_` 前缀）。 */
+export function platformPluginMethodName(toolName) {
+  const raw = String(toolName == null ? '' : toolName).trim()
+  if (!isPlatformPluginTool(raw)) return ''
+  return raw.slice(PLATFORM_PLUGIN_PREFIX.length)
+}
+
+/**
+ * 解析平台 MCP 工具名结构：`platform_mcp_{pluginId}_{serverName}__{toolName}`。
+ *
+ * @returns {{ pluginId: string, serverName: string, toolName: string } | null}
+ */
+export function parsePlatformMcpToolName(toolName) {
+  const raw = String(toolName == null ? '' : toolName).trim()
+  if (!isPlatformMcpTool(raw)) return null
+  const rest = raw.slice(PLATFORM_MCP_PREFIX.length)
+  const splitIndex = rest.indexOf('__')
+  if (splitIndex < 0) {
+    return { pluginId: rest, serverName: '', toolName: '' }
+  }
+  const left = rest.slice(0, splitIndex)
+  const mcpToolName = rest.slice(splitIndex + 2)
+  const separator = left.indexOf('_')
+  if (separator < 0) {
+    return { pluginId: left, serverName: '', toolName: mcpToolName }
+  }
+  return {
+    pluginId: left.slice(0, separator),
+    serverName: left.slice(separator + 1),
+    toolName: mcpToolName
+  }
 }
 
 /**
@@ -72,6 +125,9 @@ export function isTerminalToolName(toolName) {
  * @returns {string} 图标标识，未映射时为 DEFAULT_ICON_KEY
  */
 export function toolIconKey(toolName) {
+  // 平台动态工具需先于通用归一判断，避免 MCP 的 `__` 末段误命中本地工具名。
+  if (isPlatformPluginTool(toolName)) return 'plugin'
+  if (isPlatformMcpTool(toolName)) return 'mcp'
   const key = resolveToolKey(toolName)
   if (key) return TOOL_META[key].iconKey
   return isTerminalToolName(toolName) ? 'terminal' : DEFAULT_ICON_KEY
@@ -84,6 +140,15 @@ export function toolIconKey(toolName) {
  * @returns {string} 用户可读名称
  */
 export function toolLabel(toolName) {
+  // 平台动态工具名无法逐条登记：展示名称带上具体方法/工具名，避免所有调用都显示成同一行。
+  if (isPlatformPluginTool(toolName)) {
+    const methodName = platformPluginMethodName(toolName)
+    return methodName ? `调用插件：${methodName}` : '调用插件工具'
+  }
+  if (isPlatformMcpTool(toolName)) {
+    const parsed = parsePlatformMcpToolName(toolName)
+    return parsed && parsed.toolName ? `调用 MCP：${parsed.toolName}` : '调用 MCP 工具'
+  }
   const key = resolveToolKey(toolName)
   if (key) return TOOL_META[key].label
   // 未登记但命终端关键字的自定义工具，同样收敛为用户可读名称，避免暴露 shell 术语

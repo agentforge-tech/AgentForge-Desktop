@@ -5,8 +5,8 @@ import cloud.changlu.agentforge.agent.component.governance.permission.domain.Per
 /**
  * 桌面端权限模式（前端 mode 字段 → 框架 PermissionMode 的唯一映射）。
  *
- * <p>前端约定：{@code 1} = 默认权限，{@code 2} = 完全访问（BYPASS）。定时任务无人值守运行也统一走
- * {@link #BYPASS}，从而不启用 ask_user 与审批规则。
+ * <p>前端约定：{@code 1} = 默认权限，{@code 2} = 完全访问（BYPASS）。定时任务无人值守运行也统一走 {@link #BYPASS}，从而不启用 ask_user
+ * 与审批规则。
  */
 public enum DesktopPermissionMode {
 

@@ -3,11 +3,10 @@ package cloud.changlu.agentforge.desktop.modules.chat.event.sink.store;
 import cloud.changlu.agentforge.desktop.modules.chat.event.sink.StreamEventSink;
 import cloud.changlu.agentforge.desktop.modules.chat.event.store.MessageEventStore;
 import cloud.changlu.agentforge.service.protocol.StreamEventResponse;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-/**
- * SQLite 事件生产 Sink。相邻文本增量合并后再落一行，工具/错误/结束等边界事件先 flush。
- */
+/** SQLite 事件生产 Sink。相邻文本增量合并后再落一行，工具/错误/结束等边界事件先 flush。 */
 public final class BufferedMessageEventSink implements StreamEventSink {
 
     private static final int MAX_MERGED_CHUNKS = 12;

@@ -10,6 +10,7 @@ import cloud.changlu.agentforge.desktop.modules.preview.domain.PreviewArtifact;
 import cloud.changlu.agentforge.desktop.modules.preview.tool.DesktopPreviewTool;
 import cloud.changlu.agentforge.model.chat.message.ToolExecutionRequest;
 import cloud.changlu.agentforge.service.protocol.StreamEventResponse;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
@@ -29,25 +30,24 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * 统一收集本轮对话中 preview 工具声明的资源，最终结束前推送一次 preview 事件。
- */
+/** 统一收集本轮对话中 preview 工具声明的资源，最终结束前推送一次 preview 事件。 */
 public class DesktopPreviewArtifactMiddleware implements IAgentMiddleware {
 
     private static final Logger log =
             LoggerFactory.getLogger(DesktopPreviewArtifactMiddleware.class);
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
-    private static final Set<String> IMAGE_EXTENSIONS = new HashSet<String>(
-            Arrays.asList("png", "jpg", "jpeg", "gif", "webp", "bmp", "svg"));
-    private static final Set<String> OFFICE_EXTENSIONS = new HashSet<String>(
-            Arrays.asList("doc", "docx", "xls", "xlsx", "ppt", "pptx"));
-    private static final Set<String> CODE_EXTENSIONS = new HashSet<String>(
-            Arrays.asList(
-                    "java", "js", "ts", "tsx", "jsx", "vue", "py", "go", "rs", "sh", "sql",
-                    "css", "scss", "json", "yaml", "yml", "xml", "html", "htm"));
-    private static final Set<String> TEXT_EXTENSIONS = new HashSet<String>(
-            Arrays.asList("txt", "log", "csv"));
+    private static final Set<String> IMAGE_EXTENSIONS =
+            new HashSet<String>(Arrays.asList("png", "jpg", "jpeg", "gif", "webp", "bmp", "svg"));
+    private static final Set<String> OFFICE_EXTENSIONS =
+            new HashSet<String>(Arrays.asList("doc", "docx", "xls", "xlsx", "ppt", "pptx"));
+    private static final Set<String> CODE_EXTENSIONS =
+            new HashSet<String>(
+                    Arrays.asList(
+                            "java", "js", "ts", "tsx", "jsx", "vue", "py", "go", "rs", "sh", "sql",
+                            "css", "scss", "json", "yaml", "yml", "xml", "html", "htm"));
+    private static final Set<String> TEXT_EXTENSIONS =
+            new HashSet<String>(Arrays.asList("txt", "log", "csv"));
 
     private final ServiceStreamingMiddleware streamingMiddleware;
     private final SessionLifecycleMiddleware lifecycleMiddleware;
@@ -126,10 +126,7 @@ public class DesktopPreviewArtifactMiddleware implements IAgentMiddleware {
                 }
             }
         } catch (RuntimeException e) {
-            log.warn(
-                    "收集 preview 产物失败，忽略旁路异常: memoryId={}, error={}",
-                    memoryId,
-                    e.getMessage());
+            log.warn("收集 preview 产物失败，忽略旁路异常: memoryId={}, error={}", memoryId, e.getMessage());
         }
     }
 

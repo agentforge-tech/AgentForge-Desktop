@@ -2,6 +2,7 @@ package cloud.changlu.agentforge.desktop.modules.account.service.impl;
 
 import cloud.changlu.agentforge.desktop.modules.account.factory.AccountSdkClients;
 import cloud.changlu.agentforge.desktop.store.DesktopConfigStore.ModelConfig;
+
 import com.dtstack.ai.chat.sdk.domain.vo.UserVo;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
@@ -10,8 +11,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * 平台账号本地资料：后台地址、用户信息与用户 Key。
- * 经 AccountSessionStore 加密落盘；平台登录 Token 不在此保存，由客户端持有并随请求携带。
+ * 平台账号本地资料：后台地址、用户信息与用户 Key。 经 AccountSessionStore 加密落盘；平台登录 Token 不在此保存，由客户端持有并随请求携带。
  *
  * @author changlu
  * @date 2026-12-10
@@ -23,17 +23,13 @@ class AccountSession {
     public volatile String apiKey = "";
 
     /** 平台拒绝当前登录 Token 后置为 false，保留账号资料供同账号重新登录沿用 Key。 */
-    @JsonIgnore
-    volatile boolean valid = true;
+    @JsonIgnore volatile boolean valid = true;
 
-    @JsonIgnore
-    private String clientsToken = "";
+    @JsonIgnore private String clientsToken = "";
 
-    @JsonIgnore
-    private AccountSdkClients clients;
+    @JsonIgnore private AccountSdkClients clients;
 
-    @JsonIgnore
-    List<ModelConfig> models = Collections.emptyList();
+    @JsonIgnore List<ModelConfig> models = Collections.emptyList();
 
     synchronized AccountSdkClients clients(String token) {
         String value = token == null ? "" : token;

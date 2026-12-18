@@ -10,6 +10,7 @@ import cloud.changlu.agentforge.desktop.modules.session.enums.SessionMessageStat
 import cloud.changlu.agentforge.desktop.modules.session.enums.SessionStatusTransfer;
 import cloud.changlu.agentforge.desktop.modules.session.service.AgentSessionService;
 import cloud.changlu.agentforge.service.protocol.StreamEventResponse;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
@@ -77,7 +78,8 @@ public class ReconnectableChatStreamService {
                 if (!batch.isEmpty()) {
                     for (StoredMessageEvent stored : batch) {
                         StreamEventResponse event =
-                                objectMapper.readValue(stored.getPayload(), StreamEventResponse.class);
+                                objectMapper.readValue(
+                                        stored.getPayload(), StreamEventResponse.class);
                         emitter.send(
                                 SseEmitter.event()
                                         .id(String.valueOf(stored.getEventSeq()))
@@ -128,8 +130,7 @@ public class ReconnectableChatStreamService {
 
     private AgentSessionMessagePojo requireOwnedAiMessage(long messageId) {
         AgentSessionMessagePojo message = messageMapper.selectById(messageId);
-        if (message == null
-                || !SessionMessageRoleEnum.AI.getCode().equals(message.getRoleType())) {
+        if (message == null || !SessionMessageRoleEnum.AI.getCode().equals(message.getRoleType())) {
             throw new IllegalArgumentException("AI消息不存在或已被删除");
         }
         sessionService.requireOwned(message.getSessionId());

@@ -117,6 +117,12 @@
         </el-button>
       </div>
 
+      <PlatformResourceQuickPanel
+        :binding="desktopAgentBinding"
+        :loading="desktopAgentLoading"
+        @select="openDesktopResourceManager"
+      />
+
       <div ref="sessionScroll" class="session-scroll" :class="{ 'has-pinned-panel': pinnedTaskSessions.length, 'workspace-groups-collapsed': expandedWorkspaceIds.length === 0, 'tasks-collapsed': !normalTasksOpen }">
         <section v-if="pinnedTaskSessions.length" class="session-list-panel pinned-task-panel" :class="{ 'is-collapsed': !pinnedTasksOpen }">
           <button type="button" class="task-group-title pinned-task-title" @click="pinnedTasksOpen = !pinnedTasksOpen">
@@ -632,6 +638,15 @@
       @system-saved="onSystemSettingsSaved"
     />
 
+    <PlatformResourceDialog
+      :visible="platformResourceDrawerOpen"
+      :type="platformResourceType"
+      :binding="desktopAgentBinding"
+      :asset-base-url="platformBaseUrl"
+      @close="platformResourceDrawerOpen = false"
+      @bound="onPlatformResourceBound"
+    />
+
     <TaskBoardDialog
       :visible="boardOpen"
       :running="boardRunning"
@@ -667,6 +682,8 @@ import InterruptCard from '../../components/InterruptCard.vue'
 import WorkspacePicker from '../../components/WorkspacePicker.vue'
 import SkillManager from '../../components/SkillManager.vue'
 import AgentHubWorkspace from '../../components/AgentHubWorkspace.vue'
+import PlatformResourceQuickPanel from '../../components/platform/PlatformResourceQuickPanel.vue'
+import PlatformResourceDialog from '../../components/platform/PlatformResourceDialog.vue'
 import ComposerInput from '../../components/ComposerInput.vue'
 import ComposerAddMenu from '../../components/ComposerAddMenu.vue'
 import ComposerResourceChip from '../../components/ComposerResourceChip.vue'
@@ -688,6 +705,7 @@ import { fetchModels, fetchWorkbenchModels } from '../../api/model'
 import { selectableModels } from '../../utils/modelSelection'
 import { platformConf } from '../../config/platform'
 import * as accountApi from '../../api/account'
+import { fetchDesktopAgentStatus, syncDesktopAgentResources as syncDesktopAgentResourcesApi } from '../../api/desktopAgent'
 import {
   stopChat,
   submitChatTask,
@@ -765,7 +783,7 @@ function parseSessionDate(item) {
 
 export default {
   name: 'ChatWorkbench',
-  components: { AgentHubWorkspace, AgentMessageContent, ConfigDrawer, InterruptCard, WorkspacePicker, SkillManager, ComposerInput, ComposerAddMenu, ComposerResourceChip, ComposerSkillChip, SkillShortcutPanel, UserMessageContent, MessageNavigator, PlanSidePanel, PreviewArtifactsBar, PreviewPanel, TaskBoardDialog, ScheduledTaskDialog },
+  components: { PlatformResourceQuickPanel, PlatformResourceDialog, AgentHubWorkspace, AgentMessageContent, ConfigDrawer, InterruptCard, WorkspacePicker, SkillManager, ComposerInput, ComposerAddMenu, ComposerResourceChip, ComposerSkillChip, SkillShortcutPanel, UserMessageContent, MessageNavigator, PlanSidePanel, PreviewArtifactsBar, PreviewPanel, TaskBoardDialog, ScheduledTaskDialog },
   // chatAnchorNav 需在 chatAutoScroll 之后：它复用 scrollToBottom / followScroll 状态
   // chatCatchUp 排最后：它读 followScroll / isUserScrolledUp，并在追平后负责落底收敛
   mixins: [chatAutoScroll, chatAnchorNav, chatCatchUp],
@@ -852,6 +870,10 @@ export default {
     // 平台账号（左下角展示；由 AccountPanel 广播 /api/account/status 维护）
     platformAccount: null,
     accountMenuOpen: false,
+    desktopAgentBinding: null,
+    desktopAgentLoading: false,
+    platformResourceDrawerOpen: false,
+    platformResourceType: 'knowledge',
     externalPageOpen: false
   }),
   computed: {
@@ -1166,6 +1188,7 @@ export default {
   created() {
     if (platformConf.enabled) {
       this.loadPlatformAccount()
+      this.loadDesktopAgentBinding()
       window.addEventListener('platform-account-changed', this.onAccountChanged)
     }
     // 已向主进程核验过真实类型的路径，避免重复 IPC（不需要响应式）
@@ -1211,7 +1234,36 @@ export default {
       const loginChanged = Boolean(previousAccount.loggedIn) !== Boolean(nextAccount.loggedIn)
       const userChanged = String(previousUser.id || '') !== String(nextUser.id || '')
       // 账号定时刷新只更新左下角展示；仅在登录态或账号真正变化时刷新模型，避免后台轮询拉取。
-      if (loginChanged || userChanged) this.reloadPlatformModels()
+      if (loginChanged || userChanged) {
+        this.reloadPlatformModels()
+        this.syncDesktopAgentResources()
+      }
+    },
+    async loadDesktopAgentBinding() {
+      try {
+        this.desktopAgentBinding = await fetchDesktopAgentStatus()
+      } catch (_error) {
+        this.desktopAgentBinding = null
+      }
+    },
+    async syncDesktopAgentResources() {
+      if (this.desktopAgentLoading) return
+      this.desktopAgentLoading = true
+      try {
+        this.desktopAgentBinding = await syncDesktopAgentResourcesApi()
+      } catch (_error) {
+        // 平台资源同步失败不影响工作台主流程
+      } finally {
+        this.desktopAgentLoading = false
+      }
+    },
+    openDesktopResourceManager(type) {
+      this.platformResourceType = type || 'knowledge'
+      this.platformResourceDrawerOpen = true
+    },
+    onPlatformResourceBound(binding) {
+      // 资源选中后仅更新绑定，保持当前资源弹窗不关闭，方便连续多选。
+      this.desktopAgentBinding = binding || this.desktopAgentBinding
     },
     handleAccountMenuCommand(command) {
       this.accountMenuOpen = false

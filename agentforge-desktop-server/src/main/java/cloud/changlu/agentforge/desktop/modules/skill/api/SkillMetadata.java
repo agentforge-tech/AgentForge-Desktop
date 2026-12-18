@@ -9,7 +9,13 @@ public class SkillMetadata {
     private final String skillFile;
     private final long modifyTime;
 
-    public SkillMetadata(String name, String description, String scope, String path, String skillFile, long modifyTime) {
+    public SkillMetadata(
+            String name,
+            String description,
+            String scope,
+            String path,
+            String skillFile,
+            long modifyTime) {
         this.name = name;
         this.description = description;
         this.scope = scope;
@@ -18,10 +24,27 @@ public class SkillMetadata {
         this.modifyTime = modifyTime;
     }
 
-    public String getName() { return name; }
-    public String getDescription() { return description; }
-    public String getScope() { return scope; }
-    public String getPath() { return path; }
-    public String getSkillFile() { return skillFile; }
-    public long getModifyTime() { return modifyTime; }
+    public String getName() {
+        return name;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public String getScope() {
+        return scope;
+    }
+
+    public String getPath() {
+        return path;
+    }
+
+    public String getSkillFile() {
+        return skillFile;
+    }
+
+    public long getModifyTime() {
+        return modifyTime;
+    }
 }

@@ -22,12 +22,10 @@ import java.util.concurrent.locks.LockSupport;
 /**
  * 定时任务的「阻塞式」Agent 执行器。
  *
- * <p>{@link ChatTaskService#submit} 把执行丢到线程池后立即返回 {@code messageId}，而调度模块以
- * {@code ScheduleJobRunner.run} 的同步返回值判定实例成败。因此这里提交后轮询 AI 消息状态直到终态，
- * 再取最终内容作为运行结果返回。
+ * <p>{@link ChatTaskService#submit} 把执行丢到线程池后立即返回 {@code messageId}，而调度模块以 {@code
+ * ScheduleJobRunner.run} 的同步返回值判定实例成败。因此这里提交后轮询 AI 消息状态直到终态， 再取最终内容作为运行结果返回。
  *
- * <p>定时任务无人值守，统一使用 headless 运行（BYPASS + 不启用 ask_user），并对同一任务加串行锁，
- * 保证复用同一 sessionId 时不并发执行。
+ * <p>定时任务无人值守，统一使用 headless 运行（BYPASS + 不启用 ask_user），并对同一任务加串行锁， 保证复用同一 sessionId 时不并发执行。
  */
 @Service
 public class ScheduledAgentRunService {
@@ -36,6 +34,7 @@ public class ScheduledAgentRunService {
 
     private final ChatTaskService chatTaskService;
     private final AgentSessionMessageMapper messageMapper;
+
     /** 轮询 AI 消息状态的间隔（毫秒）。默认 1000ms = 1 秒；最小 200ms，防止高频查库。 */
     private final long pollIntervalMs;
 
@@ -47,11 +46,11 @@ public class ScheduledAgentRunService {
 
     /**
      * @param chatTaskService 二段式对话的提交/停止服务；定时运行用它提交任务，超时时主动停止
-     * @param messageMapper   AI 消息 Mapper；按 messageId 轮询消息状态，终态后读取 content 作为运行结果
-     * @param pollIntervalMs  状态轮询间隔，默认 1000ms（1 秒），配置项 {@code agentforge.desktop.schedule.run-poll-interval-ms}；
-     *                        运行时下限 200ms
-     * @param timeoutMs       单次执行等待超时，默认 1800000ms（30 分钟），配置项
-     *                        {@code agentforge.desktop.schedule.run-timeout-ms}；运行时下限为 {@code pollIntervalMs * 2}
+     * @param messageMapper AI 消息 Mapper；按 messageId 轮询消息状态，终态后读取 content 作为运行结果
+     * @param pollIntervalMs 状态轮询间隔，默认 1000ms（1 秒），配置项 {@code
+     *     agentforge.desktop.schedule.run-poll-interval-ms}； 运行时下限 200ms
+     * @param timeoutMs 单次执行等待超时，默认 1800000ms（30 分钟），配置项 {@code
+     *     agentforge.desktop.schedule.run-timeout-ms}；运行时下限为 {@code pollIntervalMs * 2}
      */
     public ScheduledAgentRunService(
             ChatTaskService chatTaskService,
@@ -90,7 +89,9 @@ public class ScheduledAgentRunService {
             }
             AgentSessionMessagePojo message = messageMapper.selectById(messageId);
             SessionMessageStatusEnum status =
-                    message == null ? null : SessionMessageStatusEnum.getByCode(message.getStatus());
+                    message == null
+                            ? null
+                            : SessionMessageStatusEnum.getByCode(message.getStatus());
             if (SessionStatusTransfer.isTerminal(status)) {
                 boolean success = status == SessionMessageStatusEnum.SUCCEEDED;
                 String content = message.getContent();

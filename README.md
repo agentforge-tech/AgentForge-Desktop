@@ -2,7 +2,7 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-A local-first AI agent workbench for macOS and Windows. AgentForge Desktop pairs a Vue 2 + Vite + Electron shell with an embedded Spring Boot backend and a bundled JRE 8 runtime, so users can install one app, start chatting with an agent, and never touch a terminal or configure a JDK.
+A local-first AI agent workbench for macOS and Windows. AgentForge Desktop pairs a Vue 2 + Vite + Electron shell with an embedded Spring Boot backend and a bundled JRE 17 runtime, so users can install one app, start chatting with an agent, and never touch a terminal or configure a JDK.
 
 ![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-4f46e5)
 ![Electron](https://img.shields.io/badge/Electron-31-47848f)
@@ -56,7 +56,7 @@ The repository also ships `agentforge-desktop-manage/`, a management backend and
 └───────────────────────────────┬──────────────────────────────┘
                                 │ HTTP / SSE (127.0.0.1)
 ┌───────────────────────────────▼──────────────────────────────┐
-│ agentforge-desktop-server (Spring Boot 2.7 / Java 8)         │
+│ agentforge-desktop-server (Spring Boot 2.7 / Java 17)         │
 │  · ChatController / Session / Message / Model / Agent APIs   │
 │  · HarnessAgent + LocalRuntime, resource pipeline, SSE       │
 │  · DesktopConfigStore + SQLite schema migrator               │
@@ -70,11 +70,11 @@ The repository also ships `agentforge-desktop-manage/`, a management backend and
 | Desktop shell | Electron 31 |
 | Renderer | Vue 2.7, Vue Router 3, Vite 5, Element UI 2.15 |
 | Markdown | markdown-it, highlight.js, KaTeX, DOMPurify |
-| Backend | Spring Boot 2.7.18, Java 8, MyBatis 2.3 |
+| Backend | Spring Boot 2.7.18, Java 17, MyBatis 2.3 |
 | Persistence | SQLite (sqlite-jdbc 3.46.x, desktop runtime); MySQL 8.0 (management backend / gateway) |
 | Agent runtime | AgentForge `agentforge-agent-core`, `agentforge-harness-agent`, `agentforge-model-registry` |
 | Model gateway | OpenAI-compatible `/v1`, OpenAI/Anthropic upstream adapters, group routing (priority / round-robin / cache-affinity) |
-| Packaging | spring-boot-maven-plugin, bundled JRE 8, electron-builder |
+| Packaging | spring-boot-maven-plugin, bundled JRE 17, electron-builder |
 
 ## Repository Layout
 
@@ -88,18 +88,18 @@ docs/                        Design notes, local debugging guides, and packaging
 ## Requirements
 
 - Node.js 22+ and npm 10+
-- JDK 8 (Zulu 8 or Temurin 8 recommended)
+- JDK 17 (Zulu 17 or Temurin 17 recommended)
 - Maven 3.9+
 - macOS (arm64/x64) or Windows x64
 
-The build scripts auto-detect a JDK at `/Library/Java/JavaVirtualMachines/zulu-8.jdk/Contents/Home`. Override it with `AGENTFORGE_DESKTOP_JAVA_HOME`.
+The build scripts auto-detect a JDK at `/Library/Java/JavaVirtualMachines/jdk-17.jdk/Contents/Home`. Override it with `AGENTFORGE_DESKTOP_JAVA_HOME`.
 
 The first build installs the AgentForge core artifacts into the local Maven repository. The source tree is expected at `../../AgentForge`; override with `AGENTFORGE_HOME`.
 
 ## Getting Started
 
 ```bash
-# 0. Read-only environment check: Node/npm/JDK 8/Maven/core artifacts/deps/runtime/disk
+# 0. Read-only environment check: Node/npm/JDK 17/Maven/core artifacts/deps/runtime/disk
 cd agentforge-desktop-ui
 npm install
 npm run doctor
@@ -160,9 +160,9 @@ macOS local packaging reuses `node_modules/electron/dist` instead of downloading
 ```json
 {
   "jreHomes": {
-    "mac-arm64": "/Library/Java/JavaVirtualMachines/zulu-8.jdk/Contents/Home",
-    "mac-x64": "/path/to/macos-x64-jre-8/Contents/Home",
-    "win-x64": "C:\\Tools\\jre8-win-x64"
+    "mac-arm64": "/Library/Java/JavaVirtualMachines/jdk-17.jdk/Contents/Home",
+    "mac-x64": "/path/to/macos-x64-jre-17/Contents/Home",
+    "win-x64": "C:\\Tools\\jre17-win-x64"
   }
 }
 ```

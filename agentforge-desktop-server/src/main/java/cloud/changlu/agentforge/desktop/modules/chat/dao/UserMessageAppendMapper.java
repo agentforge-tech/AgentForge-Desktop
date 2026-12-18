@@ -1,14 +1,15 @@
 package cloud.changlu.agentforge.desktop.modules.chat.dao;
 
 import cloud.changlu.agentforge.desktop.modules.chat.domain.UserMessageAppendPojo;
+
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
 
 /**
- * {@code ai_agent_session_message_append} 的数据访问，SQL 见
- * {@code sqlMapper/chat/UserMessageAppendMapper.xml}。
+ * {@code ai_agent_session_message_append} 的数据访问，SQL 见 {@code
+ * sqlMapper/chat/UserMessageAppendMapper.xml}。
  */
 @Mapper
 public interface UserMessageAppendMapper {

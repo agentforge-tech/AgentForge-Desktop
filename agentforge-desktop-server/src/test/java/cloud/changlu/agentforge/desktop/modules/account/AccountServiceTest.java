@@ -1,7 +1,5 @@
 package cloud.changlu.agentforge.desktop.modules.account;
 
-import static org.junit.jupiter.api.Assertions.*;
-
 import cloud.changlu.agentforge.desktop.config.DesktopProperties;
 import cloud.changlu.agentforge.desktop.modules.account.context.AccountTokenContext;
 import cloud.changlu.agentforge.desktop.modules.account.domain.req.AccountLoginReq;
@@ -16,23 +14,23 @@ import cloud.changlu.agentforge.model.registry.enums.LlmEnum;
 
 import com.fasterxml.jackson.databind.*;
 import com.sun.net.httpserver.*;
-
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 import java.net.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class AccountServiceTest {
     @TempDir Path temp;
@@ -53,7 +51,8 @@ class AccountServiceTest {
         calls = new AtomicInteger();
         rejectCredit = new AtomicBoolean();
         loginBody = new AtomicReference<String>();
-        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);        server.createContext(
+        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext(
                 "/open/v1/",
                 e -> {
                     calls.incrementAndGet();
@@ -121,8 +120,10 @@ class AccountServiceTest {
         assertFalse(fresh.status().loggedIn);
         local.getAccount().setPlatformEnabled(true);
         assertEquals(Boolean.TRUE, fresh.platformConfig().enabled);
-        assertEquals("请配置有效的后台根地址",
-                assertThrows(IllegalArgumentException.class, () -> fresh.login(credentials())).getMessage());
+        assertEquals(
+                "请配置有效的后台根地址",
+                assertThrows(IllegalArgumentException.class, () -> fresh.login(credentials()))
+                        .getMessage());
         local.getAccount().setPlatformBaseUrl(base + "/");
         AccountStatusVo login = fresh.login(credentials());
         assertTrue(login.loggedIn);
@@ -250,19 +251,29 @@ class AccountServiceTest {
         local.modelName = "local-model";
         local.provider = 1;
         local = store.upsertModel(local);
-        MockMvc mvc = MockMvcBuilders.standaloneSetup(
-                new ModelConfigController(new ModelConfigService(store, null))).build();
+        MockMvc mvc =
+                MockMvcBuilders.standaloneSetup(
+                                new ModelConfigController(new ModelConfigService(store, null)))
+                        .build();
         int before = calls.get();
-        String settings = mvc.perform(get("/api/model-config/list").param("includePlatform", "true"))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String settings =
+                mvc.perform(get("/api/model-config/list").param("includePlatform", "true"))
+                        .andExpect(status().isOk())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
         JsonNode localOption = json.readTree(settings).get(0);
         assertEquals(1, json.readTree(settings).size());
         assertEquals("local-model", localOption.path("modelName").asText());
         assertEquals("LOCAL", localOption.path("source").asText());
         assertEquals(local.id.longValue(), localOption.path("id").asLong());
         assertEquals(before, calls.get());
-        String workbench = mvc.perform(get("/api/model-config/workbench-options"))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String workbench =
+                mvc.perform(get("/api/model-config/workbench-options"))
+                        .andExpect(status().isOk())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
         JsonNode options = json.readTree(workbench);
         assertEquals(2, options.size());
         JsonNode option = options.get(1);
@@ -283,9 +294,11 @@ class AccountServiceTest {
     void loadsLegacyLocalModelWithFlatPlatformFields() throws Exception {
         DesktopConfigStore store = new DesktopConfigStore(props, json);
         store.init();
-        Files.write(props.modelsPath(), ("{\"models\":[{\"id\":7,\"source\":\"LOCAL\",\"modelName\":\"local\","
-                + "\"platformCode\":null,\"priceLabel\":null,\"free\":null,\"supportsTool\":null,\"tags\":null}]}")
-                .getBytes(StandardCharsets.UTF_8));
+        Files.write(
+                props.modelsPath(),
+                ("{\"models\":[{\"id\":7,\"source\":\"LOCAL\",\"modelName\":\"local\","
+                                + "\"platformCode\":null,\"priceLabel\":null,\"free\":null,\"supportsTool\":null,\"tags\":null}]}")
+                        .getBytes(StandardCharsets.UTF_8));
         assertTrue(store.reloadIfChanged());
         assertEquals(ModelSource.LOCAL, store.findModel(7L).source);
         assertNull(store.findModel(7L).platformModelConfig);

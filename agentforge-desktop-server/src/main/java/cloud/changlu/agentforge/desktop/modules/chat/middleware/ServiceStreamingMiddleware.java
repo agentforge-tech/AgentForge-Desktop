@@ -1,12 +1,16 @@
 package cloud.changlu.agentforge.desktop.modules.chat.middleware;
 
-import cloud.changlu.agentforge.agent.component.middleware.IStreamingIAgentMiddleware;
-import cloud.changlu.agentforge.agent.domain.pojo.AgentChatContext;
-import cloud.changlu.agentforge.agent.domain.vo.StopResult;
 import cloud.changlu.agentforge.agent.component.governance.interrupt.domain.AgentInterruptSnapshot;
 import cloud.changlu.agentforge.agent.component.governance.interrupt.domain.AgentSuspendInfo;
 import cloud.changlu.agentforge.agent.component.governance.interrupt.domain.InterruptResumeContext;
+import cloud.changlu.agentforge.agent.component.middleware.IStreamingIAgentMiddleware;
+import cloud.changlu.agentforge.agent.domain.pojo.AgentChatContext;
+import cloud.changlu.agentforge.agent.domain.vo.StopResult;
 import cloud.changlu.agentforge.agent.stream.PartialThinking;
+import cloud.changlu.agentforge.desktop.modules.chat.event.sink.SseEmitterEventSink;
+import cloud.changlu.agentforge.desktop.modules.chat.event.sink.StreamEventSink;
+import cloud.changlu.agentforge.desktop.modules.chat.interrupt.DesktopInterruptEventContentFactory;
+import cloud.changlu.agentforge.desktop.modules.model.service.ModelCallDiagnostics;
 import cloud.changlu.agentforge.model.chat.message.ToolExecutionRequest;
 import cloud.changlu.agentforge.model.chat.request.ChatRequest;
 import cloud.changlu.agentforge.model.chat.response.ChatResponse;
@@ -14,19 +18,15 @@ import cloud.changlu.agentforge.service.protocol.StreamEventResponse;
 import cloud.changlu.agentforge.service.protocol.ToolCallResult;
 import cloud.changlu.agentforge.service.protocol.processor.AiErrorProcessor;
 import cloud.changlu.agentforge.service.protocol.processor.AiResponseProcessor;
-import cloud.changlu.agentforge.desktop.modules.chat.interrupt.DesktopInterruptEventContentFactory;
-import cloud.changlu.agentforge.desktop.modules.model.service.ModelCallDiagnostics;
 import cloud.changlu.agentforge.service.protocol.processor.AiSessionProcessor;
 import cloud.changlu.agentforge.service.protocol.processor.interrupt.InterruptEventProcessor;
 import cloud.changlu.agentforge.service.protocol.processor.retry.AiRetryProcessor;
 import cloud.changlu.agentforge.service.protocol.processor.think.AiThinkProcessor;
 import cloud.changlu.agentforge.service.protocol.processor.tool.AiToolCallProcessor;
-import cloud.changlu.agentforge.desktop.modules.chat.event.sink.SseEmitterEventSink;
-import cloud.changlu.agentforge.desktop.modules.chat.event.sink.StreamEventSink;
 
-import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.List;
 import java.util.Map;
@@ -165,8 +165,12 @@ public class ServiceStreamingMiddleware implements IStreamingIAgentMiddleware {
             Exception lastException) {
         String diagnosis = ModelCallDiagnostics.describe(lastException);
         if (diagnosis != null) {
-            log.warn("模型调用重试 memoryId={}, retry={}/{}, reason={}",
-                    chatContext == null ? null : chatContext.getMemoryId(), retryCount, maxRetries, diagnosis);
+            log.warn(
+                    "模型调用重试 memoryId={}, retry={}/{}, reason={}",
+                    chatContext == null ? null : chatContext.getMemoryId(),
+                    retryCount,
+                    maxRetries,
+                    diagnosis);
         }
         SessionContext context = state(chatContext);
         if (context != null) {

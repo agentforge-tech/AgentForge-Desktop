@@ -1,8 +1,9 @@
 package cloud.changlu.agentforge.desktop.store;
 
-import cloud.changlu.agentforge.desktop.config.DesktopProperties;
 import cloud.changlu.agentforge.desktop.config.DesktopAgentPrompt;
+import cloud.changlu.agentforge.desktop.config.DesktopProperties;
 import cloud.changlu.agentforge.desktop.modules.model.domain.ModelSource;
+
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -15,12 +16,11 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.PostConstruct;
-import java.io.File;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -130,7 +130,10 @@ public class DesktopConfigStore {
             try {
                 loaded.models = loadModels(modelsFile);
             } catch (Exception e) {
-                log.warn("failed to reload desktop models, keep previous snapshot: {}", modelsFile, e);
+                log.warn(
+                        "failed to reload desktop models, keep previous snapshot: {}",
+                        modelsFile,
+                        e);
                 loaded.models = root.models;
             }
             root = loaded;
@@ -149,7 +152,9 @@ public class DesktopConfigStore {
         return revision.get() + (accountService == null ? 0 : accountService.revision());
     }
 
-    public List<ModelConfig> listModels() { return listModels(true); }
+    public List<ModelConfig> listModels() {
+        return listModels(true);
+    }
 
     public List<ModelConfig> listModels(boolean includePlatform) {
         List<ModelConfig> result = new ArrayList<ModelConfig>(root.models);
@@ -203,6 +208,14 @@ public class DesktopConfigStore {
         return null;
     }
 
+    public AgentConfig defaultAgent() {
+        AgentConfig agent = findAgent(root.defaultAid);
+        if (agent != null) {
+            return agent;
+        }
+        return root.agents.isEmpty() ? null : root.agents.get(0);
+    }
+
     public List<Long> selectableModelIds(AgentConfig agent) {
         List<Long> ids = new ArrayList<Long>();
         if (agent != null
@@ -213,7 +226,8 @@ public class DesktopConfigStore {
             ids.addAll(agent.agentConfig.chatModel.modelIds);
             // Platform models are shared by all logged-in accounts, including legacy Agents.
             for (ModelConfig model : listModels()) {
-                if (model.source == ModelSource.PLATFORM && !ids.contains(model.id)) ids.add(model.id);
+                if (model.source == ModelSource.PLATFORM && !ids.contains(model.id))
+                    ids.add(model.id);
             }
             return ids;
         }
@@ -226,7 +240,9 @@ public class DesktopConfigStore {
     public Long effectiveModelId(AgentConfig agent, Long requestedModelId) {
         List<Long> selectable = selectableModelIds(agent);
         Long modelId = requestedModelId;
-        if (modelId == null && agent != null && agent.agentConfig != null
+        if (modelId == null
+                && agent != null
+                && agent.agentConfig != null
                 && agent.agentConfig.chatModel != null) {
             modelId = agent.agentConfig.chatModel.defaultModelId;
         }
@@ -246,7 +262,8 @@ public class DesktopConfigStore {
     }
 
     public ModelConfig upsertModel(ModelConfig request) {
-        if (request != null && request.id != null && request.id < 0) throw new IllegalArgumentException("内置模型不可修改");
+        if (request != null && request.id != null && request.id < 0)
+            throw new IllegalArgumentException("内置模型不可修改");
         if (request == null) {
             throw new IllegalArgumentException("模型配置不能为空");
         }
@@ -326,13 +343,13 @@ public class DesktopConfigStore {
         if (binding.defaultModelId == null && !binding.modelIds.isEmpty()) {
             binding.defaultModelId = binding.modelIds.get(0);
         }
-        if (binding.defaultModelId == null) {
-            throw new IllegalArgumentException("请选择默认模型");
-        }
-        if (findModel(binding.defaultModelId) == null) {
+        // 默认模型非必填：新安装且尚未配置模型时允许为空，运行时按平台内置/本地可选模型回退。
+        if (binding.defaultModelId != null && findModel(binding.defaultModelId) == null) {
             throw new IllegalArgumentException("默认模型不存在: " + binding.defaultModelId);
         }
-        if (!binding.modelIds.isEmpty() && !binding.modelIds.contains(binding.defaultModelId)) {
+        if (binding.defaultModelId != null
+                && !binding.modelIds.isEmpty()
+                && !binding.modelIds.contains(binding.defaultModelId)) {
             throw new IllegalArgumentException("默认模型必须包含在可选模型中");
         }
         if (request.agentConfig.chatMemoryConfig == null) {
@@ -386,6 +403,7 @@ public class DesktopConfigStore {
 
     /**
      * 获取到模型key
+     *
      * @param model ModelConfig
      * @return String
      */
@@ -455,7 +473,11 @@ public class DesktopConfigStore {
             Files.copy(file, backup, StandardCopyOption.REPLACE_EXISTING);
         }
         try {
-            Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            Files.move(
+                    temp,
+                    file,
+                    StandardCopyOption.REPLACE_EXISTING,
+                    StandardCopyOption.ATOMIC_MOVE);
         } catch (AtomicMoveNotSupportedException e) {
             Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING);
         }
@@ -609,9 +631,12 @@ public class DesktopConfigStore {
                 agent.experConfig = defaultExperConfig();
             } else if (BUILTIN_AGENT_AID.equals(agent.aid)
                     && (LEGACY_BUILTIN_AGENT_WELCOME.equals(agent.experConfig.get("welcomeText"))
-                            || INTERIM_BUILTIN_AGENT_WELCOME.equals(agent.experConfig.get("welcomeText"))
-                            || PREVIOUS_BUILTIN_AGENT_WELCOME.equals(agent.experConfig.get("welcomeText"))
-                            || BAGBAO_BUILTIN_AGENT_WELCOME.equals(agent.experConfig.get("welcomeText")))) {
+                            || INTERIM_BUILTIN_AGENT_WELCOME.equals(
+                                    agent.experConfig.get("welcomeText"))
+                            || PREVIOUS_BUILTIN_AGENT_WELCOME.equals(
+                                    agent.experConfig.get("welcomeText"))
+                            || BAGBAO_BUILTIN_AGENT_WELCOME.equals(
+                                    agent.experConfig.get("welcomeText")))) {
                 agent.experConfig.put("welcomeText", BUILTIN_AGENT_WELCOME);
             }
             if (agent.createTime == null) {
@@ -663,7 +688,9 @@ public class DesktopConfigStore {
                 throw new IllegalArgumentException("Agent 模型配置不能为空");
             }
             Long defaultModelId = agent.agentConfig.chatModel.defaultModelId;
-            if (defaultModelId != null && defaultModelId >= 0 && findModelIn(config, defaultModelId) == null) {
+            if (defaultModelId != null
+                    && defaultModelId >= 0
+                    && findModelIn(config, defaultModelId) == null) {
                 throw new IllegalArgumentException("默认模型不存在: " + defaultModelId);
             }
             for (Long id : agent.agentConfig.chatModel.modelIds) {
@@ -726,12 +753,19 @@ public class DesktopConfigStore {
         public List<ModelConfig> models = new ArrayList<ModelConfig>();
     }
 
-    @JsonIgnoreProperties({"platformModelId", "platformCode", "free", "priceLabel", "supportsTool", "tags"})
+    @JsonIgnoreProperties({
+        "platformModelId",
+        "platformCode",
+        "free",
+        "priceLabel",
+        "supportsTool",
+        "tags"
+    })
     public static class ModelConfig {
         @JsonSetter(nulls = Nulls.SKIP)
         public ModelSource source = ModelSource.LOCAL;
-        @JsonIgnore
-        public PlatformModelConfig platformModelConfig;
+
+        @JsonIgnore public PlatformModelConfig platformModelConfig;
         public Long id;
         public String name;
         public Integer provider;
@@ -739,8 +773,10 @@ public class DesktopConfigStore {
         public String modelName;
         public String url;
         public String apiKey;
+
         /** 显式视觉能力；为空时回退到 LlmModelConfigRegistry。 */
         public Boolean supportsImage;
+
         public String createTime;
         public String modifyTime;
     }
@@ -761,9 +797,31 @@ public class DesktopConfigStore {
         public String avatar;
         public String description;
         public AgentSettings agentConfig;
+        public PlatformAgentBinding platformAgentBinding;
         public Map<String, Object> experConfig;
         public String createTime;
         public String modifyTime;
+    }
+
+    public static class PlatformAgentBinding {
+        public String source = "AGENTHUB";
+        public String configAid;
+        public Long configVersion;
+        public String syncedAt;
+        public List<Long> knowledgeIds = new ArrayList<Long>();
+        public List<PlatformPluginBinding> plugins = new ArrayList<PlatformPluginBinding>();
+        public List<PlatformMcpBinding> mcpPlugins = new ArrayList<PlatformMcpBinding>();
+        public List<String> relAgentAids = new ArrayList<String>();
+    }
+
+    public static class PlatformPluginBinding {
+        public Long pluginId;
+        public List<Long> pluginMethodIds = new ArrayList<Long>();
+    }
+
+    public static class PlatformMcpBinding {
+        public Long pluginId;
+        public List<Long> serverIds = new ArrayList<Long>();
     }
 
     public static class AgentSettings {

@@ -13,9 +13,9 @@ import java.util.regex.Pattern;
 /**
  * 桌面后端系统代理自动适配。
  *
- * <p>JDK 的 {@code HttpURLConnection} 默认<b>不会</b>使用 macOS 系统代理，且
- * {@code -Djava.net.useSystemProxies=true} 在 macOS + JDK8 上实测仍为 {@code DIRECT}。
- * 本工具在应用启动最早期读取代理并按 JDK 约定写入 {@code http(s).proxyHost/Port}：
+ * <p>JDK 的 {@code HttpURLConnection} 默认<b>不会</b>使用 macOS 系统代理，且 {@code
+ * -Djava.net.useSystemProxies=true} 在 macOS + JDK8 上实测仍为 {@code DIRECT}。 本工具在应用启动最早期读取代理并按 JDK 约定写入
+ * {@code http(s).proxyHost/Port}：
  *
  * <ol>
  *   <li>若已显式设置 {@code http.proxyHost}/{@code https.proxyHost}/{@code socksProxyHost}，保持不变；
@@ -116,8 +116,10 @@ public final class DesktopSystemProxySupport {
                 return false;
             }
             host = value.substring(1, end);
-            int colon = end + 1 < value.length() && value.charAt(end + 1) == ':'
-                    ? value.indexOf(':', end + 1) : -1;
+            int colon =
+                    end + 1 < value.length() && value.charAt(end + 1) == ':'
+                            ? value.indexOf(':', end + 1)
+                            : -1;
             port = colon > 0 ? parsePort(value.substring(colon + 1)) : 0;
         } else {
             int colon = value.lastIndexOf(':');

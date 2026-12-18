@@ -6,6 +6,7 @@ import cloud.changlu.agentforge.agent.extend.middlewares.trace.domain.AgentTrace
 import cloud.changlu.agentforge.desktop.modules.trace.dao.AgentTraceSnapshotMapper;
 import cloud.changlu.agentforge.desktop.modules.trace.domain.AgentTraceSnapshotPojo;
 import cloud.changlu.agentforge.desktop.modules.trace.middleware.DesktopTraceMiddleware;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

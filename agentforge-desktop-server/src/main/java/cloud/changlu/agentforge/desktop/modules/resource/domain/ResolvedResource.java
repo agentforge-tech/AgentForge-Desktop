@@ -18,12 +18,7 @@ public final class ResolvedResource {
     private final boolean directory;
 
     public ResolvedResource(
-            Path path,
-            String name,
-            String fileType,
-            long size,
-            String type,
-            boolean directory) {
+            Path path, String name, String fileType, long size, String type, boolean directory) {
         this.path = path;
         this.name = name;
         this.fileType = fileType;

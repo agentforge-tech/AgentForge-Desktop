@@ -1,16 +1,14 @@
 package cloud.changlu.agentforge.desktop.modules.session.dao;
 
 import cloud.changlu.agentforge.desktop.modules.session.domain.AgentSessionPojo;
+
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
 import java.util.Map;
 
-/**
- * {@code ai_agent_session} 的数据访问，SQL 见
- * {@code sqlMapper/session/AgentSessionMapper.xml}。
- */
+/** {@code ai_agent_session} 的数据访问，SQL 见 {@code sqlMapper/session/AgentSessionMapper.xml}。 */
 @Mapper
 public interface AgentSessionMapper {
 
@@ -28,7 +26,9 @@ public interface AgentSessionMapper {
     int touch(@Param("id") Long id, @Param("modifyTime") String modifyTime);
 
     int updateModelId(
-            @Param("id") Long id, @Param("modelId") Long modelId, @Param("modifyTime") String modifyTime);
+            @Param("id") Long id,
+            @Param("modelId") Long modelId,
+            @Param("modifyTime") String modifyTime);
 
     int updateContext(@Param("id") Long id, @Param("context") String context);
 
@@ -58,12 +58,16 @@ public interface AgentSessionMapper {
     List<AgentSessionPojo> selectTopList(@Param("aid") String aid);
 
     int updatePinOrder(
-            @Param("id") Long id, @Param("pinOrder") Integer pinOrder, @Param("modifyTime") String modifyTime);
+            @Param("id") Long id,
+            @Param("pinOrder") Integer pinOrder,
+            @Param("modifyTime") String modifyTime);
 
     Integer selectMaxPinOrder();
 
     int updateTitle(
-            @Param("id") Long id, @Param("title") String title, @Param("modifyTime") String modifyTime);
+            @Param("id") Long id,
+            @Param("title") String title,
+            @Param("modifyTime") String modifyTime);
 
     int updateGeneratedTitleIfUnchanged(
             @Param("id") Long id,
@@ -73,7 +77,9 @@ public interface AgentSessionMapper {
     int logicDelete(@Param("id") Long id, @Param("modifyTime") String modifyTime);
 
     int updateStatus(
-            @Param("id") Long id, @Param("status") Integer status, @Param("modifyTime") String modifyTime);
+            @Param("id") Long id,
+            @Param("status") Integer status,
+            @Param("modifyTime") String modifyTime);
 
     int updateStatusBySessionId(
             @Param("sessionId") String sessionId,

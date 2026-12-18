@@ -6,8 +6,7 @@ import java.util.List;
 /**
  * Skill 加载与管理的通用能力边界。
  *
- * <p>调用方只依赖本接口，不感知 Skill 来自本地文件系统、内置资源或其他存储实现。
- * 实现类负责 Skill 发现、优先级合并、Prompt 索引生成、详情读取与导入安全校验。
+ * <p>调用方只依赖本接口，不感知 Skill 来自本地文件系统、内置资源或其他存储实现。 实现类负责 Skill 发现、优先级合并、Prompt 索引生成、详情读取与导入安全校验。
  */
 public interface SkillLoader {
 
@@ -46,8 +45,7 @@ public interface SkillLoader {
     /**
      * 为 Agent 系统提示词生成当前可用 Skill 的精简索引。
      *
-     * <p>索引只包含 Skill 名称、描述、作用域和可传给详情工具的路径，不应将完整
-     * {@code SKILL.md} 正文一次性注入 Prompt。
+     * <p>索引只包含 Skill 名称、描述、作用域和可传给详情工具的路径，不应将完整 {@code SKILL.md} 正文一次性注入 Prompt。
      *
      * @param workspaceRoot 当前工作空间根路径
      * @return 可直接追加到系统提示词的索引；无 Skill 时返回空字符串
@@ -57,8 +55,7 @@ public interface SkillLoader {
     /**
      * 按需读取单个 Skill 的完整说明。
      *
-     * <p>实现必须校验请求路径的作用域，禁止通过父目录或符号链接读取全局 Skill
-     * 根目录和当前工作空间 Skill 根目录之外的文件。
+     * <p>实现必须校验请求路径的作用域，禁止通过父目录或符号链接读取全局 Skill 根目录和当前工作空间 Skill 根目录之外的文件。
      *
      * @param workspaceRoot 当前工作空间根路径，用于限定允许读取的工作空间 Skill
      * @param requestedPath Skill 目录或 {@code SKILL.md} 文件路径
@@ -71,8 +68,7 @@ public interface SkillLoader {
     /**
      * 将外部 Skill 导入全局作用域。
      *
-     * <p>输入可以是包含 {@code SKILL.md} 的目录，也可以是符合实现规范的压缩包。
-     * 实现应校验路径穿越、符号链接、文件数量、总大小和同名冲突，且不得修改源内容。
+     * <p>输入可以是包含 {@code SKILL.md} 的目录，也可以是符合实现规范的压缩包。 实现应校验路径穿越、符号链接、文件数量、总大小和同名冲突，且不得修改源内容。
      *
      * @param sourcePath Skill 目录或压缩包路径
      * @return 导入后的全局 Skill 元数据

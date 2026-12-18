@@ -1,11 +1,11 @@
 package cloud.changlu.agentforge.desktop.modules.model.service;
 
+import cloud.changlu.agentforge.desktop.modules.agent.runtime.AgentRuntimeService;
 import cloud.changlu.agentforge.desktop.modules.model.domain.ModelConfigOptionVo;
 import cloud.changlu.agentforge.desktop.modules.model.domain.ModelConfigOptionsVo;
 import cloud.changlu.agentforge.desktop.modules.model.domain.ModelConfigTestReq;
 import cloud.changlu.agentforge.desktop.modules.model.domain.ModelConfigTestVo;
 import cloud.changlu.agentforge.desktop.modules.model.domain.ModelConfigUpsertReq;
-import cloud.changlu.agentforge.desktop.modules.agent.runtime.AgentRuntimeService;
 import cloud.changlu.agentforge.desktop.modules.model.domain.ModelConfigVo;
 import cloud.changlu.agentforge.desktop.modules.model.domain.ModelSource;
 import cloud.changlu.agentforge.desktop.store.DesktopConfigStore;
@@ -21,6 +21,7 @@ import cloud.changlu.agentforge.model.registry.config.LlmBasicConfig;
 import cloud.changlu.agentforge.model.registry.constant.ChatModelProperties;
 import cloud.changlu.agentforge.model.tool.spec.ToolParameters;
 import cloud.changlu.agentforge.model.tool.spec.ToolSpecification;
+
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -58,9 +59,8 @@ public class ModelConfigService {
     }
 
     public ModelConfigVo get(Long id) {
-        DesktopConfigStore.ModelConfig model = id == null || id < 0
-                ? null
-                : configStore.findModel(id);
+        DesktopConfigStore.ModelConfig model =
+                id == null || id < 0 ? null : configStore.findModel(id);
         if (model == null) {
             throw new IllegalArgumentException("模型不存在或已被删除: " + id);
         }

@@ -3,6 +3,7 @@ package cloud.changlu.agentforge.desktop.modules.resource;
 import cloud.changlu.agentforge.desktop.modules.resource.domain.ResolvedResource;
 import cloud.changlu.agentforge.desktop.modules.resource.domain.ResourceRef;
 import cloud.changlu.agentforge.desktop.modules.resource.service.DesktopResourceService;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -24,14 +25,10 @@ class DesktopResourceServiceTest {
     void resolvesImageAndDirectoryAndKeepsMarkerOrder(@TempDir Path dir) throws Exception {
         Path image = Files.write(dir.resolve("shot.png"), new byte[] {1, 2, 3});
         Path folder = Files.createDirectories(dir.resolve("docs"));
-        String text = "先看 "
-                + marker("image", image)
-                + " 再处理 "
-                + marker("folder", folder)
-                + " 完成";
+        String text = "先看 " + marker("image", image) + " 再处理 " + marker("folder", folder) + " 完成";
 
-        List<ResolvedResource> resources = service.resolve(Arrays.asList(
-                ref(image, "image"), ref(folder, "folder")));
+        List<ResolvedResource> resources =
+                service.resolve(Arrays.asList(ref(image, "image"), ref(folder, "folder")));
 
         assertEquals(2, resources.size());
         assertEquals("image", resources.get(0).getType());
@@ -40,8 +37,9 @@ class DesktopResourceServiceTest {
         assertEquals("先看  再处理  完成", service.displayText(text));
 
         String question = service.buildAgentQuestion(text, resources);
-        assertTrue(question.indexOf(image.toAbsolutePath().toString())
-                < question.indexOf(folder.toAbsolutePath().toString()));
+        assertTrue(
+                question.indexOf(image.toAbsolutePath().toString())
+                        < question.indexOf(folder.toAbsolutePath().toString()));
         assertTrue(question.contains("read_resource"));
     }
 
@@ -49,8 +47,10 @@ class DesktopResourceServiceTest {
     void rejectsMissingResource(@TempDir Path dir) {
         ResourceRef missing = new ResourceRef();
         missing.setPath(dir.resolve("missing.png").toString());
-        IllegalArgumentException error = assertThrows(
-                IllegalArgumentException.class, () -> service.resolve(Arrays.asList(missing)));
+        IllegalArgumentException error =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> service.resolve(Arrays.asList(missing)));
         assertTrue(error.getMessage().contains("不存在"));
     }
 
@@ -58,9 +58,10 @@ class DesktopResourceServiceTest {
     void allowsMoreThanFiveResources(@TempDir Path dir) throws Exception {
         ResourceRef[] refs = new ResourceRef[6];
         for (int i = 0; i < refs.length; i++) {
-            Path file = Files.write(
-                    dir.resolve("f" + i + ".txt"),
-                    ("text" + i).getBytes(StandardCharsets.UTF_8));
+            Path file =
+                    Files.write(
+                            dir.resolve("f" + i + ".txt"),
+                            ("text" + i).getBytes(StandardCharsets.UTF_8));
             refs[i] = ref(file, "document");
         }
         List<ResolvedResource> resources = service.resolve(Arrays.asList(refs));
@@ -91,19 +92,18 @@ class DesktopResourceServiceTest {
     }
 
     @Test
-    void appendContentUsesFilesystemTypeInsteadOfStaleReference(@TempDir Path dir) throws Exception {
+    void appendContentUsesFilesystemTypeInsteadOfStaleReference(@TempDir Path dir)
+            throws Exception {
         Path folder = Files.createDirectories(dir.resolve("security-audit"));
 
-        String content = service.buildAppendContent(
-                "继续", Arrays.asList(ref(folder, "file")));
+        String content = service.buildAppendContent("继续", Arrays.asList(ref(folder, "file")));
 
         assertTrue(content.contains("[本地资源(folder)"));
     }
 
     @Test
     void textFileResolvesToDocumentConsistentWithFrontend(@TempDir Path dir) throws Exception {
-        Path notes = Files.write(
-                dir.resolve("notes.md"), "# 说明".getBytes(StandardCharsets.UTF_8));
+        Path notes = Files.write(dir.resolve("notes.md"), "# 说明".getBytes(StandardCharsets.UTF_8));
 
         List<ResolvedResource> resources = service.resolve(Arrays.asList(ref(notes, "file")));
 
@@ -115,15 +115,14 @@ class DesktopResourceServiceTest {
     void replacesSkillMarkerInPlaceAndKeepsUserOrder(@TempDir Path dir) throws Exception {
         Path skill = Files.createDirectories(dir.resolve("skills/code-audit"));
         Path image = Files.write(dir.resolve("shot.png"), new byte[] {1, 2, 3});
-        String text = "先 " + skillMarker("code-audit", skill)
-                + " 再看 " + marker("image", image) + " 收尾";
+        String text =
+                "先 " + skillMarker("code-audit", skill) + " 再看 " + marker("image", image) + " 收尾";
 
         List<ResolvedResource> resources = service.resolve(Arrays.asList(ref(image, "image")));
         String question = service.buildAgentQuestion(text, resources);
 
         // Skill 指令留在用户放置的位置，资源标记原位替换，两者互不干扰
-        assertTrue(question.contains(
-                "[使用 Skill：code-audit（" + skill.toAbsolutePath() + "）] 再看"));
+        assertTrue(question.contains("[使用 Skill：code-audit（" + skill.toAbsolutePath() + "）] 再看"));
         assertTrue(question.indexOf("使用 Skill") < question.indexOf("[本地资源(image)"));
         // 标记必须被完全消化，不能把原始标识透给模型
         assertTrue(!question.contains("agentforge-skill"));
@@ -183,8 +182,8 @@ class DesktopResourceServiceTest {
 
     private static String encode(Path path) {
         try {
-            return java.net.URLEncoder.encode(
-                    path.toAbsolutePath().toString(), "UTF-8").replace("+", "%20");
+            return java.net.URLEncoder.encode(path.toAbsolutePath().toString(), "UTF-8")
+                    .replace("+", "%20");
         } catch (Exception e) {
             throw new IllegalStateException(e);
         }

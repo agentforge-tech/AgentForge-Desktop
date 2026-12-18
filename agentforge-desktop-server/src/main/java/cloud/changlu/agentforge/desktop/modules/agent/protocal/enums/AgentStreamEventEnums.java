@@ -20,9 +20,10 @@ public final class AgentStreamEventEnums {
         EventEnum(String code, String message, TypeEnum... types) {
             this.code = code;
             this.message = message;
-            this.types = types.length == 0
-                    ? Collections.<TypeEnum>emptySet()
-                    : Collections.unmodifiableSet(EnumSet.of(types[0], types));
+            this.types =
+                    types.length == 0
+                            ? Collections.<TypeEnum>emptySet()
+                            : Collections.unmodifiableSet(EnumSet.of(types[0], types));
         }
 
         public String getCode() {

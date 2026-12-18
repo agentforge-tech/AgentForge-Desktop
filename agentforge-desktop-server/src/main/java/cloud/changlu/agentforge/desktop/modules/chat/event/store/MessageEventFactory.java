@@ -7,6 +7,7 @@ import cloud.changlu.agentforge.desktop.modules.chat.event.sink.memory.InMemoryM
 import cloud.changlu.agentforge.desktop.modules.chat.event.sink.store.BufferedMessageEventSink;
 import cloud.changlu.agentforge.desktop.modules.chat.event.store.memory.InMemoryMessageEventStore;
 import cloud.changlu.agentforge.desktop.modules.chat.event.store.sqlite.SqliteMessageEventStore;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Component;
 
@@ -22,9 +23,7 @@ public class MessageEventFactory implements MessageEventStore, MessageEventTaile
     private final String type;
 
     public MessageEventFactory(
-            DesktopProperties properties,
-            MessageEventMapper mapper,
-            ObjectMapper objectMapper) {
+            DesktopProperties properties, MessageEventMapper mapper, ObjectMapper objectMapper) {
         this.type = normalize(properties.getChatEventStoreType());
         this.objectMapper = objectMapper;
         MessageEventStore selected;

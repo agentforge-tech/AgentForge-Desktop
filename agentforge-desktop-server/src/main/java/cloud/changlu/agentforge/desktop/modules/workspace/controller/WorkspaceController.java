@@ -5,6 +5,7 @@ import cloud.changlu.agentforge.desktop.modules.workspace.domain.WorkspaceImport
 import cloud.changlu.agentforge.desktop.modules.workspace.domain.WorkspacePojo;
 import cloud.changlu.agentforge.desktop.modules.workspace.domain.WorkspaceRenameReq;
 import cloud.changlu.agentforge.desktop.modules.workspace.service.WorkspaceService;
+
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -20,10 +21,15 @@ import java.util.List;
 @RequestMapping("/api/workspaces")
 public class WorkspaceController {
     private final WorkspaceService service;
-    public WorkspaceController(WorkspaceService service) { this.service = service; }
+
+    public WorkspaceController(WorkspaceService service) {
+        this.service = service;
+    }
 
     @GetMapping
-    public List<WorkspacePojo> list() { return service.list(); }
+    public List<WorkspacePojo> list() {
+        return service.list();
+    }
 
     @PostMapping
     public WorkspacePojo create(@RequestBody WorkspaceCreateReq req) {

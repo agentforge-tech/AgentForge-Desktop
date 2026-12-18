@@ -51,12 +51,12 @@ function checkNpm() {
 function checkJava() {
   const home = findJavaHome()
   if (home) {
-    report('ok', 'JDK 8', home)
+    report('ok', 'JDK 17+', home)
     return home
   }
   const pathJava = spawnSync(javaExecutable, ['-version'], { encoding: 'utf8' })
   const current = `${pathJava.stdout || ''}${pathJava.stderr || ''}`.trim().split(/\r?\n/)[0]
-  report('fail', 'JDK 8', current ? `当前 java: ${current}；请设置 AGENTFORGE_DESKTOP_JAVA_HOME` : '未找到 Java 8')
+  report('fail', 'JDK 17+', current ? `当前 java: ${current}；请设置 AGENTFORGE_DESKTOP_JAVA_HOME` : '未找到 Java 17+')
   return ''
 }
 

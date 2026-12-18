@@ -2,6 +2,7 @@ package cloud.changlu.agentforge.desktop.modules.session;
 
 import cloud.changlu.agentforge.desktop.modules.session.domain.SessionVo;
 import cloud.changlu.agentforge.desktop.modules.session.service.AgentSessionService;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.Test;
@@ -26,8 +27,9 @@ class SessionContextTest {
 
     @Test
     void updateAndLoadLatestSessionContext() {
-        AgentSessionService.SessionInitResult init = sessionService.initChat(
-                "agt_default", "context-" + UUID.randomUUID(), "hello", 1L, 1L, null, null);
+        AgentSessionService.SessionInitResult init =
+                sessionService.initChat(
+                        "agt_default", "context-" + UUID.randomUUID(), "hello", 1L, 1L, null, null);
 
         ObjectNode context = objectMapper.createObjectNode();
         context.put("modelId", 2);

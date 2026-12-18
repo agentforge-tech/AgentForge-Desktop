@@ -1,10 +1,11 @@
 package cloud.changlu.agentforge.desktop.modules.agent.service;
 
+import cloud.changlu.agentforge.desktop.config.DesktopAgentPrompt;
 import cloud.changlu.agentforge.desktop.modules.agent.domain.AgentConfigUpsertReq;
 import cloud.changlu.agentforge.desktop.modules.agent.domain.AgentConfigVo;
 import cloud.changlu.agentforge.desktop.modules.agent.runtime.AgentRuntimeService;
-import cloud.changlu.agentforge.desktop.config.DesktopAgentPrompt;
 import cloud.changlu.agentforge.desktop.store.DesktopConfigStore;
+
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -57,14 +58,14 @@ public class AgentConfigService {
         agent.description = req.getDescription() == null ? "" : req.getDescription();
 
         DesktopConfigStore.AgentSettings settings = new DesktopConfigStore.AgentSettings();
-        settings.systemPrompt =
-                DesktopAgentPrompt.normalizeUserInstructions(req.getSystemPrompt());
+        settings.systemPrompt = DesktopAgentPrompt.normalizeUserInstructions(req.getSystemPrompt());
         settings.chatModel = new DesktopConfigStore.ChatModelBinding();
         settings.chatModel.defaultModelId = req.getDefaultModelId();
         settings.chatModel.modelIds =
                 req.getModelIds() == null ? new ArrayList<Long>() : req.getModelIds();
         settings.chatMemoryConfig = new DesktopConfigStore.ChatMemorySettings();
-        settings.chatMemoryConfig.type = req.getChatMemoryType() == null ? 1 : req.getChatMemoryType();
+        settings.chatMemoryConfig.type =
+                req.getChatMemoryType() == null ? 1 : req.getChatMemoryType();
         int maxMessages =
                 req.getChatMemoryMaxMessages() == null || req.getChatMemoryMaxMessages() <= 0
                         ? 1000
@@ -83,12 +84,12 @@ public class AgentConfigService {
         AgentConfigVo vo = toVo(saved);
         vo.setBuiltInSystemPrompt(runtimeService.builtInSystemPrompt(saved.aid));
         try {
+            Long defaultModelId = saved.agentConfig.chatModel.defaultModelId;
             DesktopConfigStore.ModelConfig model =
-                    configStore.findModel(saved.agentConfig.chatModel.defaultModelId);
-            if (model == null) {
-                throw new IllegalArgumentException("默认模型不存在");
+                    defaultModelId == null ? null : configStore.findModel(defaultModelId);
+            if (model != null) {
+                runtimeService.warmUp(saved, model);
             }
-            runtimeService.warmUp(saved, model);
             vo.setInitOk(true);
         } catch (Exception e) {
             vo.setInitOk(false);
@@ -133,7 +134,8 @@ public class AgentConfigService {
             return 1000;
         }
         java.util.regex.Matcher matcher =
-                java.util.regex.Pattern.compile("\"maxMessage\"\\s*:\\s*(\\d+)").matcher(memoryConfig);
+                java.util.regex.Pattern.compile("\"maxMessage\"\\s*:\\s*(\\d+)")
+                        .matcher(memoryConfig);
         if (matcher.find()) {
             try {
                 return Integer.parseInt(matcher.group(1));

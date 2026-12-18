@@ -1,17 +1,16 @@
 package cloud.changlu.agentforge.desktop.modules.chat.middleware;
 
-import cloud.changlu.agentforge.desktop.modules.model.service.ModelCallDiagnostics;
-
 import cloud.changlu.agentforge.agent.component.middleware.IStreamingIAgentMiddleware;
 import cloud.changlu.agentforge.agent.domain.pojo.AgentChatContext;
 import cloud.changlu.agentforge.agent.domain.vo.StopResult;
 import cloud.changlu.agentforge.agent.stream.PartialThinking;
-import cloud.changlu.agentforge.model.chat.message.ToolExecutionRequest;
+import cloud.changlu.agentforge.desktop.modules.model.service.ModelCallDiagnostics;
 import cloud.changlu.agentforge.desktop.modules.session.dao.AgentSessionMapper;
 import cloud.changlu.agentforge.desktop.modules.session.dao.AgentSessionMessageMapper;
 import cloud.changlu.agentforge.desktop.modules.session.enums.SessionMessageStatusEnum;
 import cloud.changlu.agentforge.desktop.modules.session.enums.SessionStatusEnum;
 import cloud.changlu.agentforge.desktop.modules.session.enums.SessionStatusTransfer;
+import cloud.changlu.agentforge.model.chat.message.ToolExecutionRequest;
 import cloud.changlu.agentforge.service.protocol.StreamEventResponse;
 import cloud.changlu.agentforge.service.protocol.ToolCallResult;
 import cloud.changlu.agentforge.service.protocol.processor.AiResponseProcessor;
@@ -67,8 +66,7 @@ public class SessionLifecycleMiddleware implements IStreamingIAgentMiddleware {
     }
 
     /** 二段式任务在线程池启动前预注册状态，保证线程池拒绝也能收口占位消息。 */
-    public void registerRun(
-            Object memoryId, String sessionId, Long sessionPk, Long aiMessageId) {
+    public void registerRun(Object memoryId, String sessionId, Long sessionPk, Long aiMessageId) {
         if (memoryId == null || aiMessageId == null) {
             return;
         }

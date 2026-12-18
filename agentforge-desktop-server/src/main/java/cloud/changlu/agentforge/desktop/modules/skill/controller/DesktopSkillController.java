@@ -1,9 +1,10 @@
 package cloud.changlu.agentforge.desktop.modules.skill.controller;
 
 import cloud.changlu.agentforge.desktop.modules.agent.runtime.AgentRuntimeService;
+import cloud.changlu.agentforge.desktop.modules.skill.api.SkillLoader;
 import cloud.changlu.agentforge.desktop.modules.skill.api.SkillMetadata;
 import cloud.changlu.agentforge.desktop.modules.skill.domain.SkillImportReq;
-import cloud.changlu.agentforge.desktop.modules.skill.api.SkillLoader;
+
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -32,9 +33,8 @@ public class DesktopSkillController {
     /**
      * Skill 列表。
      *
-     * <p>不带 {@code workspacePath} 时只返回全局 Skill（技能管理页沿用）；带上下文时返回
-     * 「全局 + 该工作空间」的生效列表，同名以工作空间覆盖全局。目录不可用时降级为全局，
-     * 保证输入框的 Skill 面板不会因为工作空间异常整体不可用。
+     * <p>不带 {@code workspacePath} 时只返回全局 Skill（技能管理页沿用）；带上下文时返回 「全局 +
+     * 该工作空间」的生效列表，同名以工作空间覆盖全局。目录不可用时降级为全局， 保证输入框的 Skill 面板不会因为工作空间异常整体不可用。
      */
     @GetMapping
     public List<SkillMetadata> list(@RequestParam(required = false) String workspacePath) {
@@ -53,11 +53,14 @@ public class DesktopSkillController {
     }
 
     @GetMapping("/root")
-    public Map<String, String> root() { return Collections.singletonMap("path", loader.ensureGlobalRoot().toString()); }
+    public Map<String, String> root() {
+        return Collections.singletonMap("path", loader.ensureGlobalRoot().toString());
+    }
 
     @PostMapping("/import")
     public SkillMetadata importSkill(@RequestBody SkillImportReq req) {
-        if (req == null || req.getSourcePath() == null || req.getSourcePath().trim().isEmpty()) throw new IllegalArgumentException("请选择 Skill 目录");
+        if (req == null || req.getSourcePath() == null || req.getSourcePath().trim().isEmpty())
+            throw new IllegalArgumentException("请选择 Skill 目录");
         SkillMetadata imported = loader.importGlobalSkill(Paths.get(req.getSourcePath().trim()));
         runtimeService.clearAll();
         return imported;

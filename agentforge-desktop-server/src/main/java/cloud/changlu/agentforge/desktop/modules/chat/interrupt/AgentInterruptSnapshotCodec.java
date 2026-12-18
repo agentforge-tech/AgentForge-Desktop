@@ -24,8 +24,8 @@ import java.util.Map;
 /**
  * Framework 中断快照与 snapshot_json 的编解码器。
  *
- * <p>序列化归属 contextAttributes 与冻结的 toolRequests / interrupts / denials；batchId、memoryId、step、status 以列字段为准。
- * 反序列化执行 fail-closed 校验，未知 schema、状态、类型或快照结构不一致时禁止恢复。
+ * <p>序列化归属 contextAttributes 与冻结的 toolRequests / interrupts / denials；batchId、memoryId、step、status
+ * 以列字段为准。 反序列化执行 fail-closed 校验，未知 schema、状态、类型或快照结构不一致时禁止恢复。
  */
 public final class AgentInterruptSnapshotCodec {
 
@@ -77,7 +77,8 @@ public final class AgentInterruptSnapshotCodec {
         }
         String batchId = pojo.getBatchId();
         try {
-            StoredSnapshot stored = objectMapper.readValue(pojo.getSnapshotJson(), StoredSnapshot.class);
+            StoredSnapshot stored =
+                    objectMapper.readValue(pojo.getSnapshotJson(), StoredSnapshot.class);
             if (stored.getSchemaVersion() == null
                     || pojo.getSchemaVersion() == null
                     || stored.getSchemaVersion().intValue() != pojo.getSchemaVersion().intValue()
@@ -125,7 +126,8 @@ public final class AgentInterruptSnapshotCodec {
         List<StoredToolRequest> stored = new ArrayList<StoredToolRequest>();
         if (requests != null) {
             for (ToolExecutionRequest request : requests) {
-                stored.add(new StoredToolRequest(request.id(), request.name(), request.arguments()));
+                stored.add(
+                        new StoredToolRequest(request.id(), request.name(), request.arguments()));
             }
         }
         return stored;
@@ -162,7 +164,8 @@ public final class AgentInterruptSnapshotCodec {
         List<StoredDenial> stored = new ArrayList<StoredDenial>();
         if (denials != null) {
             for (PermissionDenial denial : denials) {
-                stored.add(new StoredDenial(toStoredRequest(denial.getRequest()), denial.getReason()));
+                stored.add(
+                        new StoredDenial(toStoredRequest(denial.getRequest()), denial.getReason()));
             }
         }
         return stored;
@@ -195,7 +198,9 @@ public final class AgentInterruptSnapshotCodec {
             List<StoredOption> options = new ArrayList<StoredOption>();
             if (question.getOptions() != null) {
                 for (AskUserOption option : question.getOptions()) {
-                    options.add(new StoredOption(option.getId(), option.getLabel(), option.getDescription()));
+                    options.add(
+                            new StoredOption(
+                                    option.getId(), option.getLabel(), option.getDescription()));
                 }
             }
             item.setOptions(options);
@@ -220,7 +225,8 @@ public final class AgentInterruptSnapshotCodec {
                 || blank(stored.getId())
                 || blank(stored.getName())
                 || stored.getArguments() == null) {
-            throw new IllegalStateException("invalid tool request in interrupt snapshot: " + batchId);
+            throw new IllegalStateException(
+                    "invalid tool request in interrupt snapshot: " + batchId);
         }
         return ToolExecutionRequest.from(stored.getId(), stored.getName(), stored.getArguments());
     }
@@ -259,7 +265,8 @@ public final class AgentInterruptSnapshotCodec {
                         "PERMISSION_APPROVAL interrupt payload must be null: "
                                 + stored.getInterruptId());
             }
-            interrupts.add(new InterruptRequest(stored.getInterruptId(), type, toolRequest, payload));
+            interrupts.add(
+                    new InterruptRequest(stored.getInterruptId(), type, toolRequest, payload));
         }
         return interrupts;
     }
@@ -292,8 +299,7 @@ public final class AgentInterruptSnapshotCodec {
                     "ASK_USER payload drifted from tool arguments: " + batchId);
         }
         List<StoredQuestion> storedQuestions = stored.getQuestions();
-        if (storedQuestions == null
-                || storedQuestions.size() != parsed.getQuestions().size()) {
+        if (storedQuestions == null || storedQuestions.size() != parsed.getQuestions().size()) {
             throw new IllegalStateException(
                     "ASK_USER questions drifted from tool arguments: " + batchId);
         }
@@ -308,7 +314,8 @@ public final class AgentInterruptSnapshotCodec {
                 || !equals(stored.getId(), parsed.getId())
                 || !equals(stored.getTitle(), parsed.getTitle())
                 || !equalsNullable(stored.getDescription(), parsed.getDescription())
-                || !equalsNullable(stored.getType(), parsed.getType() == null ? null : parsed.getType().name())
+                || !equalsNullable(
+                        stored.getType(), parsed.getType() == null ? null : parsed.getType().name())
                 || !equalsNullable(stored.getRequired(), parsed.getRequired())
                 || !equalsNullable(stored.getMinSelections(), parsed.getMinSelections())
                 || !equalsNullable(stored.getMaxSelections(), parsed.getMaxSelections())
@@ -331,7 +338,8 @@ public final class AgentInterruptSnapshotCodec {
             if (storedOption == null
                     || !equals(storedOption.getId(), parsedOption.getId())
                     || !equalsNullable(storedOption.getLabel(), parsedOption.getLabel())
-                    || !equalsNullable(storedOption.getDescription(), parsedOption.getDescription())) {
+                    || !equalsNullable(
+                            storedOption.getDescription(), parsedOption.getDescription())) {
                 throw new IllegalStateException(
                         "ASK_USER option drifted from tool arguments: " + batchId);
             }

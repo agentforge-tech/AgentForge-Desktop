@@ -10,9 +10,9 @@ import java.util.Map;
 /**
  * 桌面端链路追踪中间件。
  *
- * <p>框架层 {@link AgentTraceMiddleware} 只认识通用 {@code attributes}，不会主动设置业务轮次；
- * 本子类在初始化时把 {@code aid}、{@code questionRound} 从 {@link AgentChatContext} 扩展到通用属性，
- * 并在构造快照时把轮次回填为强类型字段，供 Collector 直接读写。
+ * <p>框架层 {@link AgentTraceMiddleware} 只认识通用 {@code attributes}，不会主动设置业务轮次； 本子类在初始化时把 {@code
+ * aid}、{@code questionRound} 从 {@link AgentChatContext} 扩展到通用属性， 并在构造快照时把轮次回填为强类型字段，供 Collector
+ * 直接读写。
  */
 public class DesktopTraceMiddleware extends AgentTraceMiddleware {
 
@@ -32,7 +32,8 @@ public class DesktopTraceMiddleware extends AgentTraceMiddleware {
     }
 
     @Override
-    protected void enrichSnapshot(AgentTraceSnapshot snapshot, Map<String, Object> traceAttributes) {
+    protected void enrichSnapshot(
+            AgentTraceSnapshot snapshot, Map<String, Object> traceAttributes) {
         Object round = traceAttributes.get(EXT_QUESTION_ROUND);
         if (round instanceof Number) {
             snapshot.setQuestionRound(((Number) round).intValue());

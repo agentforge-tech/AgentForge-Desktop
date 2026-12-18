@@ -9,8 +9,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class DesktopSystemProxySupportTest {
 
     private static final String[] KEYS = {
-        "http.proxyHost", "http.proxyPort", "https.proxyHost", "https.proxyPort",
-        "socksProxyHost", "socksProxyPort", "socksProxyVersion"
+        "http.proxyHost",
+        "http.proxyPort",
+        "https.proxyHost",
+        "https.proxyPort",
+        "socksProxyHost",
+        "socksProxyPort",
+        "socksProxyVersion"
     };
 
     @Test
@@ -61,17 +66,13 @@ class DesktopSystemProxySupportTest {
     void parsesEnvProxyUrlAndSocksUrl() {
         withCleanProxyProperties(
                 () -> {
-                    assertTrue(
-                            DesktopSystemProxySupport.applyProxyUrl(
-                                    "http://127.0.0.1:7891"));
+                    assertTrue(DesktopSystemProxySupport.applyProxyUrl("http://127.0.0.1:7891"));
                     assertEquals("127.0.0.1", System.getProperty("http.proxyHost"));
                     assertEquals("7891", System.getProperty("https.proxyPort"));
                 });
         withCleanProxyProperties(
                 () -> {
-                    assertTrue(
-                            DesktopSystemProxySupport.applyProxyUrl(
-                                    "socks5://127.0.0.1:7891"));
+                    assertTrue(DesktopSystemProxySupport.applyProxyUrl("socks5://127.0.0.1:7891"));
                     assertEquals("127.0.0.1", System.getProperty("socksProxyHost"));
                     assertEquals("7891", System.getProperty("socksProxyPort"));
                     assertEquals("5", System.getProperty("socksProxyVersion"));

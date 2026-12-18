@@ -11,8 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * 上下文 Token 估算器：首轮全量统计，之后只对新增尾部消息做增量累加。
  *
  * <p>数据源是本轮发给模型的 memory 快照（{@code ChatRequest.messages()}）。Agent memory 以尾部追加为主、
- * 窗口裁剪只发生在头部，因此只要「上次最后一条消息」仍在原位置，就说明前缀没变，可以只算新增尾部；
- * 一旦长度变短或尾部锚点不一致，回退全量重算，保证结果准确。
+ * 窗口裁剪只发生在头部，因此只要「上次最后一条消息」仍在原位置，就说明前缀没变，可以只算新增尾部； 一旦长度变短或尾部锚点不一致，回退全量重算，保证结果准确。
  *
  * <p>按 memoryId 分片缓存；Cache 为不可变对象，整体替换，避免并发写坏。
  */
@@ -53,8 +52,11 @@ public final class ContextTokenEstimator {
     /** 轻量锚点：类型 + 文本长度 + 文本 hash，只对单条消息计算。 */
     private static String signature(ChatMessage message) {
         String text = TokenStatsUtil.getMessageContent(message);
-        return message.type() + ":" + (text == null ? 0 : text.length())
-                + ":" + (text == null ? 0 : text.hashCode());
+        return message.type()
+                + ":"
+                + (text == null ? 0 : text.length())
+                + ":"
+                + (text == null ? 0 : text.hashCode());
     }
 
     private static final class Cache {

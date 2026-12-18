@@ -82,7 +82,10 @@ test('account config load failure falls back to the local workbench', async () =
 test('login completion unlocks the workbench and invalid status locks it again', async () => {
   let status = { loggedIn: false }
   const api = { status: async () => status, login: async () => ({ loggedIn: true, user: { username: 'alice' }, needsKey: false }), logout: async () => {} }
-  const options = component('../src/components/account/AccountPanel.vue', { '../../api/account': api })
+  const options = component('../src/components/account/AccountPanel.vue', {
+    '../../api/account': api,
+    '../../api/client': { setAccountToken() {}, clearAccountToken() {} }
+  })
   const instance = new Vue(options)
   const states = []
   instance.$on('authentication-change', state => states.push(state))
@@ -101,7 +104,10 @@ test('login completion unlocks the workbench and invalid status locks it again',
 test('stale session validation cannot re-open workbench after logout', async () => {
   let resolveStatus
   const api = { status: () => new Promise(resolve => { resolveStatus = resolve }), logout: async () => {} }
-  const instance = new Vue(component('../src/components/account/AccountPanel.vue', { '../../api/account': api }))
+  const instance = new Vue(component('../src/components/account/AccountPanel.vue', {
+    '../../api/account': api,
+    '../../api/client': { setAccountToken() {}, clearAccountToken() {} }
+  }))
   await instance.logout()
   resolveStatus({ loggedIn: true, user: { username: 'alice' } })
   await Promise.resolve(); await Vue.nextTick()

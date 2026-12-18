@@ -1,6 +1,7 @@
 package cloud.changlu.agentforge.desktop.modules.chat.event.sink;
 
 import cloud.changlu.agentforge.service.protocol.StreamEventResponse;
+
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;

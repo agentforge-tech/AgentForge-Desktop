@@ -5,8 +5,7 @@ import java.time.LocalDate;
 /** System-owned defaults for the local Desktop coding agent. */
 public final class DesktopAgentPrompt {
 
-    public static final String LEGACY_DEFAULT =
-            "你是一名专业的 AI 助手，请准确、清晰地回答用户问题。";
+    public static final String LEGACY_DEFAULT = "你是一名专业的 AI 助手，请准确、清晰地回答用户问题。";
 
     public static final String DEFAULT =
             "# 身份\n"

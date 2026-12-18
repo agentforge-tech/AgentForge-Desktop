@@ -38,7 +38,7 @@ public final class DesktopPermissionModule {
     }
 
     /**
-     * @param permissionMode  运行权限模式；BYPASS 表示完全放行且不启用任何人工中断（定时无人值守即用此模式）
+     * @param permissionMode 运行权限模式；BYPASS 表示完全放行且不启用任何人工中断（定时无人值守即用此模式）
      * @param capabilityRules 能力模块自带的工具权限规则（来自 {@code CapabilityToolAssembly}），仅非 BYPASS 时生效
      */
     public static PermissionInterruptModule build(
@@ -78,9 +78,7 @@ public final class DesktopPermissionModule {
             return;
         }
         for (PermissionRule rule : rules) {
-            if (rule == null
-                    || rule.getToolName() == null
-                    || rule.getToolName().trim().isEmpty()) {
+            if (rule == null || rule.getToolName() == null || rule.getToolName().trim().isEmpty()) {
                 continue;
             }
             PermissionDecision decision = toDecision(rule.getBehavior());

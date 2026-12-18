@@ -6,6 +6,7 @@ import cloud.changlu.agentforge.desktop.modules.trace.dao.AgentTraceSnapshotMapp
 import cloud.changlu.agentforge.desktop.modules.trace.domain.AgentTraceSnapshotPojo;
 import cloud.changlu.agentforge.desktop.modules.trace.middleware.DesktopTraceMiddleware;
 import cloud.changlu.agentforge.desktop.modules.trace.service.DesktopAgentTraceCollector;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -29,10 +30,17 @@ class AgentTraceSnapshotStoreTest {
     void collectorPersistsStepAndRoundFinalWithBusinessFields() {
         String memoryId = "trace-" + UUID.randomUUID();
 
-        collector.onSnapshot(snapshot(memoryId, 1, "STEP", false,
-                AgentTraceSnapshotStatus.CONTINUE, 500L, 2));
-        collector.onSnapshot(snapshot(memoryId, 2, "ROUND_FINAL", true,
-                AgentTraceSnapshotStatus.NORMAL, 900L, 2));
+        collector.onSnapshot(
+                snapshot(memoryId, 1, "STEP", false, AgentTraceSnapshotStatus.CONTINUE, 500L, 2));
+        collector.onSnapshot(
+                snapshot(
+                        memoryId,
+                        2,
+                        "ROUND_FINAL",
+                        true,
+                        AgentTraceSnapshotStatus.NORMAL,
+                        900L,
+                        2));
 
         List<AgentTraceSnapshotPojo> rows = mapper.selectByMemoryId(memoryId);
         assertEquals(2, rows.size());
@@ -57,10 +65,10 @@ class AgentTraceSnapshotStoreTest {
     void repeatedSnapshotUsesUpsertInsteadOfDuplicating() {
         String memoryId = "trace-" + UUID.randomUUID();
 
-        collector.onSnapshot(snapshot(memoryId, 1, "STEP", false,
-                AgentTraceSnapshotStatus.CONTINUE, 500L, 1));
-        collector.onSnapshot(snapshot(memoryId, 1, "STEP", false,
-                AgentTraceSnapshotStatus.CONTINUE, 640L, 1));
+        collector.onSnapshot(
+                snapshot(memoryId, 1, "STEP", false, AgentTraceSnapshotStatus.CONTINUE, 500L, 1));
+        collector.onSnapshot(
+                snapshot(memoryId, 1, "STEP", false, AgentTraceSnapshotStatus.CONTINUE, 640L, 1));
 
         List<AgentTraceSnapshotPojo> rows = mapper.selectByMemoryId(memoryId);
         assertEquals(1, rows.size());
