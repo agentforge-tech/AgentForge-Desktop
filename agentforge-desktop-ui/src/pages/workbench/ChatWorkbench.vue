@@ -1,6 +1,6 @@
 <template>
   <div class="workbench">
-    <aside class="session-sidebar">
+    <aside class="session-sidebar" :class="{ collapsed: !sidebarOpen }">
       <div class="session-head">
         <div class="current-agent-summary">
           <div class="current-agent-avatar">
@@ -15,6 +15,19 @@
               <span v-if="appTag" class="app-version-tag">{{ appTag }}</span>
             </div>
           </div>
+          <!-- 收拢左侧会话侧边栏：位于侧边栏头部右上角 -->
+          <button
+            type="button"
+            class="sidebar-collapse-trigger"
+            title="收拢侧边栏"
+            aria-label="收拢侧边栏"
+            @click="toggleSidebar"
+          >
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <rect x="3" y="4" width="14" height="12" rx="2.2" />
+              <path d="M7.2 4.4v11.2" />
+            </svg>
+          </button>
         </div>
         <el-button size="small" class="new-chat-btn" :class="{ active: newChatHighlighted }" @click="newChat">
           <svg class="sidebar-action-icon" viewBox="0 0 20 20" aria-hidden="true">
@@ -228,8 +241,22 @@
       @click="handlePreviewChromeClick"
     >
       <div class="chat-column">
-      <header class="chat-header">
+      <header class="chat-header" :class="{ 'traffic-clearance': isMac && !sidebarOpen }">
         <div class="chat-title">
+          <!-- 侧边栏收拢后，在标题左侧显示展开入口 -->
+          <button
+            v-if="!sidebarOpen"
+            type="button"
+            class="chat-sidebar-expand-trigger"
+            title="展开侧边栏"
+            aria-label="展开侧边栏"
+            @click="toggleSidebar"
+          >
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <rect x="3" y="4" width="14" height="12" rx="2.2" />
+              <path d="M7.2 4.4v11.2" />
+            </svg>
+          </button>
           <span>{{ title }}</span>
         </div>
         <div class="chat-toolbar">
@@ -677,6 +704,7 @@ import { deleteWorkspace, fetchWorkspaces, renameWorkspace } from '../../api/wor
 import agentLogo from '../../assets/agent-logo.png'
 import deepseekLogo from '../../assets/deepseek.svg'
 import openaiLogo from '../../assets/openai.svg'
+import glmLogo from '../../assets/glm.svg'
 import { APP_NAME, APP_TAG } from '../../constants/appMeta'
 
 const COMPOSER_MAX_HEIGHT = 140
@@ -697,6 +725,8 @@ export default {
   // chatCatchUp 排最后：它读 followScroll / isUserScrolledUp，并在追平后负责落底收敛
   mixins: [chatAutoScroll, chatAnchorNav, chatCatchUp],
   data: () => ({
+    // macOS hiddenInset 交通灯固定在窗口左上角：侧边栏收拢后顶栏需要避让
+    isMac: Boolean(window.electronAPI && window.electronAPI.platform === 'darwin'),
     brandLogo: agentLogo,
     appName: APP_NAME,
     appTag: APP_TAG,
@@ -737,6 +767,8 @@ export default {
     workspaceOpen: true,
     pinnedTasksOpen: true,
     normalTasksOpen: true,
+    // 左侧会话侧边栏收拢开关：不持久化，每次启动默认展开
+    sidebarOpen: true,
     skillManagerOpen: false,
     // 输入框 `/` 唤起的 Skill 面板
     availableSkills: [],
@@ -1055,6 +1087,8 @@ export default {
     },
     selectedWorkspaceId() {
       this.scheduleSessionContextUpdate()
+      // 工作空间级 Skill 会覆盖同名全局 Skill：切换后必须重拉，否则 `/` 面板沿用旧空间的生效列表
+      this.loadAvailableSkills()
     },
     // 只监听长度：避免对流式内容做深度遍历（那会逐 token 触发重算）
     'messages.length'() {
@@ -1123,7 +1157,11 @@ export default {
       }
     },
     modelLogo(model) {
-      const identity = [model && model.name, model && model.modelName].filter(Boolean).join(' ').toLowerCase()
+      const identity = [model && model.name, model && model.modelName, model && model.provider]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase()
+      if (identity.includes('glm') || identity.includes('zhipu') || identity.includes('chatglm') || identity.includes('智谱')) return glmLogo
       if (identity.includes('gpt') || identity.includes('openai')) return openaiLogo
       return identity.includes('deepseek') ? deepseekLogo : ''
     },
@@ -1664,6 +1702,10 @@ export default {
         this.$message.warning('复制失败，请手动选择路径')
       }
     },
+    /** 收拢/展开左侧会话侧边栏；收拢后在聊天标题左侧可再次展开。 */
+    toggleSidebar() {
+      this.sidebarOpen = !this.sidebarOpen
+    },
     openSkillManager() {
       // 任务执行中也可查看技能：只切换右侧视图，不打断进行中的会话流。
       this.skillManagerOpen = !this.skillManagerOpen
@@ -2011,10 +2053,12 @@ export default {
       }
       // 用户 Esc 主动关闭后，只要触发片段还在就不重新弹开
       if (this.skillShortcutDismissed) return
+      const wasOpen = this.skillShortcutOpen
       this.skillShortcutOpen = true
       this.skillShortcutQuery = match[1]
-      // 首次打开时补拉列表，避免每次键入都请求
-      if (!this.availableSkills.length && !this.skillsLoading) this.loadAvailableSkills()
+      // 面板每次由关闭转为打开都实时拉取：Skill 可能在技能管理页或文件系统层面增删，
+      // 这里不做任何缓存；键入过程中面板保持打开，不会重复请求。
+      if (!wasOpen && !this.skillsLoading) this.loadAvailableSkills()
     },
     closeSkillShortcut() {
       this.skillShortcutOpen = false
