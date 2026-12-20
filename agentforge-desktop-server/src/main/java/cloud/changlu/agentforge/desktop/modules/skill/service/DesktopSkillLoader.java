@@ -108,6 +108,38 @@ public class DesktopSkillLoader implements SkillLoader {
     }
 
     @Override
+    public void deleteGlobalSkill(Path skillPath) {
+        if (skillPath == null) throw new IllegalArgumentException("Skill path 不能为空");
+        final Path root = globalRoot().toAbsolutePath().normalize();
+        // 允许传目录或 SKILL.md 文件路径，统一归一化为目录再校验。
+        final Path input = skillPath.toAbsolutePath().normalize();
+        final Path directory = SKILL_FILE.equals(input.getFileName() == null ? "" : input.getFileName().toString()) ? input.getParent() : input;
+        if (directory == null || !root.equals(directory.getParent())) {
+            throw new IllegalArgumentException("Skill path 不在全局 Skill 目录下");
+        }
+        String folderName = directory.getFileName().toString();
+        if (folderName.isEmpty() || folderName.startsWith(".")) throw new IllegalArgumentException("Skill 目录名无效");
+        if (!Files.isDirectory(directory)) throw new IllegalArgumentException("Skill 不存在或已被删除: " + folderName);
+        try {
+            // 先校验真实路径仍在全局根内（防符号链接），再递归删除整个 Skill 文件夹。
+            if (!directory.toRealPath().startsWith(root.toRealPath())) {
+                throw new IllegalArgumentException("Skill path 不在全局 Skill 目录下");
+            }
+            deleteRecursively(directory);
+            if (Files.exists(directory)) throw new IllegalStateException("删除 Skill 失败: " + folderName);
+        } catch (IOException e) {
+            throw new IllegalStateException("删除 Skill 失败: " + e.getMessage(), e);
+        }
+    }
+
+    private static void deleteRecursively(Path root) throws IOException {
+        Files.walkFileTree(root, new SimpleFileVisitor<Path>() {
+            @Override public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException { Files.deleteIfExists(file); return FileVisitResult.CONTINUE; }
+            @Override public FileVisitResult postVisitDirectory(Path dir, IOException exc) throws IOException { Files.deleteIfExists(dir); return FileVisitResult.CONTINUE; }
+        });
+    }
+
+    @Override
     public SkillMetadata importGlobalSkill(Path sourcePath) {
         if (sourcePath == null) throw new IllegalArgumentException("请选择 Skill 文件夹或 ZIP");
         final Path original = sourcePath.toAbsolutePath().normalize();

@@ -67,18 +67,22 @@
           <span class="skill-context-icon"><i class="el-icon-folder-opened"></i></span>
           <span class="skill-context-copy"><b>打开 Skill 文件夹</b><small>{{ contextMenu.skill && contextMenu.skill.name }}</small></span>
         </button>
+        <button type="button" role="menuitem" class="skill-context-danger" @click="confirmRemoveSkill(contextMenu.skill)">
+          <span class="skill-context-icon is-danger"><i class="el-icon-delete"></i></span>
+          <span class="skill-context-copy"><b>删除 Skill</b><small>删除后不可恢复，需重新导入</small></span>
+        </button>
       </div>
     </section>
   </main>
 </template>
 
 <script>
-import { fetchGlobalSkills, fetchSkillRoot, importGlobalSkill } from '../api/skill'
+import { deleteGlobalSkill, fetchGlobalSkills, fetchSkillRoot, importGlobalSkill } from '../api/skill'
 
 export default {
   name: 'SkillManager',
   data: () => ({
-    skills: [], rootPath: '', keyword: '', loading: false, importing: false, dragActive: false,
+    skills: [], rootPath: '', keyword: '', loading: false, importing: false, removing: false, dragActive: false,
     contextMenu: { visible: false, x: 0, y: 0, skill: null }
   }),
   computed: {
@@ -193,6 +197,33 @@ export default {
       } else {
         this.$message.info(skill.path)
       }
+    },
+    confirmRemoveSkill(skill) {
+      this.closeContextMenu()
+      if (!skill || !skill.path) return
+      // 删除动作不可恢复，先弹确认框；用户取消时直接返回不做任何请求。
+      this.$confirm(`确定删除 Skill「${skill.name}」吗？删除后该 Skill 文件夹将被移除且不可恢复。`, '删除 Skill', {
+        type: 'warning',
+        confirmButtonText: '删除',
+        cancelButtonText: '取消',
+        distinguishCancelAndClose: true
+      })
+        .then(() => this.removeSkill(skill))
+        .catch(() => {})
+    },
+    async removeSkill(skill) {
+      if (this.removing) return
+      this.removing = true
+      try {
+        await deleteGlobalSkill(skill.path)
+        this.$message.success(`已删除 ${skill.name}`)
+        await this.load()
+      } catch (error) {
+        this.$message.error(error.message || 'Skill 删除失败')
+        await this.load()
+      } finally {
+        this.removing = false
+      }
     }
   }
 }
@@ -235,6 +266,8 @@ export default {
 .skill-context-copy { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 3px; }
 .skill-context-copy b { color: inherit; font-size: 11px; font-weight: 600; line-height: 15px; }
 .skill-context-copy small { overflow: hidden; color: #969eaa; font-size: 9px; line-height: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.skill-context-menu button.skill-context-danger:hover, .skill-context-menu button.skill-context-danger:focus { color: #c45656; background: #fdf1f1; }
+.skill-context-icon.is-danger { color: #c45656; background: #fdeeee; }
 @media (max-width: 980px) { .skill-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) { .skill-manager-header { height: auto; align-items: flex-start; flex-direction: column; } .skill-manager-content { width: calc(100% - 32px); } .skill-list { grid-template-columns: 1fr; } .skill-import-actions { display: none; } }
 </style>

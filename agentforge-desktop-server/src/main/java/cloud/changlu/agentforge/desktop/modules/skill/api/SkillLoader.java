@@ -80,4 +80,16 @@ public interface SkillLoader {
      * @throws IllegalStateException 创建目录、解压或复制失败时抛出
      */
     SkillMetadata importGlobalSkill(Path sourcePath);
+
+    /**
+     * 删除全局作用域中的某个 Skill。
+     *
+     * <p>实现必须校验目标路径确实位于全局 Skill 根目录的直接子目录，防止误删任意目录；
+     * 删除后目录中残留的临时文件也应一并清理。
+     *
+     * @param skillPath Skill 目录路径（或 SKILL.md 文件路径）
+     * @throws IllegalArgumentException 路径为空、格式错误或不在全局 Skill 根目录下时抛出
+     * @throws IllegalStateException 目录删除失败时抛出
+     */
+    void deleteGlobalSkill(Path skillPath);
 }

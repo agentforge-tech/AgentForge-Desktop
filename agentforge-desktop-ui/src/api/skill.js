@@ -22,3 +22,12 @@ export function fetchSkillRoot() {
 export function importGlobalSkill(sourcePath) {
   return post('/api/skills/import', { sourcePath })
 }
+
+/**
+ * 删除全局 Skill。
+ *
+ * 按 Skill 目录（或 SKILL.md 路径）删除整个 Skill 文件夹，仅对全局 Skill 有效。
+ */
+export function deleteGlobalSkill(skillPath) {
+  return request(`/api/skills?path=${encodeURIComponent(skillPath)}`, { method: 'DELETE' })
+}

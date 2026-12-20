@@ -83,6 +83,22 @@ class DesktopSkillLoaderTest {
     }
 
     @Test
+    void deleteRemovesSkillFolderAndRejectsOutsidePaths() throws Exception {
+        DesktopSkillLoader loader = loader();
+        Path skill = writeSkill(loader.globalRoot().resolve("legacy"), "legacy", "legacy description");
+        Path outside = writeSkill(temp.resolve("outside"), "outside", "outside description");
+
+        loader.deleteGlobalSkill(skill);
+
+        assertFalse(Files.exists(skill.getParent()));
+        assertTrue(loader.listGlobalSkills().isEmpty());
+        // 拒绝删除全局根之外以及隐藏目录（临时目录、回收目录等）。
+        assertThrows(IllegalArgumentException.class, () -> loader.deleteGlobalSkill(outside));
+        assertThrows(IllegalArgumentException.class, () -> loader.deleteGlobalSkill(loader.globalRoot().resolve(".import-tmp")));
+        assertThrows(IllegalArgumentException.class, () -> loader.deleteGlobalSkill(loader.globalRoot()));
+    }
+
+    @Test
     void parsesYamlBlockDescriptionWithChompingIndicator() throws Exception {
         DesktopSkillLoader loader = loader();
         Path directory = loader.globalRoot().resolve("open-reach-skill");

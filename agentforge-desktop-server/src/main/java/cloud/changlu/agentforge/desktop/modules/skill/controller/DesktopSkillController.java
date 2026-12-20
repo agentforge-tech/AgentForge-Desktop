@@ -4,6 +4,7 @@ import cloud.changlu.agentforge.desktop.modules.agent.runtime.AgentRuntimeServic
 import cloud.changlu.agentforge.desktop.modules.skill.api.SkillMetadata;
 import cloud.changlu.agentforge.desktop.modules.skill.domain.SkillImportReq;
 import cloud.changlu.agentforge.desktop.modules.skill.api.SkillLoader;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -61,5 +62,18 @@ public class DesktopSkillController {
         SkillMetadata imported = loader.importGlobalSkill(Paths.get(req.getSourcePath().trim()));
         runtimeService.clearAll();
         return imported;
+    }
+
+    /**
+     * 删除全局 Skill。
+     *
+     * <p>按 Skill 目录（或其中的 SKILL.md 路径）直接删除整个 Skill 文件夹，
+     * 仅允许删除全局 Skill 根目录下的直接子目录；删除后刷新 Agent 运行时缓存。
+     */
+    @DeleteMapping
+    public void deleteSkill(@RequestParam("path") String path) {
+        if (path == null || path.trim().isEmpty()) throw new IllegalArgumentException("Skill path 不能为空");
+        loader.deleteGlobalSkill(Paths.get(path.trim()));
+        runtimeService.clearAll();
     }
 }
