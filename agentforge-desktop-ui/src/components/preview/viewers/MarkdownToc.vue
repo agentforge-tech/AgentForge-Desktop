@@ -1,5 +1,5 @@
 <template>
-  <div class="md-toc" :class="{ 'is-open': open }" @mouseenter="cancelClose" @mouseleave="scheduleClose">
+  <div class="md-toc" :class="{ 'is-open': open }">
     <button
       type="button"
       class="md-toc-trigger"
@@ -36,6 +36,7 @@
 /**
  * Markdown 预览右上角的标题目录浮层。
  * 仅负责展示与交互：条目由父组件按 DOM 顺序收集，点击时回传索引由父组件滚动定位。
+ * 展开状态只由按钮点击切换：文档滚动、鼠标移出都不会自动收拢。
  */
 export default {
   name: 'MarkdownToc',
@@ -44,30 +45,11 @@ export default {
     activeIndex: { type: Number, default: -1 }
   },
   data() {
-    return { open: false, closeTimer: null }
-  },
-  beforeDestroy() {
-    this.clearCloseTimer()
+    return { open: false }
   },
   methods: {
     toggle() {
-      this.clearCloseTimer()
       this.open = !this.open
-    },
-    scheduleClose() {
-      this.clearCloseTimer()
-      this.closeTimer = window.setTimeout(() => {
-        this.open = false
-      }, 240)
-    },
-    cancelClose() {
-      this.clearCloseTimer()
-    },
-    clearCloseTimer() {
-      if (this.closeTimer) {
-        window.clearTimeout(this.closeTimer)
-        this.closeTimer = null
-      }
     }
   }
 }
