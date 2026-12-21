@@ -257,7 +257,7 @@
               <path d="M7.2 4.4v11.2" />
             </svg>
           </button>
-          <span>{{ title }}</span>
+          <span class="chat-title-text" :title="title">{{ title }}</span>
         </div>
         <div class="chat-toolbar">
           <el-select
@@ -468,6 +468,7 @@
                   slot="reference"
                   type="button"
                   class="composer-permission-btn"
+                  :class="{ 'is-bypass': permissionMode === 2 }"
                   :disabled="running"
                   :title="permissionModeDescription"
                 >
@@ -475,7 +476,7 @@
                     <circle cx="8" cy="8" r="6.25" />
                     <path d="m5.1 8.15 1.9 1.95 3.9-4.1" />
                   </svg>
-                  <span>{{ permissionModeLabel }}</span>
+                  <span class="composer-permission-label">{{ permissionModeLabel }}</span>
                   <i class="el-icon-arrow-down composer-permission-caret"></i>
                 </button>
               </el-popover>
@@ -1660,7 +1661,8 @@ export default {
       const total = main ? Math.max(0, main.clientWidth) : Math.max(0, window.innerWidth - 280)
       if (!total) return
       const minWidth = 320
-      const maxWidth = Math.max(minWidth, Math.min(1200, Math.round(total * 0.78)))
+      // 预览最大展开约 70% 主区宽度，仍保留约 30% 聊天区保证可读
+      const maxWidth = Math.max(minWidth, Math.min(1200, Math.round(total * 0.7)))
       const next = Math.max(minWidth, Math.min(maxWidth, Math.round(Number(width) || 0)))
       if (next === this.previewPanelWidth) return
       this.previewPanelWidth = next

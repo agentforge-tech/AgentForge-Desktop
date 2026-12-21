@@ -873,7 +873,14 @@
   min-width: 0;
 }
 
-.chat-title > span:first-child {
+/*
+ * 标题文案不依赖「是否为第一个子元素」：侧边栏收拢后标题左侧会插入展开按钮，
+ * 若用 :first-child 选择器会失效导致标题被挤压换行，这里改用专用类。
+ * flex 收缩 + min-width:0 + 单行省略，预览面板再宽也只截断不折行。
+ */
+.chat-title-text {
+  flex: 0 1 auto;
+  min-width: 0;
   font-size: 15px;
   font-weight: 600;
   overflow: hidden;
@@ -931,7 +938,8 @@
   flex: 0 0 var(--preview-panel-width);
   width: var(--preview-panel-width);
   min-width: 320px;
-  max-width: 78%;
+  /* 与拖拽上限一致：最大约 70% 主区宽度，保证左侧聊天区仍可阅读 */
+  max-width: 70%;
   height: 100%;
 }
 
@@ -1318,10 +1326,15 @@
   min-height: 34px;
 }
 
+/*
+ * 权限入口保持「图标 + 模式文案 + 箭头」，文案单行省略：
+ * 窄宽度下以「…」截断（如"默认权…"），不再折成多行撑高工具栏。
+ */
 .composer-permission-btn {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  max-width: 118px;
   height: 28px;
   padding: 0 8px;
   border: 0;
@@ -1341,15 +1354,21 @@
   color: #374151;
 }
 
+/* 完全访问模式：整按钮高亮，避免看不出当前处于高危模式 */
+.composer-permission-btn.is-bypass {
+  background: #eef2ff;
+  color: #4f46e5;
+}
+
 .composer-permission-btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
 
 .composer-permission-icon {
+  flex: 0 0 15px;
   width: 15px;
   height: 15px;
-  flex: 0 0 15px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.35;
@@ -1357,7 +1376,16 @@
   stroke-linejoin: round;
 }
 
+/* 模式文案：单行 + 省略号截断，杜绝多行换行 */
+.composer-permission-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .composer-permission-caret {
+  flex: 0 0 auto;
   color: #9ca3af;
   font-size: 10px;
 }
