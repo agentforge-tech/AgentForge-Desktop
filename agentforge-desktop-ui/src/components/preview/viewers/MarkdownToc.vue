@@ -76,8 +76,12 @@ export default {
 <style scoped>
 .md-toc {
   position: absolute;
-  top: 14px;
-  right: 18px;
+  /*
+   * 定位基准（host）的顶部就是预览工具栏的下缘，
+   * 这里只需留个小间距即可紧贴工具栏正下方，右侧与工具栏按钮边缘对齐。
+   */
+  top: 6px;
+  right: 12px;
   z-index: 20;
   display: flex;
   flex-direction: column;

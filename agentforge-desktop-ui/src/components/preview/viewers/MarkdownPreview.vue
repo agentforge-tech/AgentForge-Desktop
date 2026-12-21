@@ -8,8 +8,11 @@
       <i class="el-icon-warning-outline"></i>
       <span>{{ error }}</span>
     </div>
-    <div v-else ref="scroller" class="markdown-preview" @scroll="onScroll">
-      <MarkdownView :content="content" mode="instant" @render-complete="onRenderComplete" />
+    <div v-else class="markdown-preview-host">
+      <div ref="scroller" class="markdown-preview" @scroll="onScroll">
+        <MarkdownView :content="content" mode="instant" @render-complete="onRenderComplete" />
+      </div>
+      <!-- 目录浮层放在滚动容器外：锚定在「± 缩放/更多」工具栏行正下方，滚动时保持固定不动 -->
       <MarkdownToc :items="tocItems" :active-index="tocActiveIndex" @select="scrollToHeading" />
     </div>
   </div>
@@ -106,14 +109,26 @@ export default {
 
 <style scoped>
 .text-preview-wrap,
+.markdown-preview-host,
 .markdown-preview {
   width: 100%;
   height: 100%;
-  overflow: auto;
+}
+/*
+ * host 是目录浮层的定位基准：它的顶部恰好是「± 缩放/更多」工具栏行的下缘。
+ * 目录按钮在 host 内 top:6px，即紧贴工具栏行正下方；正文滚动层单独隔离在内部。
+ */
+.markdown-preview-host {
+  position: relative;
+  overflow: hidden;
 }
 .markdown-preview {
-  position: relative;
-  padding: 24px 28px 36px;
+  overflow: auto;
+  /*
+   * 顶部预留目录按钮的悬浮带（按钮占位 6px~34px，高 28px）：
+   * 正文首行从 64px 开始，按钮悬在专属留白区，既在缩放行下方又不压正文。
+   */
+  padding: 64px 28px 36px;
   box-sizing: border-box;
   background: #fff;
 }
