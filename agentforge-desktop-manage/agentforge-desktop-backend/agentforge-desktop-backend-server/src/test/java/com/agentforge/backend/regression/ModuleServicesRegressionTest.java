@@ -17,6 +17,8 @@ import com.agentforge.backend.modules.gateway.service.GatewayService;
 import com.agentforge.backend.modules.gateway.service.IGatewayBillingService;
 import com.agentforge.backend.modules.gateway.service.IGatewayModelService;
 import com.agentforge.backend.modules.gateway.route.ChannelHealthRegistry;
+import com.agentforge.backend.modules.gateway.upstream.UpstreamProtocol;
+import com.agentforge.backend.modules.gateway.upstream.UpstreamProtocols;
 import com.agentforge.backend.modules.gateway.domain.enums.GroupRouteStrategy;
 import com.agentforge.backend.modules.gateway.route.ChannelSelector;
 import com.agentforge.backend.modules.gateway.route.InMemorySessionAffinityStore;
@@ -283,12 +285,13 @@ class ModuleServicesRegressionTest {
         ReflectionTestUtils.setField(gateway, "json", json);
         String chunk = "data: {\"model\":\"upstream-model\",\"choices\":[{\"delta\":{\"content\":\"hello\"}}]}\n\n";
         MockHttpServletResponse response = new MockHttpServletResponse();
+        UpstreamProtocol openai = UpstreamProtocols.of("OPENAI");
         ReflectionTestUtils.invokeMethod(gateway, "stream", stream(chunk + "data: [DONE]\n\n"),
-                response, false, "public-model", "request-1");
+                response, openai, "public-model", "request-1");
         assertTrue(response.getContentAsString().contains("public-model"));
         assertFalse(response.getContentAsString().contains("upstream-model"));
         assertThrows(Exception.class, () -> ReflectionTestUtils.invokeMethod(gateway, "stream", stream(chunk),
-                new MockHttpServletResponse(), false, "public-model", "request-1"));
+                new MockHttpServletResponse(), openai, "public-model", "request-1"));
     }
 
     @Test
@@ -347,6 +350,98 @@ class ModuleServicesRegressionTest {
         } finally {
             upstream.stop(0);
         }
+    }
+
+    /**
+     * Xinference 渠道端到端：请求侧注入关闭思考参数，流式分片的 reasoning_content 归位到 content。
+     *
+     * <p>这是本次改造的核心回归点——若不注入思考开关、不归位字段，桌面端只会显示「深度思考」而正文空白。
+     */
+    @Test
+    void gatewayForwardsXinferenceThinkingSwitchAndRelocatesReasoning() throws Exception {
+        java.util.concurrent.atomic.AtomicReference<String> capturedBody =
+                new java.util.concurrent.atomic.AtomicReference<String>();
+        byte[] sseBody =
+                ("data: {\"choices\":[{\"delta\":{\"content\":null,"
+                                + "\"reasoning_content\":\"你好呀\"}}]}\n\n"
+                                + "data: {\"choices\":[],\"usage\":{\"prompt_tokens\":3,"
+                                + "\"completion_tokens\":4,\"total_tokens\":7}}\n\n"
+                                + "data: [DONE]\n\n")
+                        .getBytes(StandardCharsets.UTF_8);
+        HttpServer upstream = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        upstream.createContext("/v1/chat/completions", exchange -> {
+            capturedBody.set(
+                    new String(
+                            readAll(exchange.getRequestBody()), StandardCharsets.UTF_8));
+            exchange.getResponseHeaders().add("Content-Type", "text/event-stream");
+            exchange.sendResponseHeaders(200, sseBody.length);
+            try (java.io.OutputStream out = exchange.getResponseBody()) {
+                out.write(sseBody);
+            }
+        });
+        upstream.start();
+        try {
+            GatewayService gateway = new GatewayService();
+            IGatewayModelService models = mock(IGatewayModelService.class);
+            IGatewayBillingService billing = mock(IGatewayBillingService.class);
+            ReflectionTestUtils.setField(gateway, "json", json);
+            ReflectionTestUtils.setField(gateway, "modelService", models);
+            ReflectionTestUtils.setField(gateway, "billingService", billing);
+            ReflectionTestUtils.setField(gateway, "channelSelector",
+                    new ChannelSelector(new InMemorySessionAffinityStore(), new ChannelHealthRegistry()));
+            GatewayModelDto model = new GatewayModelDto();
+            model.setGroupId(3L);
+            GatewayGroupDto group = new GatewayGroupDto();
+            group.setId(3L);
+            group.setStrategy(GroupRouteStrategy.PRIORITY.getCode());
+            GatewayChannelDto channel = new GatewayChannelDto();
+            channel.setId(9L);
+            channel.setBaseUrl("http://127.0.0.1:" + upstream.getAddress().getPort());
+            channel.setProtocol("XINFERENCE");
+            channel.setUpstreamModelName("qwen3-local");
+            channel.setTimeoutMs(3000);
+            when(models.findActive("public-model")).thenReturn(model);
+            when(models.group(3L)).thenReturn(group);
+            when(models.routes(model)).thenReturn(Collections.singletonList(channel));
+            when(models.decryptChannelKey(any())).thenReturn("test-credential");
+            when(billing.credits(anyLong(), eq(model))).thenReturn(BigDecimal.ONE);
+            GatewayReservation reservation = new GatewayReservation(1L, BigDecimal.ONE, false);
+            when(billing.reserve(1L, BigDecimal.ONE, false)).thenReturn(reservation);
+            GatewayUsageDto usageLog = new GatewayUsageDto();
+            when(billing.metering(any(), any(), anyInt(), anyInt())).thenReturn(usageLog);
+
+            ObjectNode request = json.createObjectNode().put("model", "public-model").put("stream", true);
+            request.putArray("messages").addObject().put("role", "user").put("content", "你好");
+            MockHttpServletResponse response = new MockHttpServletResponse();
+            gateway.chat(1L, request, new MockHttpServletRequest("POST", "/v1/chat/completions"), response);
+
+            JsonNode forwarded = json.readTree(capturedBody.get());
+            assertEquals("off", forwarded.path("reasoning_effort").asText());
+            assertFalse(
+                    forwarded.path("chat_template_kwargs").path("enable_thinking").asBoolean(true));
+            assertTrue(forwarded.path("stream_options").path("include_usage").asBoolean());
+
+            String sse = response.getContentAsString();
+            assertTrue(sse.contains("你好呀"), "正文应从 reasoning_content 归位到 content");
+            assertFalse(sse.contains("reasoning_content\":\"你好呀"));
+            assertTrue(sse.contains("public-model"));
+            assertFalse(sse.contains("qwen3-local"));
+            assertTrue(sse.endsWith("data: [DONE]\n\n"));
+            verify(billing).settle(eq(reservation), any());
+        } finally {
+            upstream.stop(0);
+        }
+    }
+
+    /** 读取请求体字节流，供 mock 上游断言转发内容。 */
+    private static byte[] readAll(java.io.InputStream in) throws java.io.IOException {
+        java.io.ByteArrayOutputStream buffer = new java.io.ByteArrayOutputStream();
+        byte[] chunk = new byte[4096];
+        int n;
+        while ((n = in.read(chunk)) != -1) {
+            buffer.write(chunk, 0, n);
+        }
+        return buffer.toByteArray();
     }
 
     @Test

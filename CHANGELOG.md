@@ -25,6 +25,13 @@
 - [feat_1.0.x_5] 系统配置与积分换算中心：新增 `system_config` 系统参数表与增量 SQL，落地 `SystemConfig` 模块与 `PlatformConfigProvider`（读取优先级 DB > yaml > 代码默认、默认值兜底）；网关计费去除 `@Value`，改由 `IPlatformConfig` 动态读取 `platform.tokens-per-credit`；后台新增积分换算中心页面与导航入口，积分流水来源/类型改中文展示，模型分组新增查看渠道绑定弹窗
 - [docs] 新增《快捷 Issue 创建与 Commit 规范》：沉淀一页式 Issue 结构、涉及方案与提交独立评论、gh/skill 快捷命令与 Commit 标题格式，并加入 CHANGELOG 同步要求
 - [feat_1.0.x_6] 网关模型分组请求策略优化：新增 `CACHE_STICKY` 缓存亲和策略与 `GroupRouteStrategy` 枚举，按 `userId/会话信号` 生成亲和键，内存 L1 + MySQL `af_route_affinity` 持久化绑定（启动预热、60s 续期节流、过期清理、DB 降级）；渠道失败冷却 + 最多 3 次换道并条件删除绑定，后台分组页支持“缓存亲和”与渠道权重展示；网关新增 `[gateway][requestId=...] request.start/request.end` 日志，输出耗时/渠道/token/积分；新建渠道默认超时调整为 300000ms
+- [feat_1.0.x_7] 网关上游协议策略化并接入 Xinference 渠道：新增 `gateway/upstream` 包，以 `UpstreamProtocol` 策略契约 + `OpenAiUpstreamProtocol` 默认模板收敛协议差异，`AnthropicUpstreamProtocol` 独立实现、`XinferenceUpstreamProtocol` 继承模板仅覆写 3 个钩子；`UpstreamProtocols` 注册表支持大小写/空白不敏感解析与未知协议兜底 OpenAI；`GatewayService` 与 `stream()` 移除全部 `isAnthropic` 分支，非流式统一为「先取 usage → 再归一 → 再校验 choices」；Xinference 请求侧同时下发 `reasoning_effort=off` 与 `chat_template_kwargs.enable_thinking=false`，响应侧在 `content` 为空时把 `reasoning_content` 归位（先统计字符再归位，计费口径不变）；渠道管理放开 `XINFERENCE` 协议白名单，连接测试注入关闭思考并归位响应正文，管理端协议下拉与展示改三值映射
+- [docs] 新增《Xinference 协议支持与上游协议模板化设计》：沉淀策略 + 模板方法选型对比、协议契约与 `StreamChunk` 值对象、三协议差异矩阵、Xinference 双层关闭思考与五条归位边界、转发层改造不变量、失败分类与熔断语义、端到端时序与决策记录
+
+### Changed
+
+- [feat_1.0.x_7] 网关失败分类调整：`GatewayUpstreamException.Reason` 提升为 public 并新增 `isConfigurationError()`，鉴权失败/权限不足/模型或接口不存在/参数非法归为配置类错误；`ChannelSelector.onFailure` 增加 `configurationError` 维度，配置类错误不再触发渠道冷却（仍解除亲和绑定），避免「密钥配错 → 渠道熔断 → 后续 503 暂无可用渠道」把配置问题伪装成容量问题
+- [feat_1.0.x_7] 修复网关流式结束帧被吞：原 `outgoing == null` 时直接 `continue` 跳过 `done` 判断，遇 Anthropic `message_stop` 这类「结束但无可转发内容」的帧会挂到超时并误判 `INCOMPLETE_STREAM`；改为先赋值 `done` 再判空，结束帧直接退出循环
 
 ### Fixed
 

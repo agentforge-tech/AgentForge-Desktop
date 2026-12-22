@@ -39,7 +39,7 @@
         <el-table-column prop="provider" label="厂商标识" width="120" />
         <el-table-column label="协议" width="120">
           <template slot-scope="{ row }">
-            {{ row.protocol === "ANTHROPIC" ? "Anthropic" : "OpenAI 兼容" }}
+            {{ protocolLabel(row.protocol) }}
           </template>
         </el-table-column>
         <el-table-column prop="baseUrl" label="上游地址" min-width="220" show-overflow-tooltip />
@@ -133,6 +133,15 @@ export default {
   }),
   methods: {
     saved(data) {},
+    /** 协议编码转展示名：新增协议只需在此补一条映射，未知编码原样显示。 */
+    protocolLabel(protocol) {
+      const labels = {
+        OPENAI: "OpenAI 兼容",
+        ANTHROPIC: "Anthropic",
+        XINFERENCE: "Xinference",
+      };
+      return labels[protocol] || protocol || "—";
+    },
     async openChannels(row) {
       this.channelGroup = row;
       this.channelsVisible = true;

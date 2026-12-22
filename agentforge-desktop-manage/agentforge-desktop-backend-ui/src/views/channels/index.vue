@@ -112,6 +112,7 @@ export default {
         options: [
           { value: "OPENAI", label: "OpenAI 兼容" },
           { value: "ANTHROPIC", label: "Anthropic" },
+          { value: "XINFERENCE", label: "Xinference" },
         ],
       },
       {
@@ -151,7 +152,15 @@ export default {
     columns: [
       { key: "name", label: "渠道名称" },
       { key: "groupName", label: "所属分组" },
-      { key: "protocol", label: "协议" },
+      {
+        key: "protocol",
+        label: "协议",
+        options: [
+          { value: "OPENAI", label: "OpenAI 兼容" },
+          { value: "ANTHROPIC", label: "Anthropic" },
+          { value: "XINFERENCE", label: "Xinference" },
+        ],
+      },
       { key: "baseUrl", label: "上游地址", width: 240 },
       {
         key: "status",

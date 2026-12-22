@@ -13,7 +13,8 @@ import com.agentforge.backend.modules.gateway.domain.enums.GroupRouteStrategy;
 import com.agentforge.backend.modules.gateway.route.ChannelSelector;
 import com.agentforge.backend.modules.gateway.route.RouteContext;
 import com.agentforge.backend.modules.gateway.route.RouteDecision;
-import com.agentforge.backend.modules.gateway.util.AnthropicCodecUtil;
+import com.agentforge.backend.modules.gateway.upstream.UpstreamProtocol;
+import com.agentforge.backend.modules.gateway.upstream.UpstreamProtocols;
 import com.agentforge.backend.modules.gateway.util.TokenUtil;
 import com.agentforge.backend.modules.gateway.util.UpstreamUtil;
 import com.agentforge.backend.utils.HttpUtil;
@@ -50,7 +51,8 @@ import javax.servlet.http.HttpServletResponse;
 /**
  * 模型网关：OpenAI 兼容对话协议入口与上游转发。
  * 主流程只负责编排（选道 → 预扣 → 上游调用 → 计量结算 → 回写），
- * 协议转换、寻址鉴权、token 口径等工具逻辑收敛在 gateway.util 与 HttpUtil 中。
+ * 协议差异（路径/鉴权/请求改写/响应归一）收敛在 gateway.upstream 的策略对象，
+ * 寻址与 token 口径等工具逻辑收敛在 gateway.util 与 HttpUtil 中。
  *
  * @author changlu
  */
@@ -94,8 +96,8 @@ public class GatewayService {
 
     /**
      * OpenAI 兼容对话主流程：
-     * 参数校验 → 路由选道 → token 估算与积分预扣 → 上游调用（双协议）→ 计量结算 → 响应回写。
-     * 流式/非流式均支持；Anthropic 渠道由 {@link AnthropicCodecUtil} 做协议双向转换。
+     * 参数校验 → 路由选道 → token 估算与积分预扣 → 上游调用（按协议策略）→ 计量结算 → 响应回写。
+     * 流式/非流式均支持；协议差异由 {@link UpstreamProtocol} 实现承担。
      */
     public void chat(
             long userId,
@@ -255,27 +257,17 @@ public class GatewayService {
                 response.setHeader("X-Cache-Affinity", decision.isStickyHit() ? "HIT" : "MISS");
 
                 try {
-                    // 5. 组装上游请求体：替换为渠道侧模型名；Anthropic 渠道做请求协议转换
+                    // 5. 组装上游请求体：协议差异全部收敛到策略对象，转发层不再按协议分支
+                    UpstreamProtocol protocol = UpstreamProtocols.of(channel.getProtocol());
                     ObjectNode upstream = req.deepCopy();
                     upstream.remove("group_id");
                     upstream.put("model", channel.getUpstreamModelName());
-                    boolean anthropic = UpstreamUtil.isAnthropic(channel.getProtocol());
-                    if (stream && !anthropic) {
-                        // OpenAI 兼容口径：强制上游回传 usage，便于精确计量
-                        ObjectNode options = upstream.with("stream_options");
-                        options.put("include_usage", true);
-                    }
-                    if (anthropic) {
-                        upstream = AnthropicCodecUtil.request(json, upstream, (int) max);
-                    }
+                    upstream = protocol.prepareRequest(json, upstream, stream, (int) max);
 
                     // 6. 上游调用：根地址归一化 + 按协议生成鉴权头（密文解密在此完成）
-                    String url =
-                            UpstreamUtil.apiRoot(channel.getBaseUrl())
-                                    + UpstreamUtil.chatPath(channel.getProtocol());
+                    String url = UpstreamUtil.apiRoot(channel.getBaseUrl()) + protocol.chatPath();
                     Map<String, String> headers =
-                            UpstreamUtil.authHeaders(
-                                    channel.getProtocol(),
+                            protocol.authHeaders(
                                     modelService.decryptChannelKey(channel.getApiKeyCipher()));
                     HttpUtil.HttpResult upstreamResp;
                     try {
@@ -320,16 +312,12 @@ public class GatewayService {
                                     throw GatewayUpstreamException.protocol(requestId, parsed);
                                 }
                                 result = (ObjectNode) parsed;
-                                if (anthropic) {
-                                    usage = TokenUtil.toMap(json, result.get("usage"));
-                                    result = AnthropicCodecUtil.response(json, result, code, requestId);
-                                } else {
-                                    if (!result.path("choices").isArray()
-                                            || result.path("choices").isEmpty()) {
-                                        throw GatewayUpstreamException.protocol(requestId, parsed);
-                                    }
-                                    usage = TokenUtil.toMap(json, result.get("usage"));
-                                    result.put("model", code); // 对客户端还原为请求侧模型名
+                                // 用量必须取自上游原始结构：Anthropic 归一后会改写 usage 字段
+                                usage = TokenUtil.toMap(json, result.get("usage"));
+                                result = protocol.normalizeResponse(json, result, code, requestId);
+                                if (!result.path("choices").isArray()
+                                        || result.path("choices").isEmpty()) {
+                                    throw GatewayUpstreamException.protocol(requestId, parsed);
                                 }
                                 output = TokenUtil.estimate(TokenUtil.outputChars(result));
                             } else {
@@ -337,7 +325,7 @@ public class GatewayService {
                                 response.setHeader("Cache-Control", "no-cache");
                                 response.setHeader("X-Accel-Buffering", "no");
                                 StreamResult streamResult =
-                                        stream(upstreamResp.body, response, anthropic, code, requestId);
+                                        stream(upstreamResp.body, response, protocol, code, requestId);
                                 usage = streamResult.usage;
                                 output = streamResult.output;
                             }
@@ -373,20 +361,11 @@ public class GatewayService {
 
                             // 9. 响应收尾：流式补发 usage/[DONE]，非流式回写 JSON
                             if (stream) {
-                                if (anthropic
-                                        && req.path("stream_options")
-                                                .path("include_usage")
-                                                .asBoolean()) {
-                                    // Anthropic 上游没有 OpenAI 式 usage 帧：结算后补发一条标准 usage 事件
+                                // 是否补发用量帧由协议决定（Anthropic 无 stream_options）
+                                if (protocol.requiresTrailingUsage(req)) {
                                     ObjectNode meter =
-                                            AnthropicCodecUtil.chunk(
-                                                    json,
-                                                    code,
-                                                    requestId,
-                                                    json.createObjectNode(),
-                                                    null);
-                                    meter.set("choices", json.createArrayNode());
-                                    meter.set("usage", usageJson(log));
+                                            protocol.trailingUsageChunk(
+                                                    json, code, requestId, usageJson(log));
                                     response.getOutputStream()
                                             .write(
                                                     ("data: " + meter + "\n\n")
@@ -410,7 +389,8 @@ public class GatewayService {
                         }
                     }
                 } catch (GatewayUpstreamException e) {
-                    channelSelector.onFailure(routeContext, decision, e.reasonName());
+                    channelSelector.onFailure(
+                            routeContext, decision, e.reasonName(), e.isConfigurationError());
                     if (!e.isRetryable()
                             || response.isCommitted()
                             || attempt >= ChannelSelector.maxAttempts()) {
@@ -507,14 +487,15 @@ public class GatewayService {
     }
 
     /**
-     * SSE 流式转发：逐帧读取上游 data 行，OpenAI 直接透传（仅覆盖 model 口径），
-     * Anthropic 事件流经 {@link AnthropicCodecUtil#convertStreamEvent} 转为 OpenAI chunk。
+     * SSE 流式转发：逐帧读取上游 data 行，按渠道协议的策略对象归一后下发。
+     * OpenAI 直接透传（仅覆盖 model 口径），Anthropic 事件流经策略转成 OpenAI chunk，
+     * Xinference 在此之上再把 reasoning_content 归位到 content。
      * 累计 usage 与输出字符数；上游未正常终止（缺 [DONE]/message_stop）视为失败。
      */
     private StreamResult stream(
             InputStream body,
             HttpServletResponse response,
-            boolean anthropic,
+            UpstreamProtocol protocol,
             String code,
             String id)
             throws IOException {
@@ -541,39 +522,34 @@ public class GatewayService {
             if (node == null || !node.isObject() || node.has("error") || node.path("type").asText().equals("error")) {
                 throw GatewayUpstreamException.protocol(id, node);
             }
-            ObjectNode outgoing;
-            if (!anthropic) {
-                // OpenAI 协议：透传 chunk，最后一个 chunk 携带 usage
-                if (node.has("usage") && !node.get("usage").isNull()) {
-                    usage = TokenUtil.toMap(json, node.get("usage"));
-                }
-                outgoing = (ObjectNode) node;
-                outgoing.put("model", code);
-                chars += TokenUtil.outputChars(node);
-            } else {
-                // Anthropic 协议：事件 → OpenAI chunk（usage 覆盖/合并、工具索引状态回传）
-                AnthropicCodecUtil.StreamEvent streamEvent =
-                        AnthropicCodecUtil.convertStreamEvent(json, node, code, id, toolIndex);
-                toolIndex = streamEvent.toolIndex;
-                if (streamEvent.usage != null) {
-                    if (streamEvent.usageMerge) {
-                        if (usage == null) {
-                            usage = new LinkedHashMap<String, Object>();
-                        }
-                        usage.putAll(streamEvent.usage);
-                    } else {
-                        usage = streamEvent.usage;
+            // 协议差异全部交给策略对象：用量覆盖/合并、工具索引状态回传、字符统计都在其中
+            UpstreamProtocol.StreamChunk chunk =
+                    protocol.normalizeChunk(json, node, code, id, toolIndex);
+            toolIndex = chunk.toolIndex;
+            if (chunk.usage != null) {
+                if (chunk.usageMerge) {
+                    if (usage == null) {
+                        usage = new LinkedHashMap<String, Object>();
                     }
+                    usage.putAll(chunk.usage);
+                } else {
+                    usage = chunk.usage;
                 }
-                chars += streamEvent.chars;
-                if (streamEvent.outgoing == null) {
-                    continue; // ping 等无关事件不转发
+            }
+            chars += chunk.chars;
+            if (chunk.done) {
+                done = true;
+            }
+            if (chunk.outgoing == null) {
+                // 结束帧可能没有可下发内容（如 Anthropic message_stop），此处必须退出，
+                // 否则会一直读到上游关流，被判成 INCOMPLETE_STREAM。
+                if (done) {
+                    break;
                 }
-                outgoing = streamEvent.outgoing;
-                done = streamEvent.done;
+                continue; // ping 等无关事件不转发
             }
             response.getOutputStream()
-                    .write(("data: " + outgoing + "\n\n").getBytes(StandardCharsets.UTF_8));
+                    .write(("data: " + chunk.outgoing + "\n\n").getBytes(StandardCharsets.UTF_8));
             response.flushBuffer();
             if (done) {
                 break;

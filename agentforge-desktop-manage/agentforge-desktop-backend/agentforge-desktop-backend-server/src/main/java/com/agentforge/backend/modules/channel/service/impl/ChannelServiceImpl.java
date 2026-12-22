@@ -117,7 +117,7 @@ public class ChannelServiceImpl implements IChannelService {
         if (channel.getProtocol() == null) {
             channel.setProtocol("OPENAI");
         }
-        state(channel.getProtocol(), "OPENAI", "ANTHROPIC");
+        state(channel.getProtocol(), "OPENAI", "ANTHROPIC", "XINFERENCE");
         if (channel.getTimeoutMs() == null) {
             channel.setTimeoutMs(DEFAULT_TIMEOUT_MS);
         }
@@ -251,6 +251,10 @@ public class ChannelServiceImpl implements IChannelService {
                     .addObject()
                     .put("role", "user")
                     .put("content", prompt);
+            // Xinference 部署常默认开启思考，正文会被放进 reasoning_content 导致探活拿不到内容
+            if (UpstreamUtil.isXinference(channel.getProtocol())) {
+                UpstreamUtil.applyXinferenceThinking(body, true);
+            }
             if (anthropic) {
                 body = AnthropicCodecUtil.request(json, body, maxTokens);
             }
@@ -277,6 +281,10 @@ public class ChannelServiceImpl implements IChannelService {
                 }
                 if (anthropic) {
                     parsed = AnthropicCodecUtil.response(json, (ObjectNode) parsed, model, "test");
+                }
+                // 未关闭思考的 Xinference 会把正文放在 reasoning_content，归位后才能取到内容
+                if (UpstreamUtil.isXinference(channel.getProtocol())) {
+                    UpstreamUtil.relocateXinferenceReasoning((ObjectNode) parsed);
                 }
                 String content = parsed.path("choices").path(0).path("message").path("content").asText("");
                 result.setSuccess(true);

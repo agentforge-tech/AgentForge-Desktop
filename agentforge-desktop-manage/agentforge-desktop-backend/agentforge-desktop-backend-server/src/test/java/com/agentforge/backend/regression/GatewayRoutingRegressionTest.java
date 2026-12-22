@@ -92,7 +92,7 @@ class GatewayRoutingRegressionTest {
                 new RouteContext(1001L, 1L, "local-model", GroupRouteStrategy.CACHE_STICKY, null, null, null);
 
         RouteDecision first = selector.select(ctx, routes(null), Collections.<Long>emptySet());
-        selector.onFailure(ctx, first, "RATE_LIMITED");
+        selector.onFailure(ctx, first, "RATE_LIMITED", false);
         Long failedId = first.getChannel().getId();
 
         RouteDecision second =

@@ -26,6 +26,11 @@ public final class GatewayUpstreamException extends PlatformException {
         this.reason = reason;
     }
 
+    /** 是否为渠道配置错误（不参与熔断）。 */
+    public boolean isConfigurationError() {
+        return reason.isConfigurationError();
+    }
+
     /** 是否值得换一个健康渠道重试。 */
     public boolean isRetryable() {
         switch (reason) {
@@ -136,7 +141,8 @@ public final class GatewayUpstreamException extends PlatformException {
         }
     }
 
-    enum Reason {
+    /** 上游失败原因：对外只暴露分类语义，不回传原始响应。 */
+    public enum Reason {
         AUTHENTICATION_FAILED("上游渠道鉴权失败"),
         PERMISSION_DENIED("上游渠道没有调用权限"),
         MODEL_NOT_FOUND("上游未找到该模型"),
@@ -158,6 +164,28 @@ public final class GatewayUpstreamException extends PlatformException {
 
         Reason(String message) {
             this.message = message;
+        }
+
+        /**
+         * 是否属于「渠道配置错误」。
+         *
+         * <p>这类失败与上游健康度无关：密钥错、权限不足、模型名写错，反复重试都不会变好，
+         * 但同时也不应把渠道标记为不可用——否则后续请求会返回「暂无可用渠道」，把真正的配置问题
+         * 掩盖成容量问题，排查成本极高。
+         *
+         * @return true 表示属于配置类错误，不参与健康度熔断
+         */
+        public boolean isConfigurationError() {
+            switch (this) {
+                case AUTHENTICATION_FAILED:
+                case PERMISSION_DENIED:
+                case MODEL_NOT_FOUND:
+                case ENDPOINT_OR_MODEL_NOT_FOUND:
+                case INVALID_REQUEST:
+                    return true;
+                default:
+                    return false;
+            }
         }
     }
 }

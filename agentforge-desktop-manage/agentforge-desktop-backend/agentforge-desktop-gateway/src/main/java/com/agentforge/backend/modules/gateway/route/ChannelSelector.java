@@ -108,8 +108,19 @@ public class ChannelSelector {
                 decision.getReason());
     }
 
-    public void onFailure(RouteContext ctx, RouteDecision decision, String reason) {
-        health.onFailure(decision.getChannel().getId(), CHANNEL_COOLDOWN_MS);
+    /**
+     * 记录一次渠道失败。
+     *
+     * @param configurationError 是否为渠道配置错误（密钥错/权限不足/模型名错）
+     */
+    public void onFailure(
+            RouteContext ctx, RouteDecision decision, String reason, boolean configurationError) {
+        // 配置类错误不熔断：否则下一次请求会变成「暂无可用渠道」，
+        // 把可定位的配置问题掩盖成容量问题。
+        if (!configurationError) {
+            health.onFailure(decision.getChannel().getId(), CHANNEL_COOLDOWN_MS);
+        }
+        // 亲和绑定仍需解除：配置错了也应切断粘性，避免同一会话持续命中错误渠道。
         if (decision.getAffinityKey() != null) {
             affinity.removeIfBound(decision.getAffinityKey(), decision.getChannel().getId());
         }
