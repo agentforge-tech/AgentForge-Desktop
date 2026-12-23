@@ -8,6 +8,7 @@ import cloud.changlu.agentforge.desktop.modules.account.domain.vo.AccountStatusV
 import cloud.changlu.agentforge.desktop.modules.account.factory.AccountSdkClients;
 import cloud.changlu.agentforge.desktop.modules.account.service.AccountUnauthorizedException;
 import cloud.changlu.agentforge.desktop.modules.account.service.IAccountService;
+import cloud.changlu.agentforge.desktop.modules.model.domain.ModelParam;
 import cloud.changlu.agentforge.desktop.modules.model.domain.ModelSource;
 import cloud.changlu.agentforge.desktop.store.DesktopConfigStore.ModelConfig;
 import cloud.changlu.agentforge.desktop.store.DesktopConfigStore.PlatformModelConfig;
@@ -43,6 +44,9 @@ import java.util.*;
 public class AccountServiceImpl implements IAccountService {
     private static final long DEFAULT_TOKEN_EXPIRE_SECONDS = 86400L;
     private static final long MODEL_CACHE_MILLIS = 30_000L;
+
+    /** 解析平台下发的模型参数 JSON：无业务状态，复用单例。 */
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
     private final DesktopProperties properties;
     private final AccountSessionStore sessions;
@@ -271,6 +275,29 @@ public class AccountServiceImpl implements IAccountService {
         return value == null ? "" : value;
     }
 
+    /**
+     * 解析平台下发的模型参数 JSON（形如 {"maxInputKTokens":362,"maxOutputKTokens":16}）。
+     *
+     * <p>平台侧字段类型是 JSON 字符串，这里转成本地 {@link ModelParam}；解析失败或为空返回 null，
+     * 运行时按模型注册表推断，不会影响模型可用性。
+     */
+    private static ModelParam parsePlatformModelParam(String raw) {
+        if (raw == null || raw.trim().isEmpty()) {
+            return null;
+        }
+        try {
+            ModelParam param = OBJECT_MAPPER.readValue(raw, ModelParam.class);
+            if (param == null) {
+                return null;
+            }
+            param.normalize();
+            return param.isEmpty() ? null : param;
+        } catch (Exception e) {
+            // 平台参数格式异常时降级为「未配置」，不阻断模型加载。
+            return null;
+        }
+    }
+
     /** 校验并归一化后台根地址：http(s)、不含 userInfo/query/fragment、去尾部斜杠。 */
     private static String rootUrl(String value) {
         String base = text(value).trim().replaceAll("/+$", "");
@@ -357,6 +384,8 @@ public class AccountServiceImpl implements IAccountService {
             // 列表字段留空，用户 Key 保存在本地会话。实际调用时由 DesktopConfigStore.effectiveApiKey() 读取。
             m.apiKey = "";
             m.supportsImage = Boolean.TRUE.equals(n.supportsImage);
+            // 平台下发的模型参数（JSON 字符串）：解析成 modelParam，未配置则由运行时回退注册表。
+            m.modelParam = parsePlatformModelParam(n.modelParam);
             next.add(m);
         }
         return next;

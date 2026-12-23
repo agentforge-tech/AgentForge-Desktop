@@ -9,7 +9,19 @@ import { ANCHOR_ATTR, NAV_MIN, buildAnchors, diffAnchors } from './messageAnchor
 const STORAGE_KEY = 'af:message-navigator'
 const SYNC_INTERVAL = 200
 const JUMP_WINDOW = 420
-const NARROW_WIDTH = 1152
+/**
+ * 显隐只看「正文列左侧留白」，不看对话区总宽度。
+ *
+ * 早先按固定 1152px 判断对话区宽度，导致侧边栏展开时（1440 窗口下对话区约 1088px）
+ * 明明有 160px 以上留白却被判成"空间不足"而隐藏，收拢后越过阈值才突然出现——
+ * 表现为"只有收拢侧边栏才有导航"。
+ *
+ * 轨道固定贴对话区左缘（left: 6px，跟随左侧分栏线），占位 20px + 与正文至少 4px
+ * 间距 = 24px，再加 6px 左边距兜底，共 30px。
+ */
+const NAV_GUTTER_MIN = 30
+/** 正文列最大宽度，用于正文尚未渲染时的留白估算。 */
+const CONTENT_MAX_WIDTH = 760
 const MIN_HEIGHT = 200
 const JUMP_PADDING = 12
 const FLASH_MS = 1200
@@ -57,20 +69,34 @@ export default {
     navigatorHasNew: false,
     navigatorEnabled: readEnabled(),
     navigatorWidth: 0,
-    navigatorHeight: 0
+    navigatorHeight: 0,
+    /**
+     * 正文列左侧的可用留白（px）：轨道真正占用的横向空间。
+     * 侧边栏展开/收拢、预览面板开合都会改变它，因此不能用一个固定窗口宽度阈值代替。
+     */
+    navigatorGutter: 0
   }),
   computed: {
     /**
      * 显隐的唯一真值来源：轨道让位、卡片宽度、按钮位置都由它派生，
-     * 避免"按钮已让位但轨道没显示"的空洞。
+     * 避免"让位已生效但轨道没显示"的空洞。
+     *
+     * 只判断"正文左边有没有地方放轨道"，不再判断对话区总宽度：
+     * 侧边栏展开时对话区约 1104px，但正文列居中后左侧仍有约 172px 留白，
+     * 完全放得下 20px 的轨道，没有任何理由隐藏。
      */
     hasNavigator() {
       if (!this.navigatorEnabled) return false
       if (this.anchorList.length < NAV_MIN) return false
-      if (this.navigatorWidth && this.navigatorWidth < NARROW_WIDTH) return false
       if (this.navigatorHeight && this.navigatorHeight < MIN_HEIGHT) return false
-      return true
+      // 尚未测量到留白时保持可见：宁可短暂显示也不要出现"该显示却没显示"
+      if (!this.navigatorGutter) return true
+      return this.navigatorGutter >= NAV_GUTTER_MIN
     },
+    /**
+     * 卡片降级档位保持原有口径：按对话区宽度切换，
+     * 与显隐判断解耦——显隐看留白，卡片尺寸仍按可用宽度决定。
+     */
     navigatorCompact() {
       return this.navigatorWidth > 0 && this.navigatorWidth < 1280
     }
@@ -134,6 +160,37 @@ export default {
       const height = feed.clientHeight
       if (width !== this.navigatorWidth) this.navigatorWidth = width
       if (height !== this.navigatorHeight) this.navigatorHeight = height
+      const gutter = this.measureNavigatorGutter(feed, width)
+      if (gutter !== this.navigatorGutter) this.navigatorGutter = gutter
+    },
+    /**
+     * 测量正文列左侧留白：对话区左缘 → 正文内容块左缘 的距离。
+     *
+     * 正文是 max-width 居中的，留白随窗口宽度与侧边栏收拢/展开一起变化，
+     * 所以必须实测，不能由对话区宽度反推固定阈值。
+     * 正文尚未渲染（空态/首屏）时按居中规则估算，保证首帧判定就正确。
+     */
+    measureNavigatorGutter(feed, width) {
+      const feedWidth = width || feed.clientWidth || 0
+      if (!feedWidth) return 0
+      const inner = feed.querySelector('.agent-debug-chat-inner') || feed.querySelector('.chat-inner')
+      if (inner) {
+        const feedRect = feed.getBoundingClientRect()
+        const innerRect = inner.getBoundingClientRect()
+        if (innerRect.width > 0) {
+          const gutter = Math.round(innerRect.left - feedRect.left)
+          return gutter > 0 ? gutter : 0
+        }
+      }
+      // 兜底：正文列在 feed 内容盒内居中，留白 = 左内边距 + 居中余量。
+      // 内边距读计算样式而非写死，避免 CSS 改动后估算失准。
+      const styles = window.getComputedStyle(feed)
+      const padLeft = parseFloat(styles.paddingLeft) || 0
+      const padRight = parseFloat(styles.paddingRight) || 0
+      const contentBox = feedWidth - padLeft - padRight
+      if (contentBox <= 0) return 0
+      const innerWidth = Math.min(CONTENT_MAX_WIDTH, contentBox)
+      return Math.round(padLeft + (contentBox - innerWidth) / 2)
     },
 
     // -------------------- 派生与同步 --------------------

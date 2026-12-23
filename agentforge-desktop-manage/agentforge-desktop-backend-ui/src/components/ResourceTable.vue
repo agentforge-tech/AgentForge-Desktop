@@ -36,8 +36,7 @@
       >
         <template slot-scope="{ row }">
           {{ display(row[col.key], col) }}
-        </template>
-      </el-table-column>
+        </template>      </el-table-column>
       <el-table-column label="操作" fixed="right" :width="actionWidth + (copyable ? 60 : 0)">
         <template slot-scope="{ row }">
           <slot name="actions" :row="row" :reload="load" />
@@ -120,6 +119,21 @@
               controls-position="right"
               style="width: 100%"
             />
+            <div v-else-if="f.type === 'modelParams'" class="param-grid">
+              <div v-for="param in f.params" :key="param.key" class="param-item">
+                <span class="param-label">{{ param.label }}</span>
+                <el-input-number
+                  :value="paramValue(f, param)"
+                  @input="(value) => setParamValue(f, param, value)"
+                  :min="0"
+                  :precision="0"
+                  :controls="false"
+                  placeholder="自动"
+                  style="width: 100%"
+                />
+              </div>
+              <p v-if="f.hint" class="param-hint">{{ f.hint }}</p>
+            </div>
             <el-input
               v-else
               :ref="f.autofocus ? 'editorFocus' : undefined"
@@ -199,12 +213,28 @@ export default {
       this.$refs.editorFocus?.[0]?.focus();
     },
     display(v, col) {
+      if (col.format === "modelParam") return this.paramLabel(v);
       if (col.options) {
         const o = col.options.find((o) => o.value === v);
         return o ? o.label : v;
       }
       if (v === null || v === undefined) return "—";
       return v;
+    },
+    /** 模型参数列展示：未配置显示「自动」，已配置显示 128K 上下文 / 16K 输出。 */
+    paramLabel(value) {
+      if (!value) return "自动";
+      try {
+        const parsed = typeof value === "string" ? JSON.parse(value) : value;
+        const input = Number(parsed.maxInputKTokens);
+        const output = Number(parsed.maxOutputKTokens);
+        const parts = [];
+        if (Number.isFinite(input) && input > 0) parts.push(`${Math.round(input)}K 上下文`);
+        if (Number.isFinite(output) && output > 0) parts.push(`${Math.round(output)}K 输出`);
+        return parts.length ? parts.join(" / ") : "自动";
+      } catch (e) {
+        return "自动";
+      }
     },
     async load() {
       this.loading = true;
@@ -251,9 +281,56 @@ export default {
         if (item.type === "switch") value = Number(value) || 0;
         if (item.type === "number") value = Number(value) || 0;
         if (item.type === "password" && row) value = "";
+        // 模型参数以 JSON 字符串存储，编辑时转成对象便于逐项配置。
+        if (item.type === "modelParams") value = this.parseParams(value, item.params);
         f[item.key] = value;
       }
       return f;
+    },
+    /** 把 JSON 字符串解析成参数对象；缺失或非法时返回全 null（表示自动）。 */
+    parseParams(raw, paramDefs) {
+      const result = {};
+      for (const param of paramDefs || []) result[param.key] = null;
+      if (!raw) return result;
+      try {
+        const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+        for (const param of paramDefs || []) {
+          const value = Number(parsed[param.key]);
+          result[param.key] = Number.isFinite(value) && value > 0 ? Math.round(value) : null;
+        }
+      } catch (e) {
+        // 历史脏数据不阻塞编辑，按未配置处理
+      }
+      return result;
+    },
+    /** 提交前把参数对象序列化回 JSON 字符串；全空时置 null，交给客户端按注册表推断。 */
+    serializeParams(form) {
+      const payload = { ...form };
+      for (const field of this.fields) {
+        if (field.type !== "modelParams") continue;
+        const source = form[field.key] || {};
+        const clean = {};
+        for (const param of field.params || []) {
+          const value = Number(source[param.key]);
+          if (Number.isFinite(value) && value > 0) clean[param.key] = Math.round(value);
+        }
+        payload[field.key] = Object.keys(clean).length ? JSON.stringify(clean) : null;
+      }
+      return payload;
+    },
+    /**
+     * 读取参数输入框绑定的值。
+     *
+     * <p>用方法而非直接 `form[key][param]` 取值：即使 form 结构异常也不会让整个列表页白屏。
+     */
+    paramValue(field, param) {
+      const group = this.form && this.form[field.key];
+      return group ? group[param.key] : null;
+    },
+    /** 写入参数值：确保 form[key] 一定是对象，再按参数键赋值。 */
+    setParamValue(field, param, value) {
+      if (!this.form[field.key]) this.$set(this.form, field.key, {});
+      this.$set(this.form[field.key], param.key, value);
     },
     async save() {
       try {
@@ -264,10 +341,11 @@ export default {
       this.saving = true;
       try {
         const source = this.copySource;
+        const payload = this.serializeParams(this.form);
         const data =
           source && this.copyApi
-            ? await this.copyApi(this.form, source)
-            : await this.api.save(this.form);
+            ? await this.copyApi(payload, source)
+            : await this.api.save(payload);
         this.visible = false;
         this.$message.success("已保存");
         this.$emit("saved", data);
@@ -294,3 +372,30 @@ export default {
   },
 };
 </script>
+
+<style scoped>
+/* 模型参数（JSON 字段）：按参数逐项输入，避免让管理员手写 JSON */
+.param-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  width: 100%;
+}
+.param-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.param-label {
+  color: #5f6b7c;
+  font-size: 12px;
+  line-height: 18px;
+}
+.param-hint {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #9099a8;
+  font-size: 11px;
+  line-height: 1.5;
+}
+</style>

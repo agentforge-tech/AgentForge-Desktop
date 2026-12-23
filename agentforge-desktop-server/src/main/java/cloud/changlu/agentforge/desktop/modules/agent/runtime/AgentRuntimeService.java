@@ -11,6 +11,7 @@ import cloud.changlu.agentforge.agent.extend.middlewares.LoggingIAgentMiddleware
 import cloud.changlu.agentforge.agent.extend.middlewares.append.UserMessageAppendMiddleware;
 import cloud.changlu.agentforge.agent.extend.middlewares.append.event.UserMessageAppendEventListener;
 import cloud.changlu.agentforge.agent.extend.middlewares.append.service.IUserMessageAppendService;
+import cloud.changlu.agentforge.agent.extend.middlewares.compact.CompactSummarizationMiddleware;
 import cloud.changlu.agentforge.agent.extend.middlewares.read.middleware.ReadArtifactMiddleware;
 import cloud.changlu.agentforge.agent.extend.middlewares.todoplan.listener.TodoPlanListener;
 import cloud.changlu.agentforge.agent.extend.middlewares.todoplan.middleware.TodoPlanMiddleware;
@@ -22,6 +23,7 @@ import cloud.changlu.agentforge.agent.stream.TokenStream;
 import cloud.changlu.agentforge.desktop.config.DesktopProperties;
 import cloud.changlu.agentforge.desktop.config.DesktopAgentPrompt;
 import cloud.changlu.agentforge.desktop.modules.agent.attachment.DesktopModelCapabilities;
+import cloud.changlu.agentforge.desktop.modules.agent.middlewares.compact.ServiceCompactSummarizationMiddleware;
 import cloud.changlu.agentforge.desktop.modules.agent.middlewares.context.ContextTokenEstimator;
 import cloud.changlu.agentforge.desktop.modules.agent.middlewares.context.ContextUsageMiddleware;
 import cloud.changlu.agentforge.desktop.modules.chat.governance.DesktopPermissionModule;
@@ -51,6 +53,7 @@ import cloud.changlu.agentforge.model.chat.StreamingChatModel;
 import cloud.changlu.agentforge.model.registry.LlmFactory;
 import cloud.changlu.agentforge.model.registry.config.LlmBasicConfig;
 import cloud.changlu.agentforge.model.registry.constant.ChatModelProperties;
+import cloud.changlu.agentforge.model.registry.enums.LlmEnum;
 import cloud.changlu.agentforge.model.tool.ToolExecutor;
 import cloud.changlu.agentforge.model.tool.spec.ToolSpecification;
 import org.springframework.stereotype.Service;
@@ -262,6 +265,11 @@ public class AgentRuntimeService {
         }
     }
 
+    /** 判断模型是否走 Xinference 协议通道。 */
+    private static boolean isXinferenceProvider(Integer provider) {
+        return provider != null && provider.intValue() == LlmEnum.XINFERENCE.getCode();
+    }
+
     /**
      * 定时任务能力装配：在构建 Agent 前统一完成 systemPrompt 追加、tools 绑定与 permissionRules 收集。
      *
@@ -296,17 +304,25 @@ public class AgentRuntimeService {
             Workspace workspace,
             PermissionMode permissionMode,
             boolean headless) {
-//        LlmModelConfig modelAdvancedConfig =
-//                MODEL_CONFIG_REGISTRY.getConfig(llmConfig.getUrl(), llmConfig.getModelName());
+        // 模型容量以「模型配置显式声明优先，未声明回退 LlmModelConfigRegistry」为准。
+        // 单位按 K 存储，这里换算成实际 token 数再交给框架。
+        int maxInputTokens = modelCapabilities.maxInputTokens(model);
+        int maxOutputTokens = modelCapabilities.maxOutputTokens(model);
         // 模型读超时改为可配置（默认 600s），避免 provider/网络卡死时按 2 小时挂起。
         int modelTimeoutSeconds = this.properties.getModel().getTimeoutSeconds();
         if (modelTimeoutSeconds <= 0) {
             modelTimeoutSeconds = 600;
         }
+        // 仅 Xinference 渠道需要请求侧关闭思考：该引擎会把回答写进 reasoning_content 导致正文为空。
+        // 其他 provider（含平台模型，其协议固定为 OpenAI 由网关转发）不写该参数，
+        // 避免把「关思考」这种厂商私有语义透传给不支持的实现。
+        boolean xinference = isXinferenceProvider(model.provider);
         ChatModelProperties modelProperties =
                 ChatModelProperties.builder()
                         .timeout(modelTimeoutSeconds)
+                        .maxTokens(maxOutputTokens)
                         .returnThinking(true)
+                        .disableThinking(xinference ? Boolean.TRUE : null)
                         .build();
         LlmBasicConfig llm =
                 LlmBasicConfig.builder()
@@ -347,6 +363,16 @@ public class AgentRuntimeService {
                         .requiresInlineImage(modelCapabilities.requiresInlineImage(model))
                         .build();
 
+        // 上下文压缩：超过阈值（默认 80%）时自动摘要压缩历史，避免长会话撞上下文上限。
+        // 这里用桌面端适配实现而非 Core 原类：压缩生命周期要转成 compact 事件推给工作台。
+        ServiceCompactSummarizationMiddleware compactSummarizationMiddleware =
+                new ServiceCompactSummarizationMiddleware(
+                        CompactSummarizationMiddleware.CompactConfig.builder()
+                                .maxContextTokens(maxInputTokens)
+                                .build(),
+                        streamingMiddleware,
+                        sessionLifecycleMiddleware);
+
         // 桌面附加工具：技能、资源阅读、任务计划、资源产物预览。
         List<Object> localToolBeans = new ArrayList<Object>();
         localToolBeans.add(new DesktopSkillTool(skillLoader, workspace.root()));
@@ -379,6 +405,8 @@ public class AgentRuntimeService {
                             AgentSettings.builder().maxSteps(10000).aiCallRetry(3).build())
                     .middleware(new UserMessageAppendMiddleware(appendService, appendEventListener))
                     .middleware(readArtifactMiddleware)
+                    // 上下文压缩放在读取产物之后、任务计划之前：压缩结果需要作为本轮流式请求的最终输入。
+                    .middleware(compactSummarizationMiddleware)
                     .middleware(new TodoPlanMiddleware(TodoPlanListener.noop()))
                     .middleware(
                             new DesktopPreviewArtifactMiddleware(
@@ -391,7 +419,8 @@ public class AgentRuntimeService {
                             new ContextUsageMiddleware(
                                     streamingMiddleware,
                                     sessionLifecycleMiddleware,
-                                    new ContextTokenEstimator()))
+                                    new ContextTokenEstimator(),
+                                    maxInputTokens))
                     // 执行记忆快照必须最后装配：其它中间件收口完成后再读最终记忆，避免拿到中间态。
                     .middleware(new ExecutionMemorySnapshotMiddleware(executionMemoryMapper))
                     // 链路追踪只观察不改写，放在最后记录前序中间件处理后的最终结果。

@@ -17,6 +17,9 @@
       <el-table-column label="图片输入" width="100">
         <template slot-scope="{ row }">{{ imageCapabilityName(row.supportsImage) }}</template>
       </el-table-column>
+      <el-table-column label="最大上下文" width="120">
+        <template slot-scope="{ row }">{{ contextCapabilityName(row.modelParam) }}</template>
+      </el-table-column>
       <el-table-column prop="url" label="Base URL" min-width="220" show-overflow-tooltip />
       <el-table-column label="操作" width="260" align="right">
         <template slot-scope="{ row }">
@@ -40,6 +43,7 @@
           <el-select v-model="form.provider" style="width: 100%">
             <el-option label="OpenAI（含 OpenAI-compatible）" :value="1" />
             <el-option label="Anthropic" :value="2" />
+            <el-option label="Xinference" :value="5" />
           </el-select>
         </el-form-item>
         <el-form-item label="模型标识">
@@ -59,6 +63,24 @@
           </el-radio-group>
           <div class="model-copy-tip">自动模式按模型注册表判断；自定义模型可在这里显式声明。</div>
         </el-form-item>
+        <el-form-item label="最大上下文（K tokens）">
+          <el-input
+            v-model="form.modelParam.maxInputKTokens"
+            type="number"
+            min="1"
+            placeholder="留空按模型注册表默认值，例如 128"
+          />
+          <div class="model-copy-tip">留空则自动使用该模型的内置规格；填写后用于上下文压缩阈值与用量占比。</div>
+        </el-form-item>
+        <el-form-item label="最大输出（K tokens）">
+          <el-input
+            v-model="form.modelParam.maxOutputKTokens"
+            type="number"
+            min="1"
+            placeholder="留空按模型注册表默认值，例如 64"
+          />
+          <div class="model-copy-tip">留空则自动使用该模型的内置规格；填写后作为单次响应的输出上限。</div>
+        </el-form-item>
       </el-form>
       <div slot="footer">
         <el-button @click="dialogVisible = false">取消</el-button>
@@ -71,6 +93,7 @@
 <script>
 import { fetchModels, upsertModel, deleteModel, testConnectivity } from '../../api/model'
 import { keepFeedbackVisible } from '../../utils/feedbackTiming'
+import { emptyModelParam, formatKTokens, normalizeModelParam, resolveModelParam } from '../../utils/modelParam'
 import TestActionButton from '../../components/TestActionButton.vue'
 
 const emptyForm = () => ({
@@ -82,7 +105,8 @@ const emptyForm = () => ({
   url: '',
   apiKey: '',
   supportsImage: null,
-  supportsImageMode: 'auto'
+  supportsImageMode: 'auto',
+  modelParam: emptyModelParam()
 })
 
 export default {
@@ -110,12 +134,20 @@ export default {
   beforeDestroy(){window.removeEventListener('platform-account-changed',this.load)},
   methods: {
     providerName(provider) {
-      return provider === 2 ? 'Anthropic' : 'OpenAI'
+      if (provider === 2) return 'Anthropic'
+      if (provider === 5) return 'Xinference'
+      return 'OpenAI'
     },
     imageCapabilityName(value) {
       if (value === true) return '支持'
       if (value === false) return '仅文本'
       return '自动'
+    },
+    contextCapabilityName(param) {
+      const normalized = normalizeModelParam(param)
+      if (!normalized) return '自动'
+      if (!normalized.maxInputKTokens) return '自动'
+      return formatKTokens(normalized.maxInputKTokens)
     },
     imageMode(value) {
       if (value === true) return 'yes'
@@ -139,7 +171,11 @@ export default {
     },
     openEdit(row) {
       this.copyFromName = ''
-      this.form = { ...row, supportsImageMode: this.imageMode(row.supportsImage) }
+      this.form = {
+        ...row,
+        supportsImageMode: this.imageMode(row.supportsImage),
+        modelParam: resolveModelParam(row.modelParam)
+      }
       this.dialogVisible = true
     },
     openCopy(row) {
@@ -148,7 +184,8 @@ export default {
         ...row,
         id: null,
         name: this.nextCopyName(row.name),
-        supportsImageMode: this.imageMode(row.supportsImage)
+        supportsImageMode: this.imageMode(row.supportsImage),
+        modelParam: resolveModelParam(row.modelParam)
       }
       this.dialogVisible = true
     },
@@ -175,7 +212,8 @@ export default {
               ? true
               : this.form.supportsImageMode === 'no'
                 ? false
-                : null
+                : null,
+          modelParam: normalizeModelParam(this.form.modelParam)
         }
         delete payload.supportsImageMode
         await upsertModel(payload)

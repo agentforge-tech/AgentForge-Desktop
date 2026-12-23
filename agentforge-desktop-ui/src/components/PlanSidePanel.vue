@@ -43,7 +43,8 @@
         <i class="el-icon-arrow-down plan-context-chevron" :class="{ open: contextOpen }"></i>
       </button>
       <div v-show="contextOpen" class="plan-context-body">
-        <div class="plan-context-line">{{ formattedTokens }} tokens</div>
+        <div class="plan-context-line">{{ formattedTokens }}</div>
+        <div v-if="contextPercentLabel" class="plan-context-line">{{ contextPercentLabel }}</div>
         <div class="plan-context-line">{{ formattedCacheUsed }} cache used</div>
       </div>
     </div>
@@ -88,7 +89,19 @@ export default {
     formattedTokens() {
       const raw = this.contextUsage && Number(this.contextUsage.tokens)
       const value = Number.isFinite(raw) ? Math.max(0, Math.round(raw)) : 0
-      return value.toLocaleString('en-US')
+      const maxRaw = this.contextUsage && Number(this.contextUsage.maxContextTokens)
+      const max = Number.isFinite(maxRaw) ? Math.max(0, Math.round(maxRaw)) : 0
+      const used = value.toLocaleString('en-US')
+      if (!max) return `${used} tokens`
+      return `${used} / ${max.toLocaleString('en-US')} tokens`
+    },
+    /** 上下文占用比例：上限未知时为空，前端不展示该行。 */
+    contextPercentLabel() {
+      const raw = this.contextUsage && this.contextUsage.contextUsedPercent
+      if (raw === null || raw === undefined) return ''
+      const value = Number(raw)
+      if (!Number.isFinite(value) || value < 0) return ''
+      return `上下文占用 ${Math.round(value)}%`
     },
     /** 会话累计缓存命中率：默认 0%，来自 context/usage 事件。 */
     formattedCacheUsed() {

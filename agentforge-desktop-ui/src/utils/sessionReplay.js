@@ -12,6 +12,7 @@ import {
 } from './responseSegmentReducer'
 import { extractPreviewArtifacts, isPreviewEvent, mergePreviewArtifacts } from './previewEventReducer'
 import { extractContextUsage, isContextUsageEvent } from './contextUsageEvent'
+import { reduceCompactEvent } from './compactEventReducer'
 
 function parseEvents(raw) {
   if (!raw) return []
@@ -122,7 +123,7 @@ function applyAppendPart(message, event) {
   })
 }
 
-export function replayMessage(record) {
+export function replayMessage(record, mode = '') {
   const events = parseEvents(record.events)
   let sawRespEnd = false
   const message = {
@@ -188,6 +189,11 @@ export function replayMessage(record) {
         }
         break
       case 'compact':
+        // 与实时链路一致：压缩是新一段上下文的起点，先收口前一段回复。
+        closeOpenResponseSegment(message, () => 0)
+        closeOpenThink(message)
+        reduceCompactEvent(message, event, mode === 'debug')
+        break
       case 'retry':
         closeOpenResponseSegment(message, () => 0)
         break
@@ -233,7 +239,7 @@ export function replayMessage(record) {
   return message
 }
 
-export function replaySessionMessages(records) {
+export function replaySessionMessages(records, mode = '') {
   const messages = []
   ;(records || []).forEach((record) => {
     if (record.roleType === 1) {
@@ -249,7 +255,7 @@ export function replaySessionMessages(records) {
       })
       return
     }
-    messages.push(replayMessage(record))
+    messages.push(replayMessage(record, mode))
   })
   return messages
 }

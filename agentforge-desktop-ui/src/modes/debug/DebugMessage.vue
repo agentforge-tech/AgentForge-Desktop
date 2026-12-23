@@ -55,11 +55,12 @@ import ToolCard from './ToolCard.vue'
 import AppendedUserMessage from '../../components/AppendedUserMessage.vue'
 import InterruptTraceItem from '../../components/InterruptTraceItem.vue'
 import ResponseSegmentBlock from '../../components/ResponseSegmentBlock.vue'
+import CompactNotice from '../../components/CompactNotice.vue'
 import { shouldStreamContent } from '../../utils/chatCatchUp'
 
 export default {
   name: 'DebugMessage',
-  components: { MarkdownView, ThinkBlock, ToolCard, AppendedUserMessage, InterruptTraceItem, ResponseSegmentBlock },
+  components: { MarkdownView, ThinkBlock, ToolCard, AppendedUserMessage, InterruptTraceItem, ResponseSegmentBlock, CompactNotice },
   props: {
     message: { type: Object, required: true }
   },
@@ -180,3 +181,4 @@ export default {
   margin-bottom: 8px;
 }
 </style>
+

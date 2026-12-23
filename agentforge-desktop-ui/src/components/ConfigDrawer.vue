@@ -200,11 +200,20 @@
         </div>
         <el-form-item label="名称"><el-input v-model="modelForm.name" /></el-form-item>
         <el-form-item label="厂商">
-          <el-select v-model="modelForm.provider" style="width: 100%"><el-option label="OpenAI" :value="1" /><el-option label="Anthropic" :value="2" /></el-select>
+          <el-select v-model="modelForm.provider" style="width: 100%"><el-option label="OpenAI" :value="1" /><el-option label="Anthropic" :value="2" /><el-option label="Xinference" :value="5" /></el-select>
         </el-form-item>
         <el-form-item label="模型名称" class="form-span-2"><el-input v-model="modelForm.modelName" placeholder="deepseek-flash / claude-sonnet-4" /></el-form-item>
         <el-form-item label="Base URL" class="form-span-2"><el-input v-model="modelForm.url" /></el-form-item>
         <el-form-item label="API Key" class="form-span-2"><el-input v-model="modelForm.apiKey" show-password placeholder="请输入 API Key" /></el-form-item>
+        <el-form-item label="最大上下文（K）">
+          <el-input v-model="modelForm.modelParam.maxInputKTokens" type="number" min="1" placeholder="留空自动" />
+        </el-form-item>
+        <el-form-item label="最大输出（K）">
+          <el-input v-model="modelForm.modelParam.maxOutputKTokens" type="number" min="1" placeholder="留空自动" />
+        </el-form-item>
+        <div class="form-span-2 built-in-prompt-hint">
+          容量留空表示按模型注册表自动推断；填写后用于上下文压缩阈值、用量占比与单次输出上限。
+        </div>
         <el-alert
           v-if="modelTestResult"
           class="form-span-2 model-test-result"
@@ -229,6 +238,7 @@ import { fetchModels, upsertModel, deleteModel, testConnectivity } from '../api/
 import { getAgent, upsertAgent } from '../api/agent'
 import { invalidateServerInfo } from '../api/client'
 import { keepFeedbackVisible } from '../utils/feedbackTiming'
+import { emptyModelParam, normalizeModelParam, resolveModelParam } from '../utils/modelParam'
 import TestActionButton from './TestActionButton.vue'
 
 const emptyModel = () => ({
@@ -238,7 +248,8 @@ const emptyModel = () => ({
   modelType: 0,
   modelName: '',
   url: '',
-  apiKey: ''
+  apiKey: '',
+  modelParam: emptyModelParam()
 })
 
 const emptyAgent = () => ({
@@ -340,7 +351,9 @@ export default {
   },
   methods: {
     providerName(provider) {
-      return provider === 2 ? 'Anthropic' : 'OpenAI'
+      if (provider === 2) return 'Anthropic'
+      if (provider === 5) return 'Xinference'
+      return 'OpenAI'
     },
     resolveModelPort(url) {
       if (!url) return '未配置'
@@ -563,7 +576,10 @@ export default {
       this.modelEditorVisible = true
     },
     editModel(model) {
-      this.modelForm = { ...model }
+      this.modelForm = {
+        ...model,
+        modelParam: resolveModelParam(model.modelParam)
+      }
       this.modelCopyFromName = ''
       this.modelTestResult = null
       this.modelEditorVisible = true
@@ -572,7 +588,8 @@ export default {
       this.modelForm = {
         ...model,
         id: null,
-        name: this.nextCopyName(model.name)
+        name: this.nextCopyName(model.name),
+        modelParam: resolveModelParam(model.modelParam)
       }
       this.modelCopyFromName = model.name || '未命名模型'
       this.modelTestResult = null
@@ -629,7 +646,10 @@ export default {
       this.savingModel = true
       try {
         const copied = Boolean(this.modelCopyFromName)
-        await upsertModel(this.modelForm)
+        await upsertModel({
+          ...this.modelForm,
+          modelParam: normalizeModelParam(this.modelForm.modelParam)
+        })
         this.$message.success(copied ? '模型副本已创建' : '模型已保存')
         this.modelEditorVisible = false
         this.modelCopyFromName = ''

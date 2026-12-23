@@ -971,12 +971,10 @@
 }
 
 /*
- * 轨道位于对话区最左侧，「回到底部」在右下角，二者不重叠，无需让位。
- * 轨道可见时只缩小左侧内边距，避免刻度压住正文。
+ * 轨道固定贴对话区左缘（left: 6px，跟随左侧分栏线），命中区占 6~26px，
+ * 落在 .chat-feed 的 32px 左内边距内，不会压住正文，因此无需再改内边距。
+ * 刻意不给 .chat-feed 加/减左内边距：那会让正文在轨道显隐时整体横向跳动。
  */
-.conversation-stage.has-navigator .chat-feed.agent-debug-feed {
-  padding-left: 44px;
-}
 
 /* 跳转后的目标轮短暂高亮，帮助用户确认落点 */
 .agent-debug-message-row.is-anchor-flash {

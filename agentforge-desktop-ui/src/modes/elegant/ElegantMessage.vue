@@ -17,6 +17,7 @@
             <ElegantToolItem v-else-if="part.type === 'tool_card'" :key="'c' + idx" :part="part" />
             <AppendedUserMessage v-else-if="part.type === 'appended_user_message'" :key="'a' + idx" :part="part" />
             <InterruptTraceItem v-else-if="part.type === 'interrupt_card'" :key="'i' + idx" :part="part" mode="elegant" />
+            <CompactNotice v-else-if="part.type === 'compact_notice'" :key="'m' + idx" :part="part" />
           </template>
         </div>
       </el-collapse-transition>

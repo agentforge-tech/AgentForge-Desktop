@@ -67,6 +67,16 @@ export default {
       },
       { key: "supportsImage", label: "支持图片", type: "switch" },
       { key: "supportsTool", label: "支持工具", type: "switch" },
+      {
+        key: "modelParam",
+        label: "模型参数",
+        type: "modelParams",
+        params: [
+          { key: "maxInputKTokens", label: "最大上下文（K）" },
+          { key: "maxOutputKTokens", label: "最大输出（K）" },
+        ],
+        hint: "留空表示由工作台按模型注册表自动推断",
+      },
       { key: "tags", label: "标签（逗号分隔）" },
       { key: "sort", label: "排序", type: "number", precision: 0 },
       {
@@ -87,6 +97,7 @@ export default {
       { key: "free", label: "免费" },
       { key: "creditMultiplier", label: "倍率" },
       { key: "cacheRatio", label: "缓存系数" },
+      { key: "modelParam", label: "模型参数", format: "modelParam" },
       {
         key: "status",
         label: "状态",

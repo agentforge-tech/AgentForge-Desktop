@@ -25,6 +25,10 @@ public class ModelVo {
     private BigDecimal creditMultiplier;
     private Integer supportsImage;
     private Integer supportsTool;
+
+    /** 模型参数 JSON 字符串（maxInputKTokens / maxOutputKTokens，单位 K），为空表示按注册表推断。 */
+    private String modelParam;
+
     private String tags;
     private Integer sort;
     private String status;

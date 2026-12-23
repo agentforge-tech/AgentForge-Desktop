@@ -7,6 +7,7 @@ import cloud.changlu.agentforge.desktop.modules.model.domain.ModelConfigTestVo;
 import cloud.changlu.agentforge.desktop.modules.model.domain.ModelConfigUpsertReq;
 import cloud.changlu.agentforge.desktop.modules.agent.runtime.AgentRuntimeService;
 import cloud.changlu.agentforge.desktop.modules.model.domain.ModelConfigVo;
+import cloud.changlu.agentforge.desktop.modules.model.domain.ModelParam;
 import cloud.changlu.agentforge.desktop.modules.model.domain.ModelSource;
 import cloud.changlu.agentforge.desktop.store.DesktopConfigStore;
 import cloud.changlu.agentforge.model.chat.ChatModel;
@@ -19,12 +20,12 @@ import cloud.changlu.agentforge.model.http.HttpUserAgent;
 import cloud.changlu.agentforge.model.registry.LlmFactory;
 import cloud.changlu.agentforge.model.registry.config.LlmBasicConfig;
 import cloud.changlu.agentforge.model.registry.constant.ChatModelProperties;
+import cloud.changlu.agentforge.model.registry.enums.LlmEnum;
 import cloud.changlu.agentforge.model.tool.spec.ToolParameters;
 import cloud.changlu.agentforge.model.tool.spec.ToolSpecification;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -80,6 +81,7 @@ public class ModelConfigService {
         model.url = req.getUrl();
         model.apiKey = req.getApiKey();
         model.supportsImage = req.getSupportsImage();
+        model.modelParam = normalizeModelParam(req.getModelParam());
         ModelConfigVo result = toVo(configStore.upsertModel(model));
         runtimeService.clearAll();
         return result;
@@ -92,10 +94,11 @@ public class ModelConfigService {
 
     public ModelConfigOptionsVo options() {
         ModelConfigOptionsVo vo = new ModelConfigOptionsVo();
-        vo.setProviders(
-                Arrays.asList(
-                        new ModelConfigOptionVo(1, "OpenAI"),
-                        new ModelConfigOptionVo(2, "Anthropic")));
+        List<ModelConfigOptionVo> providers = new ArrayList<ModelConfigOptionVo>();
+        for (LlmEnum provider : LlmEnum.values()) {
+            providers.add(new ModelConfigOptionVo(provider.getCode(), provider.getDesc()));
+        }
+        vo.setProviders(providers);
         vo.setModelTypes(Collections.singletonList(new ModelConfigOptionVo(0, "chat")));
         return vo;
     }
@@ -106,8 +109,15 @@ public class ModelConfigService {
         vo.setModelId(model.id);
         try {
             ChatModel chatModel = buildChatModel(model);
-            String response = chatModel.chat("ping");
-            if (response == null || response.trim().isEmpty()) {
+            ChatResponse response =
+                    chatModel.chat(ChatRequest.builder().message(UserMessage.from("ping")).build());
+            // 思考型模型（如 Xinference/Qwen4 默认开启思考）可能把内容全部放进 reasoning_content，
+            // 此时 content 为空串。只看正文会把「模型正常响应」误判成失败。
+            String text = response.aiMessage() == null ? null : response.aiMessage().text();
+            String thinking = response.aiMessage() == null ? null : response.aiMessage().thinking();
+            boolean hasText = text != null && !text.trim().isEmpty();
+            boolean hasThinking = thinking != null && !thinking.trim().isEmpty();
+            if (!hasText && !hasThinking) {
                 return failure(vo, "模型连通性测试失败: 模型未返回有效内容");
             }
             return success(vo, "模型连通性测试成功");
@@ -157,11 +167,20 @@ public class ModelConfigService {
         }
     }
 
+    /** 判断模型是否走 Xinference 协议通道。 */
+    private static boolean isXinferenceProvider(Integer provider) {
+        return provider != null && provider.intValue() == LlmEnum.XINFERENCE.getCode();
+    }
+
     private ChatModel buildChatModel(DesktopConfigStore.ModelConfig model) {
         ChatModelProperties properties =
                 ChatModelProperties.builder()
                         .timeout(120000)
                         .returnThinking(true)
+                        // 仅 Xinference 需要请求侧关闭思考（该引擎会把答案写进 reasoning_content，
+                        // 导致探活拿不到正文）；其他 provider 不写该参数。
+                        .disableThinking(
+                                isXinferenceProvider(model.provider) ? Boolean.TRUE : null)
                         .userAgent(HttpUserAgent.productUserAgent("AgentForge-Desktop", "0.1.0"))
                         .build();
         LlmBasicConfig config =
@@ -194,6 +213,7 @@ public class ModelConfigService {
             model.url = existing.url;
             model.apiKey = existing.apiKey;
             model.supportsImage = existing.supportsImage;
+            model.modelParam = existing.modelParam;
         }
         if (req.getProvider() != null) {
             model.provider = req.getProvider();
@@ -216,6 +236,22 @@ public class ModelConfigService {
         return model;
     }
 
+    /**
+     * 归一 modelParam：非正数视为未配置，全空时返回 null（配置文件中不写空对象）。
+     *
+     * <p>返回新实例，避免直接修改调用方（请求体）对象。
+     */
+    private static ModelParam normalizeModelParam(ModelParam param) {
+        if (param == null) {
+            return null;
+        }
+        ModelParam normalized = new ModelParam();
+        normalized.setMaxInputKTokens(param.getMaxInputKTokens());
+        normalized.setMaxOutputKTokens(param.getMaxOutputKTokens());
+        normalized.normalize();
+        return normalized.isEmpty() ? null : normalized;
+    }
+
     private static ModelConfigVo toVo(DesktopConfigStore.ModelConfig model) {
         ModelConfigVo vo = new ModelConfigVo();
         vo.setSource(model.source);
@@ -231,6 +267,7 @@ public class ModelConfigService {
         vo.setUrl(model.url);
         vo.setApiKey(model.apiKey);
         vo.setSupportsImage(model.supportsImage);
+        vo.setModelParam(model.modelParam);
         vo.setCreateTime(model.createTime);
         vo.setModifyTime(model.modifyTime);
         return vo;

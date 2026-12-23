@@ -700,6 +700,7 @@ import {
   mergePreviewArtifacts
 } from '../../utils/previewEventReducer'
 import { extractContextUsage, isContextUsageEvent } from '../../utils/contextUsageEvent'
+import { isCompactEvent, reduceCompactEvent } from '../../utils/compactEventReducer'
 import { request } from '../../api/client'
 import { deleteWorkspace, fetchWorkspaces, renameWorkspace } from '../../api/workspace'
 import agentLogo from '../../assets/agent-logo.png'
@@ -1363,7 +1364,8 @@ export default {
           querySessionPreview(item.sessionId).catch(() => null)
         ])
         if (version !== this.sessionLoadVersion) return
-        this.messages = replaySessionMessages(records)
+        // 传入当前渲染模式：调试模式保留压缩前后两条记录，发布模式合并为一条。
+        this.messages = replaySessionMessages(records, this.mode)
         this.previewArtifacts = collectPreviewArtifactsFromMessages(this.messages)
         this.previewState = this.normalizePreviewState(preview && preview.previewContent)
         this.applySessionContext(detail && detail.context, item)
@@ -2618,6 +2620,14 @@ export default {
       if (isContextUsageEvent(event)) {
         const usage = extractContextUsage(event)
         if (usage) this.$set(answer, 'contextUsage', usage)
+        return
+      }
+      if (isCompactEvent(event)) {
+        // 压缩是新一段上下文的起点：先收口当前回复片段与思考块，
+        // 否则压缩提示会插进正在输出的段落中间。
+        closeOpenResponseSegment(answer)
+        this.closeOpenThink(answer)
+        reduceCompactEvent(answer, event, this.mode === 'debug')
         return
       }
       if (isPreviewEvent(event)) {

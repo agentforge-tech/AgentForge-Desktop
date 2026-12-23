@@ -29,6 +29,9 @@ import com.agentforge.backend.modules.model.domain.vo.ModelProjectionVo;
 import com.agentforge.backend.modules.model.domain.vo.ModelVo;
 import com.agentforge.backend.modules.model.service.IModelService;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -44,6 +47,8 @@ import javax.annotation.Resource;
 /** 内置模型管理：维护计价配置、可用性、渠道映射复制和客户端模型投影。 */
 @Service
 public class ModelServiceImpl implements IModelService {
+
+    private static final ObjectMapper JSON_MAPPER = new ObjectMapper();
 
     @Resource
     private ModelDao modelDao;
@@ -96,6 +101,8 @@ public class ModelServiceImpl implements IModelService {
         ModelPojo previous = req.getId() == null ? null : requireModel(req.getId());
         ModelPojo model = previous == null ? new ModelPojo() : copy(previous, ModelPojo.class);
         copyNonNull(req, model);
+        // 模型参数在入口统一归一：空串/空对象落 null，非法 JSON 直接报错，避免脏数据下发到客户端。
+        model.setModelParam(normalizeModelParam(req.getModelParam()));
         required(model.getGroupId(), "所属分组不能为空");
         GroupPojo group = groupDao.selectById(model.getGroupId());
         if (group == null || Objects.equals(group.getIsDeleted(), 1)) {
@@ -214,6 +221,29 @@ public class ModelServiceImpl implements IModelService {
         return candidate;
     }
 
+    /**
+     * 归一模型参数 JSON：空串转 null；非法 JSON 直接报错，避免脏数据下发到客户端。
+     *
+     * <p>参数为空对象时同样落 null，表示「全部按客户端模型注册表推断」。
+     */
+    private static String normalizeModelParam(String modelParam) {
+        if (modelParam == null || modelParam.trim().isEmpty()) {
+            return null;
+        }
+        String trimmed = modelParam.trim();
+        try {
+            JsonNode node = JSON_MAPPER.readTree(trimmed);
+            if (node == null || !node.isObject()) {
+                throw PlatformException.bad("模型参数必须是 JSON 对象");
+            }
+            return node.isEmpty() ? null : trimmed;
+        } catch (PlatformException e) {
+            throw e;
+        } catch (Exception e) {
+            throw PlatformException.bad("模型参数不是合法的 JSON 对象");
+        }
+    }
+
     /** 生成客户端可见模型集合，不包含渠道地址、密钥和上游模型名。 */
     @Override
     public ModelProjectionListVo projections() {
@@ -225,6 +255,8 @@ public class ModelServiceImpl implements IModelService {
             vo.setDisplayName(model.getDisplayName());
             vo.setSupportsImage(Objects.equals(model.getSupportsImage(), 1));
             vo.setSupportsTool(Objects.equals(model.getSupportsTool(), 1));
+            // 模型参数原样透传，由桌面端解析容量（为空表示按客户端模型注册表推断）。
+            vo.setModelParam(model.getModelParam());
             vo.setFree(Objects.equals(model.getFree(), 1));
             vo.setPriceLabel(
                     vo.getFree()

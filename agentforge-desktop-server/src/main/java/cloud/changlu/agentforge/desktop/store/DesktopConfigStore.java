@@ -2,7 +2,9 @@ package cloud.changlu.agentforge.desktop.store;
 
 import cloud.changlu.agentforge.desktop.config.DesktopProperties;
 import cloud.changlu.agentforge.desktop.config.DesktopAgentPrompt;
+import cloud.changlu.agentforge.desktop.modules.model.domain.ModelParam;
 import cloud.changlu.agentforge.desktop.modules.model.domain.ModelSource;
+import cloud.changlu.agentforge.model.registry.enums.LlmEnum;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -246,7 +248,8 @@ public class DesktopConfigStore {
         if (request.modelName == null || request.modelName.trim().isEmpty()) {
             throw new IllegalArgumentException("模型标识不能为空");
         }
-        if (request.provider == null || (request.provider != 1 && request.provider != 2)) {
+        // 以核心库 LlmEnum 为准，避免新增 provider（如 Xinference）时此处遗漏校验
+        if (request.provider == null || LlmEnum.of(request.provider) == null) {
             throw new IllegalArgumentException("不支持的模型厂商: " + request.provider);
         }
         if (request.modelType == null) {
@@ -546,6 +549,14 @@ public class DesktopConfigStore {
             if (model.apiKey == null) {
                 model.apiKey = "";
             }
+            // 容量等可调参数统一收敛到 modelParam：非正数视为未配置，空对象不落盘。
+            if (model.modelParam == null) {
+                model.modelParam = new ModelParam();
+            }
+            model.modelParam.normalize();
+            if (model.modelParam.isEmpty()) {
+                model.modelParam = null;
+            }
             if (model.createTime == null) {
                 model.createTime = now();
             }
@@ -718,6 +729,14 @@ public class DesktopConfigStore {
         public String apiKey;
         /** 显式视觉能力；为空时回退到 LlmModelConfigRegistry。 */
         public Boolean supportsImage;
+
+        /**
+         * 模型可调参数（容量等）；为空表示全部按模型注册表推断。
+         *
+         * <p>新增可调参数时在 {@link ModelParam} 内追加字段即可，不需要再给模型实体加字段。
+         */
+        public ModelParam modelParam;
+
         public String createTime;
         public String modifyTime;
     }

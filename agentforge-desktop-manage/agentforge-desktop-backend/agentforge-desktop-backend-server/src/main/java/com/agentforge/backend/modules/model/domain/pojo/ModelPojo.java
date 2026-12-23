@@ -23,6 +23,14 @@ public class ModelPojo {
     private BigDecimal creditMultiplier;
     private Integer supportsImage;
     private Integer supportsTool;
+
+    /**
+     * 模型参数（JSON 对象，与桌面端 modelParam 结构对齐）。
+     *
+     * <p>可扩展多个参数；为空表示由客户端按模型注册表推断。当前支持 maxInputKTokens / maxOutputKTokens（单位 K）。
+     */
+    private String modelParam;
+
     private String tags;
     private Integer sort;
     private String status;

@@ -14,6 +14,10 @@ public class ModelConfigVo {
     private String url;
     private String apiKey;
     private Boolean supportsImage;
+
+    /** 模型可调参数（容量等）；为空表示全部按模型注册表推断。 */
+    private ModelParam modelParam;
+
     private String createTime;
     private String modifyTime;
 
@@ -33,6 +37,10 @@ public class ModelConfigVo {
     public void setApiKey(String apiKey) { this.apiKey = apiKey; }
     public Boolean getSupportsImage() { return supportsImage; }
     public void setSupportsImage(Boolean supportsImage) { this.supportsImage = supportsImage; }
+
+    public ModelParam getModelParam() { return modelParam; }
+    public void setModelParam(ModelParam modelParam) { this.modelParam = modelParam; }
+
     public String getCreateTime() { return createTime; }
     public void setCreateTime(String createTime) { this.createTime = createTime; }
     public String getModifyTime() { return modifyTime; }

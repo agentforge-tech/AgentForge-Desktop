@@ -35,6 +35,10 @@ public class ContextUsageMiddleware implements IStreamingIAgentMiddleware {
     private final ServiceStreamingMiddleware streamingMiddleware;
     private final SessionLifecycleMiddleware lifecycleMiddleware;
     private final ContextTokenEstimator tokenEstimator;
+
+    /** 当前模型的上下文上限（token）；&lt;=0 表示未知，前端只展示用量不展示占比。 */
+    private final int maxContextTokens;
+
     /** memoryId -> 会话级缓存统计（跨多轮、跨多次提问累计）。 */
     private final Map<Object, SessionCacheStats> cacheStats =
             new ConcurrentHashMap<Object, SessionCacheStats>();
@@ -43,9 +47,18 @@ public class ContextUsageMiddleware implements IStreamingIAgentMiddleware {
             ServiceStreamingMiddleware streamingMiddleware,
             SessionLifecycleMiddleware lifecycleMiddleware,
             ContextTokenEstimator tokenEstimator) {
+        this(streamingMiddleware, lifecycleMiddleware, tokenEstimator, 0);
+    }
+
+    public ContextUsageMiddleware(
+            ServiceStreamingMiddleware streamingMiddleware,
+            SessionLifecycleMiddleware lifecycleMiddleware,
+            ContextTokenEstimator tokenEstimator,
+            int maxContextTokens) {
         this.streamingMiddleware = streamingMiddleware;
         this.lifecycleMiddleware = lifecycleMiddleware;
         this.tokenEstimator = tokenEstimator;
+        this.maxContextTokens = maxContextTokens;
     }
 
     @Override
@@ -98,6 +111,8 @@ public class ContextUsageMiddleware implements IStreamingIAgentMiddleware {
 
             Map<String, Object> content = new LinkedHashMap<String, Object>();
             content.put("tokens", tokens);
+            content.put("maxContextTokens", maxContextTokens);
+            content.put("contextUsedPercent", percentOf(tokens, maxContextTokens));
             content.put("cacheUsedPercent", percent);
             content.put("cachedTokens", totalCached);
             content.put("inputTokens", totalInput);
@@ -121,6 +136,15 @@ public class ContextUsageMiddleware implements IStreamingIAgentMiddleware {
     public void evictSession(Object memoryId) {
         cacheStats.remove(memoryId);
         tokenEstimator.evict(memoryId);
+    }
+
+    /** 上下文占用百分比；上限未知时返回 -1，前端据此只展示用量。 */
+    private static int percentOf(long tokens, int maxContextTokens) {
+        if (maxContextTokens <= 0) {
+            return -1;
+        }
+        int percent = (int) Math.round(tokens * 100.0 / maxContextTokens);
+        return Math.max(0, Math.min(100, percent));
     }
 
     private int resolveRound(AgentChatContext context) {

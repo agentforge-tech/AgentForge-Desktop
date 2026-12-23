@@ -47,6 +47,9 @@ public class ModelUpsertReq {
     @JsonAlias("supports_tool")
     private Integer supportsTool;
 
+    /** 模型参数 JSON 字符串：{"maxInputKTokens":362,"maxOutputKTokens":16}，为空表示按注册表推断。 */
+    private String modelParam;
+
     private String tags;
     private Integer sort;
     private String status;
