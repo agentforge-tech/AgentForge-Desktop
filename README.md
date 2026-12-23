@@ -2,7 +2,9 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-A local-first AI agent workbench for macOS and Windows. AgentForge Desktop pairs a Vue 2 + Vite + Electron shell with an embedded Spring Boot backend and a bundled JRE 8 runtime, so users can install one app, start chatting with an agent, and never touch a terminal or configure a JDK.
+A local-first AI agent workbench for macOS and Windows. One installed app bundles the Electron shell, an embedded Spring Boot backend, and a JRE 8 runtime — chat with an agent and run real tasks without touching a terminal or configuring a JDK.
+
+For teams, the same repository ships an optional management backend and an OpenAI-compatible model gateway: admins hand out built-in models, meter usage by credits, and keep upstream keys on the server.
 
 ![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-4f46e5)
 ![Electron](https://img.shields.io/badge/Electron-31-47848f)
@@ -10,34 +12,61 @@ A local-first AI agent workbench for macOS and Windows. AgentForge Desktop pairs
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-2.7-6db33f)
 ![Java](https://img.shields.io/badge/Java-8-e76f00)
 
-## Why AgentForge Desktop
+## Screenshots
 
-Most agent frameworks assume a server, a database, and a developer on call. AgentForge Desktop takes the opposite route: the whole runtime lives on the user's machine.
+**The workbench** — session history and workspace groups on the left, streaming agent runs on the right:
 
-- **Zero setup** — Electron launches the backend JAR on a free local port with a one-time token; no JDK, Maven, or database install required at runtime.
-- **Local-first by design** — conversations, memories, and configuration stay in `~/.agentforge-desktop`. SQLite replaces MySQL, and the server binds to `127.0.0.1` only.
-- **Real agent loop** — streaming reasoning, tool calls, workspace-aware execution, and cancellable runs, not a chat wrapper.
-- **One-click delivery** — build scripts assemble the JAR, JRE, and Electron app for macOS arm64/x64 and Windows x64.
+<p align="center">
+  <img src="docs/桌面版agent工作台设计实现/prd/assets/workbench-home.png" alt="AgentForge Desktop workbench" width="960">
+</p>
+
+<table>
+  <tr>
+    <td width="33%" valign="top" align="center">
+      <img src="docs/桌面版agent工作台设计实现/prd/assets/workbench-tool-call.png" alt="Agent loop with tool calls and reasoning" width="100%"><br>
+      <sub>Agent loop: live plan, tool-call cards, reasoning</sub>
+    </td>
+    <td width="33%" valign="top" align="center">
+      <img src="docs/桌面版agent工作台设计实现/prd/assets/workbench-preview.png" alt="Artifact preview panel" width="100%"><br>
+      <sub>Artifact bar with multi-tab side preview</sub>
+    </td>
+    <td width="33%" valign="top" align="center">
+      <img src="docs/桌面版agent工作台设计实现/prd/assets/manage-dashboard.png" alt="Gateway usage dashboard" width="100%"><br>
+      <sub>Control plane: usage and cost dashboard</sub>
+    </td>
+  </tr>
+</table>
+
+## Why
+
+Most agent frameworks assume a server, a database, and a developer on call. AgentForge Desktop puts the whole runtime on your machine.
+
+- **Zero setup** — bundled JRE and one-time token; no JDK, Maven, or database at runtime.
+- **Local-first** — all data stays in `~/.agentforge-desktop`; SQLite replaces MySQL, server binds to `127.0.0.1` only.
+- **Real agent loop** — streaming reasoning, tool calls, workspace-aware execution, cancellable runs. Not a chat wrapper.
+- **One-click delivery** — JAR + JRE + Electron assembled for macOS arm64/x64 and Windows x64.
 
 ## Features
 
-- **Agent workbench** — session history with pin/rename/delete, workspace groups, conversation forking, message navigation, plan/context panel, and a markdown detail pane with code highlighting and one-click copy; reopening a session restores its draft, model, workspace, resources, and permission mode.
-- **Taskized execution** — streaming with reconnect, stop/resume, in-run instructions, a running/approval/completed task board, and cron/interval scheduled tasks with per-task model/workspace, run history, and rerun.
-- **Local resources & multimodal** — insert local images, files, and folders at the cursor; images go to vision-capable models, text files are read into context, and the agent can read paths or folders with `read_resource`.
-- **Workspaces & skills** — bind a project folder per conversation, import folders by path, start chats from a workspace group, and discover/import global or workspace Skills.
-- **Safety & permissions** — `ask_user` questions, approval prompts for high-risk shell commands, resumable interrupted tool batches, and default/full-access permission modes persisted per session.
-- **Models & agents** — model CRUD and connectivity/function-call tests; an optional platform account with credit balance and merged `PLATFORM`/`LOCAL` models; agent-level model sets, defaults, and memory windows.
-- **Output & preview** — a resizable artifact preview panel with fullscreen/open-in-system/reveal/copy, plus debug and polished render modes.
-- **Local-first engineering** — hot reload for `conf/config.json` and `conf/models.json`, checksum-verified SQLite migrations, and `doctor`/build/package/verify scripts.
+- **Agent workbench** — session history with pin/rename/fork, plan & context panel, markdown with code highlighting and one-click copy.
+- **Follow-up conversations** — one session keeps full context; messages sent mid-run join the active run as course corrections.
+- **Taskized execution** — stop/resume, reconnect streaming, running/approval/completed task board, scheduled tasks with per-task model/workspace, run history, rerun, and 3-day catch-up.
+- **Local resources & multimodal** — insert images, files, and folders at the cursor; the agent reads local paths with `read_resource`.
+- **Workspaces & skills** — bind a project folder per chat; global and workspace-level Skills, workspace wins on name conflicts.
+- **Safety & permissions** — `ask_user` for open decisions, approval for high-risk shell commands, per-session default/full access modes.
+- **Models & agents** — model CRUD with connectivity tests; optional platform account merges built-in and custom models with a live credit balance.
+- **Output & preview** — multi-tab preview for Markdown/HTML/code/images/CSV/PDF with zoom, fullscreen, and reveal, persisted per session.
+- **Local-first engineering** — config hot reload, checksum-verified SQLite migrations, `doctor`/build/package/verify scripts.
 
 ## Control Plane & Model Gateway
 
-The repository also ships `agentforge-desktop-manage/`, a management backend and OpenAI-compatible gateway for shared model access:
+`agentforge-desktop-manage/` is a management backend plus OpenAI-compatible gateway for shared model access:
 
-- **Admin & access control** — JWT admin login, per-user API keys (hash only), model/channel/group CRUD, channel model mappings, built-in model pricing, credit accounts, usage logs, and runtime platform configuration.
-- **Gateway** — `/v1/models` and `/v1/chat/completions` with streaming and non-streaming responses, OpenAI/Anthropic upstream protocol adaptation, prepay → settle → refund accounting, and `request_id` idempotency.
-- **Cache-affinity routing** — each group selects channels with `PRIORITY`, `ROUND_ROBIN`, or `CACHE_STICKY`. Cache-sticky derives a stable affinity key from the user key/session/model, keeps repeated requests on the same upstream channel, persists bindings in MySQL (`af_route_affinity`), and switches on channel failure with a cooldown. New groups default to cache-sticky.
-- **Operations** — unified `[gateway][requestId=...]` start/end logs include latency, selected channel, tokens, credits, and error; channels default to a 5-minute timeout.
+- **Admin console** — users and per-user API keys (hash only), model/channel/group CRUD, pricing, credit accounts, usage logs.
+- **OpenAI-compatible gateway** — `/v1/models` and `/v1/chat/completions`, streaming and non-streaming, OpenAI/Anthropic/Xinference upstreams, prepay → settle → refund, `request_id` idempotency. Any OpenAI-style client plugs in with `baseUrl + apiKey + model`.
+- **Routing strategies** — `PRIORITY`, `ROUND_ROBIN`, or `CACHE_STICKY` (default for new groups); affinity bindings persist in MySQL (`af_route_affinity`) with failover cooldown.
+- **Metering & security** — per-call usage detail (tokens, cache ratio, credits, channel, latency); upstream keys AES-encrypted server-side, never leave the backend; client keys stored as SHA-256 only.
+- **Operations** — unified `[gateway][requestId=...]` logs with latency/channel/tokens/credits; 5-minute channel timeout default.
 
 ## Architecture
 
@@ -73,7 +102,7 @@ The repository also ships `agentforge-desktop-manage/`, a management backend and
 | Backend | Spring Boot 2.7.18, Java 8, MyBatis 2.3 |
 | Persistence | SQLite (sqlite-jdbc 3.46.x, desktop runtime); MySQL 8.0 (management backend / gateway) |
 | Agent runtime | AgentForge `agentforge-agent-core`, `agentforge-harness-agent`, `agentforge-model-registry` |
-| Model gateway | OpenAI-compatible `/v1`, OpenAI/Anthropic upstream adapters, group routing (priority / round-robin / cache-affinity) |
+| Model gateway | OpenAI-compatible `/v1`, OpenAI/Anthropic/Xinference upstream adapters, group routing (priority / round-robin / cache-affinity) |
 | Packaging | spring-boot-maven-plugin, bundled JRE 8, electron-builder |
 
 ## Repository Layout
@@ -87,14 +116,10 @@ docs/                        Design notes, local debugging guides, and packaging
 
 ## Requirements
 
-- Node.js 22+ and npm 10+
-- JDK 8 (Zulu 8 or Temurin 8 recommended)
-- Maven 3.9+
+- Node.js 22+, npm 10+, Maven 3.9+, JDK 8 (Zulu 8 / Temurin 8 recommended)
 - macOS (arm64/x64) or Windows x64
 
-The build scripts auto-detect a JDK at `/Library/Java/JavaVirtualMachines/zulu-8.jdk/Contents/Home`. Override it with `AGENTFORGE_DESKTOP_JAVA_HOME`.
-
-The first build installs the AgentForge core artifacts into the local Maven repository. The source tree is expected at `../../AgentForge`; override with `AGENTFORGE_HOME`.
+The build auto-detects a JDK at `/Library/Java/JavaVirtualMachines/zulu-8.jdk/Contents/Home` (override: `AGENTFORGE_DESKTOP_JAVA_HOME`). The first build installs AgentForge core artifacts from the source tree expected at `../../AgentForge` (override: `AGENTFORGE_HOME`).
 
 ## Getting Started
 
@@ -125,7 +150,7 @@ If Electron downloads are slow, use a mirror:
 ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/ npm install
 ```
 
-The Vite dev server runs on `127.0.0.1:1420` and proxies `/api` to `127.0.0.1:43179`. Point it elsewhere with `VITE_PROXY_TARGET`.
+The Vite dev server runs on `127.0.0.1:1420` and proxies `/api` to `127.0.0.1:43179` (override: `VITE_PROXY_TARGET`).
 
 ## Configuration and Data
 
@@ -137,9 +162,7 @@ The Vite dev server runs on `127.0.0.1:1420` and proxies `/api` to `127.0.0.1:43
 | Logs | `~/.agentforge-desktop/logs/` |
 | Workspace | `~/.agentforge-desktop/workspace/` |
 
-Override the data root with `AGENTFORGE_DESKTOP_ROOT_DIR`, or the config file with `AGENTFORGE_DESKTOP_CONFIG`. API keys can be seeded through `AGENTFORGE_DESKTOP_MODEL_API_KEY`.
-
-Existing installations are migrated automatically: a legacy `config.json` is split into `conf/config.json` and `conf/models.json`.
+Env overrides: `AGENTFORGE_DESKTOP_ROOT_DIR` (data root), `AGENTFORGE_DESKTOP_CONFIG` (config file), `AGENTFORGE_DESKTOP_MODEL_API_KEY` (seed keys). A legacy `config.json` is split automatically into `conf/config.json` and `conf/models.json`.
 
 ## Packaging
 
@@ -155,7 +178,7 @@ npm run package:mac -- --arch intel
 npm run package:win-x64
 ```
 
-macOS local packaging reuses `node_modules/electron/dist` instead of downloading Electron again. JRE locations can be overridden in `packaging.config.local.json`:
+macOS local packaging reuses `node_modules/electron/dist`. JRE locations can be overridden in `packaging.config.local.json`:
 
 ```json
 {
@@ -177,19 +200,18 @@ cd agentforge-desktop-server
 ./bin/upgrade-sqlite.sh --dry-run  # list pending scripts only
 ```
 
-The embedded migrator applies versioned SQL automatically at startup, records each script with a SHA-256 checksum, and aborts startup if an already-applied script has changed.
-
-Management backend MySQL incremental SQL lives in `agentforge-desktop-manage/agentforge-desktop-backend/sql/increment/1.0/`.
+The embedded migrator applies versioned SQL at startup, records a SHA-256 checksum per script, and aborts startup if an applied script has changed. Management backend MySQL incremental SQL lives in `agentforge-desktop-manage/agentforge-desktop-backend/sql/increment/1.0/`.
 
 ## Documentation
 
+- [Product handbook (user guide, Chinese)](docs/桌面版agent工作台设计实现/prd/AgentForge-Desktop产品文档手册（用户版）.md)
 - [Design and implementation notes](docs/桌面版agent工作台设计实现/README.md)
-- [Local resources and multimodal capabilities](docs/桌面版agent工作台设计实现/核心后端服务设计/输入框交互场景/文件上传与模态识别能力/AgentForge-Desktop本地资源输入与模态识别实现.md)
-- [Model group routing strategy](docs/桌面版agent工作台设计实现/研发文档/核心后台管理系统设计/模块/网关模块设计/模型分组请求策略优化/模型分组请求策略优化.md)
 - [Changelog](CHANGELOG.md)
-- [Local development and verification commands](docs/桌面版agent工作台设计实现/快捷命令与联调验证.md)
+- [Local development and verification commands](docs/桌面版agent工作台设计实现/研发文档/核心后端桌面工作台服务设计/快捷命令与联调验证.md)
 - [Embedded desktop startup guide](docs/桌面版agent工作台设计实现/整体快捷流程梳理/本地调试/桌面端内置启动-desktop-dev-embedded.md)
 - [Packaging for all three targets](docs/桌面版agent工作台设计实现/整体快捷流程梳理/本地调试/快捷一键打包-三端适配实现详解.md)
+- [Local resources and multimodal capabilities](docs/桌面版agent工作台设计实现/研发文档/核心后端桌面工作台服务设计/输入框交互场景/文件上传与模态识别能力/AgentForge-Desktop本地资源输入与模态识别实现.md)
+- [Model group routing strategy](docs/桌面版agent工作台设计实现/研发文档/核心后台管理系统设计/模块/网关模块设计/模型分组请求策略优化/模型分组请求策略优化.md)
 - [Unified logging](docs/桌面版agent工作台设计实现/整体快捷流程梳理/本地调试/AgentForge-Desktop日志统一管控详解.md)
 - [Startup initialization and SQLite migrations](docs/桌面版agent工作台设计实现/整体快捷流程梳理/本地调试/安装后启动初始化与SQLite增量SQL迁移详解.md)
 - [Troubleshooting: stale JVM proxy failures](docs/桌面版agent工作台设计实现/异常问题记录/01、代理关闭后Java进程全部模型请求失败：JVM代理启动时固化导致SOCKS连接拒绝.md)
