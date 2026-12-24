@@ -32,6 +32,7 @@ import java.util.HashSet;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -169,6 +170,105 @@ class GatewayRoutingRegressionTest {
             server1.stop(0);
             server2.stop(0);
         }
+    }
+
+    /**
+     * 熔断冷却可配置：gateway.channel-cooldown-ms=0 表示失败不熔断，
+     * 避免单渠道分组因请求级失败把整组打成「暂无可用渠道」。
+     */
+    @Test
+    void zeroCooldownDisablesCircuitBreaker() {
+        ChannelHealthRegistry health = new ChannelHealthRegistry();
+        ChannelSelector selector =
+                new ChannelSelector(new InMemorySessionAffinityStore(), health);
+        ReflectionTestUtils.setField(selector, "platformConfig", config("0"));
+        RouteContext ctx =
+                new RouteContext(
+                        1001L, 1L, "local-model", GroupRouteStrategy.PRIORITY, null, null, null);
+
+        RouteDecision decision = selector.select(ctx, routes(null), Collections.<Long>emptySet());
+        Long channelId = decision.getChannel().getId();
+        selector.onFailure(ctx, decision, "UPSTREAM_UNAVAILABLE", false);
+
+        assertTrue(health.isAvailable(channelId), "冷却为 0 时渠道不应被置为不可用");
+    }
+
+    /** 未注入配置时保持默认冷却（30s）：失败渠道应被熔断，避免持续打故障渠道。 */
+    @Test
+    void defaultCooldownCircuitsFailedChannel() {
+        ChannelHealthRegistry health = new ChannelHealthRegistry();
+        ChannelSelector selector =
+                new ChannelSelector(new InMemorySessionAffinityStore(), health);
+        RouteContext ctx =
+                new RouteContext(
+                        1001L, 1L, "local-model", GroupRouteStrategy.PRIORITY, null, null, null);
+
+        RouteDecision decision = selector.select(ctx, routes(null), Collections.<Long>emptySet());
+        Long channelId = decision.getChannel().getId();
+        selector.onFailure(ctx, decision, "UPSTREAM_UNAVAILABLE", false);
+
+        assertFalse(health.isAvailable(channelId), "默认应冷却 30 秒");
+    }
+
+    /** 自定义冷却时长生效：负值与非法值回退默认，不应导致渠道永久不可用。 */
+    @Test
+    void customAndInvalidCooldownFallBackToDefault() {
+        ChannelHealthRegistry health = new ChannelHealthRegistry();
+        ChannelSelector selector =
+                new ChannelSelector(new InMemorySessionAffinityStore(), health);
+        RouteContext ctx =
+                new RouteContext(
+                        1001L, 1L, "local-model", GroupRouteStrategy.PRIORITY, null, null, null);
+        ReflectionTestUtils.setField(selector, "platformConfig", config("not-a-number"));
+
+        RouteDecision decision = selector.select(ctx, routes(null), Collections.<Long>emptySet());
+        Long channelId = decision.getChannel().getId();
+        selector.onFailure(ctx, decision, "UPSTREAM_UNAVAILABLE", false);
+
+        assertFalse(health.isAvailable(channelId), "非法配置应回退默认冷却并熔断");
+    }
+
+    /** 配置类错误即使冷却开启也不熔断：密钥/模型名问题必须暴露出来而不是变成容量问题。 */
+    @Test
+    void configurationErrorNeverCircuitsChannel() {
+        ChannelHealthRegistry health = new ChannelHealthRegistry();
+        ChannelSelector selector =
+                new ChannelSelector(new InMemorySessionAffinityStore(), health);
+        ReflectionTestUtils.setField(selector, "platformConfig", config("30000"));
+        RouteContext ctx =
+                new RouteContext(
+                        1001L, 1L, "local-model", GroupRouteStrategy.PRIORITY, null, null, null);
+
+        RouteDecision decision = selector.select(ctx, routes(null), Collections.<Long>emptySet());
+        Long channelId = decision.getChannel().getId();
+        selector.onFailure(ctx, decision, "AUTHENTICATION_FAILED", true);
+
+        assertTrue(health.isAvailable(channelId), "配置类错误不参与熔断");
+    }
+
+    /** 构造仅提供指定冷却值的平台配置桩。 */
+    private static com.agentforge.backend.common.config.IPlatformConfig config(String cooldown) {
+        return new com.agentforge.backend.common.config.IPlatformConfig() {
+            @Override
+            public String get(String key, String def) {
+                return "gateway.channel-cooldown-ms".equals(key) ? cooldown : def;
+            }
+
+            @Override
+            public java.math.BigDecimal getDecimal(String key, java.math.BigDecimal def) {
+                return def;
+            }
+
+            @Override
+            public int getInt(String key, int def) {
+                return def;
+            }
+
+            @Override
+            public boolean getBool(String key, boolean def) {
+                return def;
+            }
+        };
     }
 
     private static GatewayChannelDto channel(

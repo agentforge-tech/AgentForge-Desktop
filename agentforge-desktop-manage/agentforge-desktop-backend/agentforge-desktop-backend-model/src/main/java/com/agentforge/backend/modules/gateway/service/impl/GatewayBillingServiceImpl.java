@@ -120,6 +120,17 @@ public class GatewayBillingServiceImpl implements IGatewayBillingService {
         return true;
     }
 
+    @Override
+    public void recordFailure(GatewayUsageDto usage) {
+        if (usage == null || usage.getRequestId() == null) {
+            return;
+        }
+        if (billingStore.usageExists(usage.getRequestId())) {
+            return;
+        }
+        billingStore.saveUsage(usage);
+    }
+
     /**
      * 按原始 usage 归一化 token 口径并计算积分/成本。
      * 返回待结算的内部用量记录，交给网关补齐请求上下文后入库，不直接用于接口响应。

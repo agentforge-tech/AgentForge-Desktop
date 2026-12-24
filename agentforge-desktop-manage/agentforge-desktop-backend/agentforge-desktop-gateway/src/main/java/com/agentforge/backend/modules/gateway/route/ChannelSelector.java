@@ -1,11 +1,13 @@
 package com.agentforge.backend.modules.gateway.route;
 
+import com.agentforge.backend.common.config.IPlatformConfig;
 import com.agentforge.backend.common.platform.PlatformException;
 import com.agentforge.backend.modules.gateway.domain.dto.GatewayChannelDto;
 import com.agentforge.backend.modules.gateway.domain.enums.GroupRouteStrategy;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -28,12 +30,17 @@ public class ChannelSelector {
     private static final String AFFINITY_SCOPE = "auto";
     private static final long AFFINITY_TTL_MS = 30 * 60 * 1000L;
     private static final int MAX_ATTEMPTS = 3;
-    private static final long CHANNEL_COOLDOWN_MS = 30_000L;
+    /** 默认熔断冷却 30 秒，可被 gateway.channel-cooldown-ms 覆盖；0 表示失败不熔断。 */
+    private static final long DEFAULT_CHANNEL_COOLDOWN_MS = 30_000L;
 
     private final ConcurrentHashMap<String, AtomicLong> cursors =
             new ConcurrentHashMap<String, AtomicLong>();
     private final SessionAffinityStore affinity;
     private final ChannelHealthRegistry health;
+
+    /** 运行时配置读取端口；单测未注入时回退默认冷却时长。 */
+    @Autowired(required = false)
+    private IPlatformConfig platformConfig;
 
     public ChannelSelector(SessionAffinityStore affinity, ChannelHealthRegistry health) {
         this.affinity = affinity;
@@ -42,6 +49,23 @@ public class ChannelSelector {
 
     public static int maxAttempts() {
         return MAX_ATTEMPTS;
+    }
+
+    /** 当前熔断冷却时长（毫秒）；0 = 关闭熔断，负值按默认值处理。 */
+    long channelCooldownMs() {
+        if (platformConfig == null) {
+            return DEFAULT_CHANNEL_COOLDOWN_MS;
+        }
+        try {
+            String raw = platformConfig.get("gateway.channel-cooldown-ms", null);
+            if (raw == null || raw.trim().isEmpty()) {
+                return DEFAULT_CHANNEL_COOLDOWN_MS;
+            }
+            long parsed = Long.parseLong(raw.trim());
+            return parsed < 0 ? DEFAULT_CHANNEL_COOLDOWN_MS : parsed;
+        } catch (Exception e) {
+            return DEFAULT_CHANNEL_COOLDOWN_MS;
+        }
     }
 
     public RouteDecision select(
@@ -117,21 +141,28 @@ public class ChannelSelector {
             RouteContext ctx, RouteDecision decision, String reason, boolean configurationError) {
         // 配置类错误不熔断：否则下一次请求会变成「暂无可用渠道」，
         // 把可定位的配置问题掩盖成容量问题。
-        if (!configurationError) {
-            health.onFailure(decision.getChannel().getId(), CHANNEL_COOLDOWN_MS);
+        // 请求级错误（上下文超限/流内 INVALID_RESPONSE）同样不熔断：渠道本身是健康的，
+        // 失败源于本次请求内容，熔断反而会把问题放大成整组不可用。
+        long cooldownMs = channelCooldownMs();
+        if (!configurationError && cooldownMs > 0) {
+            health.onFailure(decision.getChannel().getId(), cooldownMs);
         }
         // 亲和绑定仍需解除：配置错了也应切断粘性，避免同一会话持续命中错误渠道。
         if (decision.getAffinityKey() != null) {
             affinity.removeIfBound(decision.getAffinityKey(), decision.getChannel().getId());
         }
+        boolean circuit = !configurationError && cooldownMs > 0;
         LOGGER.warn(
-                GW_LOG_PREFIX + "route.failover userId={} groupId={} modelCode={} channelId={} reason={}",
+                GW_LOG_PREFIX
+                        + "route.failover userId={} groupId={} modelCode={} channelId={} reason={} circuit={} cooldownMs={}",
                 ctx.getRequestId(),
                 ctx.getUserId(),
                 ctx.getGroupId(),
                 ctx.getModelCode(),
                 decision.getChannel().getId(),
-                reason);
+                reason,
+                circuit,
+                circuit ? cooldownMs : 0);
     }
 
     private void logSelect(

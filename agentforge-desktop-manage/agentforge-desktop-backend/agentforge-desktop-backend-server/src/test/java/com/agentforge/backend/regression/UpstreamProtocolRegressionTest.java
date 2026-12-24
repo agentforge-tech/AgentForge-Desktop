@@ -330,4 +330,115 @@ class UpstreamProtocolRegressionTest {
         assertFalse(Reason.INCOMPLETE_STREAM.isConfigurationError());
         assertFalse(Reason.GATEWAY_FAILURE.isConfigurationError());
     }
+
+    /**
+     * 请求级错误不参与熔断。
+     *
+     * <p>线上事故：会话上下文超过上游 n_ctx，Xinference 返回 200 + 流内 error（判为 INVALID_RESPONSE），
+     * 唯一渠道被熔断 30 秒，期间整组 503「暂无可用渠道」——渠道本身是健康的。
+     */
+    @Test
+    void shouldTreatRequestScopedErrorsAsNonCircuitBreaking() {
+        assertTrue(Reason.CONTEXT_TOO_LONG.isRequestScopedError());
+        assertTrue(Reason.INVALID_RESPONSE.isRequestScopedError());
+        assertFalse(Reason.CONTEXT_TOO_LONG.isConfigurationError());
+        assertFalse(Reason.INVALID_RESPONSE.isConfigurationError());
+    }
+
+    /** 熔断判定：配置错误与请求级错误都不熔断，渠道级故障必须熔断。 */
+    @Test
+    void shouldCircuitOnlyOnChannelLevelFailures() {
+        assertFalse(
+                new GatewayUpstreamException("req-c1", 401, Reason.AUTHENTICATION_FAILED)
+                        .shouldCircuitChannel());
+        assertFalse(
+                new GatewayUpstreamException("req-c2", 200, Reason.CONTEXT_TOO_LONG)
+                        .shouldCircuitChannel());
+        assertFalse(
+                new GatewayUpstreamException("req-c3", 200, Reason.INVALID_RESPONSE)
+                        .shouldCircuitChannel());
+        assertTrue(
+                new GatewayUpstreamException("req-c4", 503, Reason.UPSTREAM_UNAVAILABLE)
+                        .shouldCircuitChannel());
+        assertTrue(
+                new GatewayUpstreamException("req-c5", null, Reason.CONNECTION_FAILED)
+                        .shouldCircuitChannel());
+    }
+
+    /** 上游响应片段自动压缩换行并截断，避免日志与 log_info 膨胀。 */
+    @Test
+    void shouldTruncateAndCompactUpstreamSnapshot() {
+        StringBuilder huge = new StringBuilder();
+        for (int i = 0; i < 5000; i++) {
+            huge.append(i % 2 == 0 ? "x" : "\n");
+        }
+        GatewayUpstreamException exception =
+                new GatewayUpstreamException("req-s1", 500, Reason.UPSTREAM_UNAVAILABLE);
+        assertNull(exception.upstreamSnapshot());
+        exception.withUpstreamSnapshot(huge.toString());
+        String snapshot = exception.upstreamSnapshot();
+        assertNotNull(snapshot);
+        assertFalse(snapshot.contains("\n"));
+        assertTrue(snapshot.endsWith("...(truncated)"));
+        assertTrue(snapshot.length() <= 2048 + "...(truncated)".length());
+
+        // 空值安全：null 快照不影响已有快照与后续判定
+        assertNull(
+                new GatewayUpstreamException("req-s2", 500, Reason.UPSTREAM_UNAVAILABLE)
+                        .withUpstreamSnapshot(null)
+                        .upstreamSnapshot());
+    }
+
+    /** HTTP 错误响应保留响应体快照，同时仍能识别嵌套 error 结构里的错误原因。 */
+    @Test
+    void shouldKeepSnapshotAndReasonFromHttpErrorBody() throws Exception {
+        byte[] body =
+                ("{\"error\":{\"message\":\"context length exceeded\","
+                                + "\"type\":\"invalid_request_error\","
+                                + "\"code\":\"context_length_exceeded\"}}")
+                        .getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        GatewayUpstreamException exception =
+                GatewayUpstreamException.http(
+                        "req-h1", 400, new java.io.ByteArrayInputStream(body), JSON);
+        assertEquals(Reason.CONTEXT_TOO_LONG, reasonOf(exception));
+        assertEquals(Integer.valueOf(400), exception.upstreamStatus());
+        assertTrue(exception.upstreamSnapshot().contains("context length exceeded"));
+        assertFalse(exception.shouldCircuitChannel());
+        assertFalse(exception.isConfigurationError());
+    }
+
+    /** 协议错误（流内 error 帧）保留原始帧，便于定位上游故障。 */
+    @Test
+    void shouldKeepSnapshotFromProtocolErrorBody() throws Exception {
+        JsonNode frame =
+                JSON.readTree(
+                        "{\"error\":{\"message\":\"context window full\","
+                                + "\"code\":\"context_length_exceeded\"}}");
+        GatewayUpstreamException exception =
+                GatewayUpstreamException.protocol("req-p1", frame);
+        assertEquals(Reason.CONTEXT_TOO_LONG, reasonOf(exception));
+        assertNull(exception.upstreamStatus());
+        assertTrue(exception.upstreamSnapshot().contains("context window full"));
+        assertFalse(exception.shouldCircuitChannel());
+    }
+
+    /** 无 error 节点的协议错误按 INVALID_RESPONSE 处理，且同样不熔断。 */
+    @Test
+    void shouldFallbackToInvalidResponseForUnknownProtocolError() throws Exception {
+        JsonNode frame = JSON.readTree("{\"type\":\"error\",\"message\":\"bad frame\"}");
+        GatewayUpstreamException exception = GatewayUpstreamException.protocol("req-p2", frame);
+        assertEquals(Reason.INVALID_RESPONSE, reasonOf(exception));
+        assertTrue(exception.isRequestScopedError());
+        assertFalse(exception.shouldCircuitChannel());
+        assertNotNull(exception.upstreamSnapshot());
+    }
+
+    private static Reason reasonOf(GatewayUpstreamException exception) {
+        for (Reason reason : Reason.values()) {
+            if (reason.name().equals(exception.reasonName())) {
+                return reason;
+            }
+        }
+        return null;
+    }
 }

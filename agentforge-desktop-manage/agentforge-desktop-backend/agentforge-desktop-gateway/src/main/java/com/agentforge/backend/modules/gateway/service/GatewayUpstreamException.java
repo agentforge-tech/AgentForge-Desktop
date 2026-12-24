@@ -15,20 +15,58 @@ import java.util.Map;
 
 /** 上游失败的安全诊断。只返回识别后的原因，不回传原始响应。 */
 public final class GatewayUpstreamException extends PlatformException {
+    /** 上游响应片段截断上限，避免日志与落库膨胀。 */
+    static final int UPSTREAM_SNAPSHOT_MAX = 2048;
+
     private final String requestId;
     private final Integer upstreamStatus;
     private final Reason reason;
+    /** 上游原始响应片段（截断），用于失败排查；成功请求不填充。 */
+    private String upstreamSnapshot;
 
-    GatewayUpstreamException(String requestId, Integer upstreamStatus, Reason reason) {
+    public GatewayUpstreamException(String requestId, Integer upstreamStatus, Reason reason) {
         super(502, "UPSTREAM_ERROR", reason.message);
         this.requestId = requestId;
         this.upstreamStatus = upstreamStatus;
         this.reason = reason;
     }
 
+    /** 附加上游响应片段（自动截断），用于日志与用量明细落库。 */
+    public GatewayUpstreamException withUpstreamSnapshot(String snapshot) {
+        if (snapshot == null) {
+            return this;
+        }
+        String compact = snapshot.replace('\n', ' ').replace('\r', ' ').trim();
+        this.upstreamSnapshot =
+                compact.length() > UPSTREAM_SNAPSHOT_MAX
+                        ? compact.substring(0, UPSTREAM_SNAPSHOT_MAX) + "...(truncated)"
+                        : compact;
+        return this;
+    }
+
+    /** 上游响应片段，可能为 null。 */
+    public String upstreamSnapshot() {
+        return upstreamSnapshot;
+    }
+
+    /** 上游 HTTP 状态码，可能为 null（流内错误/连接失败时）。 */
+    public Integer upstreamStatus() {
+        return upstreamStatus;
+    }
+
     /** 是否为渠道配置错误（不参与熔断）。 */
     public boolean isConfigurationError() {
         return reason.isConfigurationError();
+    }
+
+    /** 是否为请求级错误（不参与熔断）：失败源于本次请求，渠道本身健康。 */
+    public boolean isRequestScopedError() {
+        return reason.isRequestScopedError();
+    }
+
+    /** 是否应触发渠道健康度熔断：配置错误与请求级错误均不应熔断。 */
+    public boolean shouldCircuitChannel() {
+        return !reason.isConfigurationError() && !reason.isRequestScopedError();
     }
 
     /** 是否值得换一个健康渠道重试。 */
@@ -56,17 +94,28 @@ public final class GatewayUpstreamException extends PlatformException {
         return reason.name();
     }
 
-    static GatewayUpstreamException http(String requestId, int status, InputStream body, ObjectMapper json) {
-        Reason reason = providerReason(readError(body, json));
-        return new GatewayUpstreamException(requestId, status, reason == null ? httpReason(status) : reason);
+    public static GatewayUpstreamException http(String requestId, int status, InputStream body, ObjectMapper json) {
+        JsonNode errorNode = readError(body, json);
+        Reason reason = providerReason(errorNode);
+        GatewayUpstreamException exception =
+                new GatewayUpstreamException(requestId, status, reason == null ? httpReason(status) : reason);
+        if (errorNode != null) {
+            exception.withUpstreamSnapshot(errorNode.toString());
+        }
+        return exception;
     }
 
-    static GatewayUpstreamException protocol(String requestId, JsonNode body) {
+    public static GatewayUpstreamException protocol(String requestId, JsonNode body) {
         Reason reason = providerReason(body == null ? null : body.get("error"));
-        return new GatewayUpstreamException(requestId, null, reason == null ? Reason.INVALID_RESPONSE : reason);
+        GatewayUpstreamException exception =
+                new GatewayUpstreamException(requestId, null, reason == null ? Reason.INVALID_RESPONSE : reason);
+        if (body != null) {
+            exception.withUpstreamSnapshot(body.toString());
+        }
+        return exception;
     }
 
-    static GatewayUpstreamException unexpected(String requestId, Exception error, boolean deadlineExceeded) {
+    public static GatewayUpstreamException unexpected(String requestId, Exception error, boolean deadlineExceeded) {
         Reason reason = Reason.GATEWAY_FAILURE;
         if (error instanceof SocketTimeoutException || deadlineExceeded && error instanceof IOException) {
             reason = Reason.TIMEOUT;
@@ -103,7 +152,7 @@ public final class GatewayUpstreamException extends PlatformException {
                 length += read;
             }
             JsonNode parsed = json.readTree(buffer, 0, length);
-            return parsed == null ? null : parsed.get("error");
+            return parsed;
         } catch (IOException ignored) {
             return null;
         }
@@ -111,6 +160,9 @@ public final class GatewayUpstreamException extends PlatformException {
 
     private static Reason providerReason(JsonNode error) {
         if (error == null) return null;
+        if (error.has("error")) {
+            error = error.path("error");
+        }
         Reason code = providerReason(error.path("code").asText());
         return code == null ? providerReason(error.path("type").asText()) : code;
     }
@@ -182,6 +234,26 @@ public final class GatewayUpstreamException extends PlatformException {
                 case MODEL_NOT_FOUND:
                 case ENDPOINT_OR_MODEL_NOT_FOUND:
                 case INVALID_REQUEST:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        /**
+         * 是否属于「请求级错误」：失败源于本次请求本身（上下文超限、请求内容触发上游报错），
+         * 换一个用户/换一段内容依然可能成功，渠道服务本身是健康的。
+         *
+         * <p>典型线上事故：会话上下文超过上游 llama.cpp n_ctx，上游返回 HTTP 200 +
+         * 流式帧内 error（Xinference/llama.cpp 的表现方式）。若把这类错误当渠道故障熔断，
+         * 单渠道分组会整组 503「暂无可用渠道」，把可定位的请求问题放大成全局不可用。
+         *
+         * @return true 表示属于请求级错误，不参与健康度熔断
+         */
+        public boolean isRequestScopedError() {
+            switch (this) {
+                case CONTEXT_TOO_LONG:
+                case INVALID_RESPONSE:
                     return true;
                 default:
                     return false;

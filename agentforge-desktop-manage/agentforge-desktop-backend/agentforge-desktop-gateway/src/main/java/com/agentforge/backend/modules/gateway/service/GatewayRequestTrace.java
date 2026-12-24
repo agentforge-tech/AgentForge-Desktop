@@ -20,6 +20,8 @@ public final class GatewayRequestTrace {
     private String status = "FAILED";
     private String error;
     private int attempt;
+    /** 失败详情：reason/attempts/上游快照，随请求结束日志输出。 */
+    private String logInfo;
 
     public GatewayRequestTrace(String requestId, long startedAt, long userId) {
         this.requestId = requestId;
@@ -133,5 +135,13 @@ public final class GatewayRequestTrace {
 
     public void setAttempt(int attempt) {
         this.attempt = attempt;
+    }
+
+    public String getLogInfo() {
+        return logInfo;
+    }
+
+    public void setLogInfo(String logInfo) {
+        this.logInfo = logInfo;
     }
 }

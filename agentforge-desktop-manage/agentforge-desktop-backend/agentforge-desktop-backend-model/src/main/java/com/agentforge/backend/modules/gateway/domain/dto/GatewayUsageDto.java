@@ -32,4 +32,6 @@ public class GatewayUsageDto {
     private Integer stream;
     private String upstreamRequestId;
     private String errorMsg;
+    /** 失败详情：原因、尝试次数、上游响应片段等，用于用量监控排查。 */
+    private String logInfo;
 }

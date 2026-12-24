@@ -13,6 +13,7 @@ import com.agentforge.backend.modules.gateway.domain.dto.GatewayModelDto;
 import com.agentforge.backend.modules.gateway.domain.dto.GatewayGroupDto;
 import com.agentforge.backend.modules.gateway.domain.dto.GatewayUsageDto;
 import com.agentforge.backend.modules.gateway.domain.dto.GatewayReservation;
+import com.agentforge.backend.modules.gateway.service.GatewayUpstreamException;
 import com.agentforge.backend.modules.gateway.service.GatewayService;
 import com.agentforge.backend.modules.gateway.service.IGatewayBillingService;
 import com.agentforge.backend.modules.gateway.service.IGatewayModelService;
@@ -45,6 +46,7 @@ import com.agentforge.backend.modules.usage.dao.UsageLogDao;
 import com.agentforge.backend.modules.usage.domain.dto.UsageDetailDto;
 import com.agentforge.backend.modules.usage.domain.pojo.UsageLogPojo;
 import com.agentforge.backend.modules.usage.domain.req.UsageQueryReq;
+import com.agentforge.backend.modules.usage.domain.vo.UsageVo;
 import com.agentforge.backend.modules.usage.service.impl.UsageServiceImpl;
 import com.agentforge.backend.modules.user.dao.UserDao;
 import com.agentforge.backend.modules.user.domain.pojo.UserPojo;
@@ -279,6 +281,25 @@ class ModuleServicesRegressionTest {
         assertTrue(csv.contains("\"a\"\"b\""));
     }
 
+    /** 用量列表需透出失败请求的 logInfo 与状态，供前端「查看日志」展示。 */
+    @Test
+    void usagePageExposesFailureLogInfoAndStatus() {
+        UsageLogDao logs = mock(UsageLogDao.class);
+        UsageServiceImpl service = new UsageServiceImpl();
+        ReflectionTestUtils.setField(service, "usageLogDao", logs);
+        UsageDetailDto row = new UsageDetailDto();
+        row.setRequestId("request-failed");
+        row.setStatus("FAILED");
+        row.setErrorMsg("CONTEXT_TOO_LONG");
+        row.setLogInfo("reason=CONTEXT_TOO_LONG; attempts=1; upstreamStatus=400");
+        when(logs.getPageCount(any())).thenReturn(1);
+        when(logs.selectPageList(any())).thenReturn(Collections.singletonList(row));
+        UsageVo vo = service.page(new UsageQueryReq()).getData().get(0);
+        assertEquals("FAILED", vo.getStatus());
+        assertEquals("CONTEXT_TOO_LONG", vo.getErrorMsg());
+        assertEquals("reason=CONTEXT_TOO_LONG; attempts=1; upstreamStatus=400", vo.getLogInfo());
+    }
+
     @Test
     void gatewayStreamRewritesPublicModelAndRequiresCompletionMarker() throws Exception {
         GatewayService gateway = new GatewayService();
@@ -350,6 +371,200 @@ class ModuleServicesRegressionTest {
         } finally {
             upstream.stop(0);
         }
+    }
+
+
+    /**
+     * 失败请求也要落用量明细：status=FAILED、保留上游响应快照、不扣积分且仍退款。
+     *
+     * <p>修复前失败请求只留在日志里，用量监控看不到失败记录，无法按 requestId 追溯上游返回内容。
+     */
+    @Test
+    void gatewayFailureRecordsFailedUsageWithUpstreamSnapshot() throws Exception {
+        byte[] errorBody =
+                "{\"error\":{\"message\":\"context length exceeded\",\"type\":\"invalid_request_error\",\"code\":\"context_length_exceeded\"}}"
+                        .getBytes(StandardCharsets.UTF_8);
+        HttpServer upstream = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        upstream.createContext(
+                "/v1/chat/completions",
+                exchange -> {
+                    exchange.sendResponseHeaders(400, errorBody.length);
+                    try (java.io.OutputStream out = exchange.getResponseBody()) {
+                        out.write(errorBody);
+                    }
+                });
+        upstream.start();
+        try {
+            GatewayService gateway = new GatewayService();
+            IGatewayModelService models = mock(IGatewayModelService.class);
+            IGatewayBillingService billing = mock(IGatewayBillingService.class);
+            ReflectionTestUtils.setField(gateway, "json", json);
+            ReflectionTestUtils.setField(gateway, "modelService", models);
+            ReflectionTestUtils.setField(gateway, "billingService", billing);
+            ReflectionTestUtils.setField(
+                    gateway,
+                    "channelSelector",
+                    new ChannelSelector(
+                            new InMemorySessionAffinityStore(), new ChannelHealthRegistry()));
+
+            GatewayModelDto model = new GatewayModelDto();
+            model.setId(10L);
+            model.setGroupId(3L);
+            model.setFree(0);
+            model.setCreditMultiplier(BigDecimal.ONE);
+            GatewayGroupDto group = new GatewayGroupDto();
+            group.setId(3L);
+            group.setStrategy(GroupRouteStrategy.PRIORITY.getCode());
+            GatewayChannelDto channel = new GatewayChannelDto();
+            channel.setId(7L);
+            channel.setBaseUrl("http://127.0.0.1:" + upstream.getAddress().getPort());
+            channel.setProtocol("OPENAI");
+            channel.setUpstreamModelName("private-model");
+            channel.setTimeoutMs(3000);
+            when(models.findActive("public-model")).thenReturn(model);
+            when(models.group(3L)).thenReturn(group);
+            when(models.routes(model)).thenReturn(Collections.singletonList(channel));
+            when(models.decryptChannelKey(any())).thenReturn("test-credential");
+            when(billing.credits(anyLong(), eq(model))).thenReturn(BigDecimal.ONE);
+            GatewayReservation reservation = new GatewayReservation(1L, BigDecimal.ONE, false);
+            when(billing.reserve(eq(1L), any(BigDecimal.class), eq(false))).thenReturn(reservation);
+
+            ObjectNode request =
+                    json.createObjectNode().put("model", "public-model").put("stream", false);
+            request.putArray("messages").addObject().put("role", "user").put("content", "test");
+            MockHttpServletResponse response = new MockHttpServletResponse();
+            assertThrows(
+                    PlatformException.class,
+                    () ->
+                            gateway.chat(
+                                    1L,
+                                    request,
+                                    new MockHttpServletRequest("POST", "/v1/chat/completions"),
+                                    response));
+
+            ArgumentCaptor<GatewayUsageDto> failed = ArgumentCaptor.forClass(GatewayUsageDto.class);
+            verify(billing).recordFailure(failed.capture());
+            GatewayUsageDto usage = failed.getValue();
+            assertEquals("FAILED", usage.getStatus());
+            assertEquals("CONTEXT_TOO_LONG", usage.getErrorMsg());
+            assertEquals(Integer.valueOf(400), usage.getHttpStatus());
+            assertEquals(0, usage.getCredits().signum());
+            assertEquals(0, usage.getCreditsCharged().signum());
+            assertEquals(0, usage.getOutputTokens().intValue());
+            assertTrue(usage.getInputTokens() > 0, "失败也应记录估算输入 token");
+            String logInfo = usage.getLogInfo();
+            assertNotNull(logInfo);
+            assertTrue(logInfo.contains("reason=CONTEXT_TOO_LONG"));
+            assertTrue(logInfo.contains("attempts=1"));
+            assertTrue(logInfo.contains("upstreamStatus=400"));
+            assertTrue(logInfo.contains("context length exceeded"));
+            verify(billing).refund(reservation);
+            verify(billing, never()).settle(any(), any());
+        } finally {
+            upstream.stop(0);
+        }
+    }
+
+    /** 流内 error 帧同样带快照：请求级错误不应被误判成渠道故障。 */
+    @Test
+    void gatewayStreamErrorFrameCarriesUpstreamSnapshot() {
+        GatewayService gateway = new GatewayService();
+        ReflectionTestUtils.setField(gateway, "json", json);
+        String frame =
+                "data: {\"error\":{\"message\":\"context window full\",\"code\":\"context_length_exceeded\"}}\n\n";
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        GatewayUpstreamException failure =
+                assertThrows(
+                        GatewayUpstreamException.class,
+                        () ->
+                                ReflectionTestUtils.invokeMethod(
+                                        gateway,
+                                        "stream",
+                                        stream(frame),
+                                        response,
+                                        UpstreamProtocols.of("OPENAI"),
+                                        "public-model",
+                                        "request-err"));
+        assertEquals("CONTEXT_TOO_LONG", failure.reasonName());
+        assertNotNull(failure.upstreamSnapshot());
+        assertTrue(failure.upstreamSnapshot().contains("context window full"));
+        assertFalse(failure.shouldCircuitChannel());
+    }
+
+    /** 失败用量落库幂等且绝不扣费：重复 requestId 跳过，不写积分流水。 */
+    @Test
+    void recordFailureIsIdempotentAndNeverCharges() {
+        UserCreditDao accounts = mock(UserCreditDao.class);
+        UsageLogDao logs = mock(UsageLogDao.class);
+        ICreditService credits = mock(ICreditService.class);
+        GatewayBillingServiceImpl billing = new GatewayBillingServiceImpl();
+        GatewayBillingStoreImpl store = new GatewayBillingStoreImpl();
+        ReflectionTestUtils.setField(store, "userCreditDao", accounts);
+        ReflectionTestUtils.setField(store, "usageLogDao", logs);
+        ReflectionTestUtils.setField(store, "creditService", credits);
+        ReflectionTestUtils.setField(billing, "billingStore", store);
+
+        GatewayUsageDto usage = new GatewayUsageDto();
+        usage.setRequestId("request-failed");
+        usage.setStatus("FAILED");
+        usage.setLogInfo("reason=CONTEXT_TOO_LONG; attempts=1");
+        billing.recordFailure(usage);
+        ArgumentCaptor<UsageLogPojo> persisted = ArgumentCaptor.forClass(UsageLogPojo.class);
+        verify(logs, times(1)).insert(persisted.capture());
+        assertEquals("FAILED", persisted.getValue().getStatus());
+        assertEquals("reason=CONTEXT_TOO_LONG; attempts=1", persisted.getValue().getLogInfo());
+
+        when(logs.selectByRequestId("request-failed")).thenReturn(new UsageLogPojo());
+        billing.recordFailure(usage);
+        verify(logs, times(1)).insert(any(UsageLogPojo.class));
+        verifyNoInteractions(credits);
+        verify(accounts, never()).changeBalance(anyLong(), any());
+        billing.recordFailure(null);
+        billing.recordFailure(new GatewayUsageDto());
+    }
+
+    /** 冷却时长 0 表示不熔断，后台保存应允许；积分兑换率仍必须为正数。 */
+    @Test
+    void systemConfigAllowsZeroOnlyForCooldownKey() {
+        com.agentforge.backend.modules.config.dao.SystemConfigDao configDao =
+                mock(com.agentforge.backend.modules.config.dao.SystemConfigDao.class);
+        com.agentforge.backend.modules.config.service.impl.SystemConfigServiceImpl service =
+                new com.agentforge.backend.modules.config.service.impl.SystemConfigServiceImpl();
+        ReflectionTestUtils.setField(service, "systemConfigDao", configDao);
+        ReflectionTestUtils.setField(
+                service,
+                "platformConfigProvider",
+                mock(
+                        com.agentforge.backend.modules.config.support.PlatformConfigProvider
+                                .class));
+
+        com.agentforge.backend.modules.config.domain.pojo.SystemConfigPojo cooldown =
+                new com.agentforge.backend.modules.config.domain.pojo.SystemConfigPojo();
+        cooldown.setConfigKey("gateway.channel-cooldown-ms");
+        cooldown.setValueType("NUMBER");
+        when(configDao.selectByKey("gateway.channel-cooldown-ms")).thenReturn(cooldown);
+
+        com.agentforge.backend.modules.config.domain.req.SystemConfigUpdateReq req =
+                new com.agentforge.backend.modules.config.domain.req.SystemConfigUpdateReq();
+        req.setConfigKey("gateway.channel-cooldown-ms");
+        req.setConfigValue("0");
+        service.update(req);
+        assertEquals("0", cooldown.getConfigValue());
+        verify(configDao).updateById(cooldown);
+
+        req.setConfigValue("-1");
+        assertThrows(PlatformException.class, () -> service.update(req));
+
+        com.agentforge.backend.modules.config.domain.pojo.SystemConfigPojo rate =
+                new com.agentforge.backend.modules.config.domain.pojo.SystemConfigPojo();
+        rate.setConfigKey("platform.tokens-per-credit");
+        rate.setValueType("NUMBER");
+        when(configDao.selectByKey("platform.tokens-per-credit")).thenReturn(rate);
+        com.agentforge.backend.modules.config.domain.req.SystemConfigUpdateReq zeroRate =
+                new com.agentforge.backend.modules.config.domain.req.SystemConfigUpdateReq();
+        zeroRate.setConfigKey("platform.tokens-per-credit");
+        zeroRate.setConfigValue("0");
+        assertThrows(PlatformException.class, () -> service.update(zeroRate));
     }
 
     /**

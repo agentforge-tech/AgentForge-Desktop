@@ -36,6 +36,8 @@ public class UsageVo {
     private Integer stream;
     private String upstreamRequestId;
     private String errorMsg;
+    /** 失败详情快照：reason/attempts/upstreamSnapshot，供用量监控查看。 */
+    private String logInfo;
     private Date createTime;
     private String username;
     private String channelName;

@@ -3,7 +3,7 @@
     <header class="page-heading">
       <div>
         <h1>用量明细</h1>
-        <p>仅记录成功完成的请求。时间范围为北京时间，结束时间不包含在内。</p>
+        <p>成功与失败请求均会记录；失败请求的详情可通过「查看日志」追溯。时间范围为北京时间，结束时间不包含在内。</p>
       </div>
     </header>
     <usage-filters @change="filter">
@@ -19,7 +19,25 @@
         show-overflow-tooltip
       >
         <template slot-scope="{ row }">
-          {{ formatCell(row, c[0]) }}
+          <span
+            v-if="c[0] === 'status'"
+            :class="row.status === 'FAILED' ? 'usage-status-failed' : ''"
+          >
+            {{ formatCell(row, c[0]) }}
+          </span>
+          <span v-else>{{ formatCell(row, c[0]) }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="失败详情" width="110" fixed="right">
+        <template slot-scope="{ row }">
+          <el-button
+            v-if="row.status === 'FAILED'"
+            type="text"
+            size="small"
+            @click="showFailureLog(row)"
+          >
+            查看日志
+          </el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -30,6 +48,25 @@
       layout="total, prev, pager, next"
       @current-change="load"
     />
+
+    <el-dialog
+      title="异常日志详情"
+      :visible.sync="failureLogVisible"
+      width="720px"
+      top="8vh"
+    >
+      <div v-if="failureLogRow" class="failure-log">
+        <div class="failure-log-meta">
+          <span>请求号：{{ failureLogRow.requestId }}</span>
+          <span>时间：{{ failureLogRow.createTime }}</span>
+          <span>状态：{{ failureLogRow.status }}</span>
+          <span v-if="failureLogRow.modelCode">模型：{{ failureLogRow.modelCode }}</span>
+          <span v-if="failureLogRow.channelName">渠道：{{ failureLogRow.channelName }}</span>
+          <span v-if="failureLogRow.errorMsg">原因：{{ failureLogRow.errorMsg }}</span>
+        </div>
+        <pre class="failure-log-content">{{ parseFailureLogInfo(failureLogRow.logInfo) }}</pre>
+      </div>
+    </el-dialog>
   </section>
 </template>
 <script>
@@ -45,6 +82,8 @@ export default {
     loading: false,
     exporting: false,
     params: {},
+    failureLogVisible: false,
+    failureLogRow: null,
     columns: [
       ["createTime", "时间", 185],
       ["username", "账号"],
@@ -66,6 +105,19 @@ export default {
   }),
   methods: {
     /** 缓存命中列补充百分比：命中 token / 输入 token，无输入时显示 —。 */
+    showFailureLog(row) {
+      this.failureLogRow = row;
+      this.failureLogVisible = true;
+    },
+    /** log_info 为分号分隔的 key=value 串，转成可读多行文本。 */
+    parseFailureLogInfo(logInfo) {
+      if (!logInfo) return "暂无失败详情（该记录无 log_info，可能为旧记录）";
+      return String(logInfo)
+        .split("; ")
+        .filter(Boolean)
+        .map((kv) => (kv.includes("=") ? kv.replace("=", "：") : kv))
+        .join("\n");
+    },
     formatCell(row, key) {
       const value = row[key];
       if (key === "cachedTokens") {
@@ -122,3 +174,37 @@ export default {
   },
 };
 </script>
+
+<style scoped>
+.usage-status-failed {
+  color: #f56c6c;
+  font-weight: 600;
+}
+
+.failure-log-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-bottom: 12px;
+  color: #606266;
+  font-size: 13px;
+}
+
+.failure-log-meta span {
+  white-space: nowrap;
+}
+
+.failure-log-content {
+  margin: 0;
+  padding: 12px;
+  background: #f5f7fa;
+  border-radius: 4px;
+  color: #303133;
+  font-size: 13px;
+  line-height: 1.8;
+  max-height: 50vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+</style>

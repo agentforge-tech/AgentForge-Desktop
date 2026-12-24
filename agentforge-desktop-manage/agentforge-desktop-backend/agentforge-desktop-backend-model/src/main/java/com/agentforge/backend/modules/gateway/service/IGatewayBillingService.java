@@ -21,6 +21,11 @@ public interface IGatewayBillingService {
     /** 按请求号幂等结算并写入流水，重复结算返回 false。 */
     boolean settle(GatewayReservation reservation, GatewayUsageDto usage);
 
+    /**
+     * 记录失败请求的用量明细（不扣积分，幂等）：status=FAILED，用于用量监控展示失败原因。
+     */
+    void recordFailure(GatewayUsageDto usage);
+
     /** 归一化上游 usage，缺失时使用估算值，结果不直接对客户端公开。 */
     GatewayUsageDto metering(GatewayModelDto model, Map<String, Object> raw,
                             int estimatedInput, int estimatedOutput);

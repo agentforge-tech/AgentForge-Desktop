@@ -115,12 +115,22 @@ public class GatewayService {
             trace.setStream(req.path("stream").asBoolean(false));
         }
         response.setHeader("X-Request-Id", requestId);
+        int estimatedInput =
+                req == null || req.path("messages") == null
+                        ? 0
+                        : TokenUtil.estimate(
+                                req.path("messages").toString().length()
+                                        + req.path("tools").toString().length());
         LOGGER.info(
-                GW_LOG_PREFIX + "request.start userId={} model={} stream={}",
+                GW_LOG_PREFIX
+                        + "request.start userId={} model={} stream={} messages={} tools={} estInputTokens={}",
                 requestId,
                 userId,
                 trace.getModel(),
-                trace.isStream());
+                trace.isStream(),
+                req == null || req.path("messages") == null ? 0 : req.path("messages").size(),
+                req == null || !req.path("tools").isArray() ? 0 : req.path("tools").size(),
+                estimatedInput);
         try {
             doChat(userId, req, request, response, trace);
         } catch (Exception e) {
@@ -131,7 +141,7 @@ public class GatewayService {
         } finally {
             LOGGER.info(
                     GW_LOG_PREFIX
-                            + "request.end userId={} model={} groupId={} channelId={} stream={} status={} elapsedMs={} attempts={} httpStatus={} inputTokens={} outputTokens={} cachedTokens={} credits={} error={}",
+                            + "request.end userId={} model={} groupId={} channelId={} stream={} status={} elapsedMs={} attempts={} httpStatus={} inputTokens={} outputTokens={} cachedTokens={} credits={} error={} logInfo={}",
                     requestId,
                     userId,
                     trace.getModel(),
@@ -146,7 +156,8 @@ public class GatewayService {
                     trace.getOutputTokens(),
                     trace.getCachedTokens(),
                     trace.getCredits(),
-                    trace.getError());
+                    trace.getError(),
+                    trace.getLogInfo());
         }
     }
 
@@ -390,7 +401,7 @@ public class GatewayService {
                     }
                 } catch (GatewayUpstreamException e) {
                     channelSelector.onFailure(
-                            routeContext, decision, e.reasonName(), e.isConfigurationError());
+                            routeContext, decision, e.reasonName(), !e.shouldCircuitChannel());
                     if (!e.isRetryable()
                             || response.isCommitted()
                             || attempt >= ChannelSelector.maxAttempts()) {
@@ -412,6 +423,19 @@ public class GatewayService {
             if (e instanceof PlatformException && !(e instanceof GatewayUpstreamException)) {
                 trace.setStatus("FAILED");
                 trace.setError(e.getMessage());
+                recordFailureUsage(
+                        userId,
+                        model,
+                        groupId,
+                        lastChannel,
+                        code,
+                        stream,
+                        requestId,
+                        (PlatformException) e,
+                        start,
+                        attemptUsed,
+                        input,
+                        trace);
                 throw (PlatformException) e;
             }
             long requestTimeoutMs = timeoutMs(lastChannel);
@@ -421,18 +445,34 @@ public class GatewayService {
                             System.currentTimeMillis() - start >= requestTimeoutMs);
             trace.setStatus("FAILED");
             trace.setError(failure.reasonName());
+            recordFailureUsage(
+                    userId,
+                    model,
+                    groupId,
+                    lastChannel,
+                    code,
+                    stream,
+                    requestId,
+                    failure,
+                    start,
+                    attemptUsed,
+                    input,
+                    trace);
             LOGGER.warn(
                     GW_LOG_PREFIX
-                            + "upstream.failure userId={} modelCode={} groupId={} channelId={} attempt={} reason={} stream={} exception={} error={}",
+                            + "upstream.failure userId={} modelCode={} groupId={} channelId={} attempt={} reason={} routeReason={} stream={} latencyMs={} inputTokens={} upstream={} error={}",
                     requestId,
                     userId,
                     code,
                     groupId,
                     lastChannel == null ? 0L : lastChannel.getId(),
                     attemptUsed,
+                    failure.reasonName(),
                     routeReason,
                     stream,
-                    e.getClass().getSimpleName(),
+                    System.currentTimeMillis() - start,
+                    input,
+                    failure.upstreamSnapshot(),
                     failure.error());
             // 流已提交时，用 SSE 错误帧收尾；未提交时由异常处理器输出 HTTP 502。
             if (response.isCommitted()) {
@@ -454,6 +494,107 @@ public class GatewayService {
                 billingService.refund(reserve);
             }
         }
+    }
+
+    /**
+     * 失败请求同样落一条用量明细（status=FAILED，token 记估算输入，credits 0），
+     * 保证「用量监控」能看到失败请求及其原因；落库失败不影响主流程。
+     *
+     * <p>log_info 内容包含：错误原因、上游 HTTP 状态、路由原因、尝试次数、
+     * 上游响应片段（截断），便于按 request_id 追溯全链路日志。
+     */
+    private void recordFailureUsage(
+            long userId,
+            GatewayModelDto model,
+            long groupId,
+            GatewayChannelDto channel,
+            String code,
+            boolean stream,
+            String requestId,
+            PlatformException failure,
+            long start,
+            int attempts,
+            int inputTokens,
+            GatewayRequestTrace trace) {
+        try {
+            GatewayUsageDto log = new GatewayUsageDto();
+            log.setRequestId(requestId);
+            log.setUserId(userId);
+            // 表多数列为 NOT NULL DEFAULT：MyBatis 显式传 null 会绕过默认值直接插入 NULL 报错，
+            // 失败记录所有数值列统一兜底（无法确定的键值类字段除外，走 usageExists 幂等）。
+            log.setModelId(model == null || model.getId() == null ? 0L : model.getId());
+            log.setGroupId(groupId);
+            log.setChannelId(channel == null || channel.getId() == null ? 0L : channel.getId());
+            log.setModelCode(code);
+            log.setInputTokens(inputTokens);
+            log.setOutputTokens(0);
+            log.setTotalTokens(inputTokens);
+            log.setIsFree(model == null ? 0 : (Objects.equals(model.getFree(), 1) ? 1 : 0));
+            log.setBilledTokens(0);
+            log.setCreditMultiplier(model == null
+                    ? java.math.BigDecimal.ONE : model.getCreditMultiplier());
+            log.setCredits(java.math.BigDecimal.ZERO);
+            log.setCreditsCharged(java.math.BigDecimal.ZERO);
+            log.setCost(java.math.BigDecimal.ZERO);
+            log.setEstimated(1);
+            log.setCachedTokens(0);
+            log.setCacheCreationTokens(0);
+            log.setReasoningTokens(0);
+            log.setLatencyMs((int) Math.min(Integer.MAX_VALUE, System.currentTimeMillis() - start));
+            // 注意三元运算符类型统一为 int 会对 Integer 拆箱：流内错误 upstreamStatus 为 null 时 NPE，
+            // 必须先判空再赋值（表列 NOT NULL，无状态码记 0）。
+            log.setHttpStatus(
+                    failure instanceof GatewayUpstreamException
+                            && ((GatewayUpstreamException) failure).upstreamStatus() != null
+                            ? ((GatewayUpstreamException) failure).upstreamStatus()
+                            : 0);
+            log.setStream(stream ? 1 : 0);
+            log.setStatus("FAILED");
+            String reason = failure instanceof GatewayUpstreamException
+                    ? ((GatewayUpstreamException) failure).reasonName()
+                    : (failure != null ? failure.getMessage() : "UNKNOWN");
+            log.setErrorMsg(truncate(reason, 500));
+            log.setLogInfo(buildFailureLogInfo(failure, attempts, inputTokens));
+            if (trace != null) {
+                trace.setLogInfo(log.getLogInfo());
+            }
+            billingService.recordFailure(log);
+        } catch (Exception recordError) {
+            LOGGER.warn(
+                    GW_LOG_PREFIX + "usage.failure.record.error requestId={} reason={}",
+                    requestId,
+                    recordError.getMessage());
+        }
+    }
+
+    /** 失败详情（log_info）：原因 + 尝试次数 + 上游响应片段。 */
+    private String buildFailureLogInfo(
+            PlatformException failure, int attempts, int inputTokens) {
+        StringBuilder info = new StringBuilder();
+        String reason = failure instanceof GatewayUpstreamException
+                ? ((GatewayUpstreamException) failure).reasonName()
+                : (failure != null ? failure.getMessage() : "UNKNOWN");
+        info.append("reason=").append(reason);
+        info.append("; attempts=").append(attempts);
+        info.append("; estimatedInputTokens=").append(inputTokens);
+        if (failure instanceof GatewayUpstreamException) {
+            Integer upstreamStatus = ((GatewayUpstreamException) failure).upstreamStatus();
+            if (upstreamStatus != null) {
+                info.append("; upstreamStatus=").append(upstreamStatus);
+            }
+            String snapshot = ((GatewayUpstreamException) failure).upstreamSnapshot();
+            if (snapshot != null && !snapshot.isEmpty()) {
+                info.append("; upstreamSnapshot=").append(snapshot);
+            }
+        }
+        return truncate(info.toString(), 4000);
+    }
+
+    private static String truncate(String value, int max) {
+        if (value == null) {
+            return null;
+        }
+        return value.length() > max ? value.substring(0, max) + "..." : value;
     }
 
     private static long timeoutMs(GatewayChannelDto channel) {
@@ -503,6 +644,7 @@ public class GatewayService {
                 new BufferedReader(new InputStreamReader(body, StandardCharsets.UTF_8));
         Map<String, Object> usage = null;
         String line;
+        String lastData = null;
         boolean done = false;
         long chars = 0;
         int toolIndex = -1;
@@ -518,9 +660,17 @@ public class GatewayService {
                 done = true; // OpenAI 结束标记
                 break;
             }
-            JsonNode node = json.readTree(data);
+            lastData = data;
+            JsonNode node;
+            try {
+                node = json.readTree(data);
+            } catch (com.fasterxml.jackson.core.JsonProcessingException parseError) {
+                // 流内非 JSON 帧：带原始片段抛出，便于定位上游故障（如代理返回的错误页）
+                throw GatewayUpstreamException.unexpected(id, parseError, false)
+                        .withUpstreamSnapshot(data);
+            }
             if (node == null || !node.isObject() || node.has("error") || node.path("type").asText().equals("error")) {
-                throw GatewayUpstreamException.protocol(id, node);
+                throw GatewayUpstreamException.protocol(id, node).withUpstreamSnapshot(data);
             }
             // 协议差异全部交给策略对象：用量覆盖/合并、工具索引状态回传、字符统计都在其中
             UpstreamProtocol.StreamChunk chunk =
@@ -556,7 +706,9 @@ public class GatewayService {
             }
         }
         if (!done) {
-            throw new GatewayUpstreamException(id, null, GatewayUpstreamException.Reason.INCOMPLETE_STREAM);
+            throw new GatewayUpstreamException(
+                            id, null, GatewayUpstreamException.Reason.INCOMPLETE_STREAM)
+                    .withUpstreamSnapshot(lastData);
         }
         return new StreamResult(usage, TokenUtil.estimate(chars));
     }
@@ -573,5 +725,4 @@ public class GatewayService {
                 json.createObjectNode().put("cached_tokens", num(log.getCachedTokens())));
         return usageNode;
     }
-
 }

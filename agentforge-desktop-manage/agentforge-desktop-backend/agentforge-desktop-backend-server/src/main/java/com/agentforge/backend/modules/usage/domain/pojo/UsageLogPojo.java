@@ -36,5 +36,7 @@ public class UsageLogPojo {
     private Integer stream;
     private String upstreamRequestId;
     private String errorMsg;
+    /** 失败详情快照：reason/attempts/upstreamSnapshot，便于按请求号追溯。 */
+    private String logInfo;
     private Date createTime;
 }

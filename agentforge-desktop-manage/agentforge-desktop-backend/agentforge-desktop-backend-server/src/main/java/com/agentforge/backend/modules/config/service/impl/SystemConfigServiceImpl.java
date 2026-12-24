@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -30,6 +31,14 @@ import javax.annotation.Resource;
 public class SystemConfigServiceImpl implements ISystemConfigService {
 
     private static final String MASK = "******";
+
+    /**
+     * 允许取 0 的数值型配置项：这些键的 0 有明确业务含义，
+     * 其余 NUMBER 项仍要求正数（如积分兑换率）。
+     * gateway.channel-cooldown-ms = 0 表示渠道失败不熔断（单渠道分组场景）。
+     */
+    private static final List<String> ZERO_ALLOWED_KEYS =
+            Collections.unmodifiableList(Collections.singletonList("gateway.channel-cooldown-ms"));
 
     @Resource
     private SystemConfigDao systemConfigDao;
@@ -81,7 +90,8 @@ public class SystemConfigServiceImpl implements ISystemConfigService {
                 } catch (NumberFormatException e) {
                     throw PlatformException.bad("请输入合法数值");
                 }
-                if (number.signum() <= 0) {
+                if (number.signum() < 0
+                        || (number.signum() == 0 && !ZERO_ALLOWED_KEYS.contains(pojo.getConfigKey()))) {
                     throw PlatformException.bad("数值必须为正数");
                 }
                 break;
