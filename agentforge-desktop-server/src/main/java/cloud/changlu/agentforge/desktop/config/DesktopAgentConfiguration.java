@@ -1,5 +1,6 @@
 package cloud.changlu.agentforge.desktop.config;
 
+import cloud.changlu.agentforge.desktop.modules.chat.service.MessageEventSnapshotService;
 import cloud.changlu.agentforge.agent.extend.middlewares.append.event.UserMessageAppendEventListener;
 import cloud.changlu.agentforge.agent.component.governance.interrupt.spi.AgentInterruptStore;
 import cloud.changlu.agentforge.agent.extend.middlewares.append.store.UserMessageAppendStore;
@@ -42,9 +43,10 @@ public class DesktopAgentConfiguration {
     public SessionLifecycleMiddleware sessionLifecycleMiddleware(
             AgentSessionMapper agentSessionMapper,
             AgentSessionMessageMapper agentSessionMessageMapper,
+            MessageEventSnapshotService snapshots,
             ObjectMapper objectMapper) {
         return new SessionLifecycleMiddleware(
-                agentSessionMapper, agentSessionMessageMapper, objectMapper);
+                agentSessionMapper, agentSessionMessageMapper, snapshots, objectMapper);
     }
 
     @Bean
@@ -59,9 +61,19 @@ public class DesktopAgentConfiguration {
     public AgentInterruptStore agentInterruptStore(
             AgentInterruptSnapshotMapper mapper,
             ObjectMapper objectMapper,
-            DesktopAgentContextAccessor contextAccessor) {
+            DesktopAgentContextAccessor contextAccessor,
+            SessionLifecycleMiddleware lifecycle,
+            ServiceStreamingMiddleware streaming) {
         return new SqliteAgentInterruptStore(
-                mapper, new AgentInterruptSnapshotCodec(objectMapper), contextAccessor);
+                mapper, new AgentInterruptSnapshotCodec(objectMapper), contextAccessor,
+                (context, failure) -> {
+                    if (!lifecycle.ownsExecution(context)) return;
+                    try {
+                        streaming.onError(context.getMemoryId(), failure);
+                    } finally {
+                        lifecycle.finishWithError(context.getMemoryId(), failure);
+                    }
+                });
     }
 
     @Bean

@@ -1,3 +1,4 @@
+import { snapshotCursor } from './chatReplayCursor'
 import { reduceInterruptAnswers, reduceInterruptEvent } from './interruptEventReducer'
 import { toEpochMs } from './formatDuration'
 // 历史 req.files 可能来自旧版前端（字段名不同、文件夹被记成 file），
@@ -129,7 +130,7 @@ export function replayMessage(record, mode = '') {
   const message = {
     role: 'assistant',
     messageId: record.id,
-    lastEventSeq: 0,
+    lastEventSeq: snapshotCursor(events),
     seenEventSeq: new Set(),
     status: 'success',
     parts: [],
@@ -145,9 +146,8 @@ export function replayMessage(record, mode = '') {
   }
   events.forEach((event) => {
     const eventSeq = Number(event && event.eventSeq)
-    if (Number.isFinite(eventSeq) && eventSeq > 0) {
+    if (message.lastEventSeq > 0) {
       message.seenEventSeq.add(eventSeq)
-      message.lastEventSeq = Math.max(message.lastEventSeq, eventSeq)
     }
     switch (event.event) {
       case 'think':

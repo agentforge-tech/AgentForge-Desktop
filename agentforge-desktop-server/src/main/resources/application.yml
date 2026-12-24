@@ -46,7 +46,7 @@ agentforge:
       run-timeout-ms: ${AGENTFORGE_DESKTOP_SCHEDULE_RUN_TIMEOUT_MS:1800000}
     account:
       # 平台接入开关：是否配置了统一后台；false 时前端不展示登录入口，接口按未启用处理
-      platform-enabled: ${AGENTFORGE_DESKTOP_ACCOUNT_PLATFORM_ENABLED:true}
+      platform-enabled: ${AGENTFORGE_DESKTOP_ACCOUNT_PLATFORM_ENABLED:false}
       # 统一后台根地址（不带 /open/v1 或 /v1）：服务端登录时解析，不向前端暴露
       platform-base-url: ${AGENTFORGE_DESKTOP_ACCOUNT_BASE_URL:http://127.0.0.1:17543}
 

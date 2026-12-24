@@ -65,6 +65,7 @@ import java.util.concurrent.locks.LockSupport;
 
 @Service
 public class ChatTaskServiceImpl implements ChatTaskService {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ChatTaskServiceImpl.class);
 
     private static final DateTimeFormatter FORMATTER =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
@@ -354,11 +355,13 @@ public class ChatTaskServiceImpl implements ChatTaskService {
         try {
             runtimeService.resumeInterruptStream(runtime, command, () -> finishTask(messageId));
         } catch (RuntimeException e) {
+            log.error("审批恢复启动失败, memoryId={}, messageId={}, sourceExecutionId={}, batchId={}",
+                    memoryId, messageId, executionId, command.getBatchId(), e);
             AgentInterruptSnapshot snapshot = null;
             try {
                 snapshot = interruptStore.get(command.getBatchId());
-            } catch (RuntimeException ignored) {
-                // 读取失败时退化为通用错误事件
+            } catch (RuntimeException error) {
+                log.warn("读取审批快照失败, batchId={}", command.getBatchId(), error);
             }
             if (snapshot != null) {
                 streamingMiddleware.interruptResumeFailed(memoryId, snapshot, e);
@@ -395,8 +398,8 @@ public class ChatTaskServiceImpl implements ChatTaskService {
         activeStops.remove(messageId);
         try {
             snapshotService.saveSnapshot(messageId);
-        } catch (RuntimeException ignored) {
-            // 订阅端在观察到终态后会再次尝试生成快照。
+        } catch (RuntimeException e) {
+            log.warn("保存任务事件快照失败, messageId={}", messageId, e);
         }
     }
 
@@ -425,6 +428,7 @@ public class ChatTaskServiceImpl implements ChatTaskService {
             sessionMapper.updateStatus(
                     message.getSessionId(), SessionStatusEnum.FINISHED.getCode(), finishedAt);
             streamingMiddleware.unbind(message.getSessionId());
+            finishTask(message.getId());
             return ChatStopVo.of(message.getId(), cancelRequested, status, true);
         }
         return ChatStopVo.of(message.getId(), cancelRequested, status, false);

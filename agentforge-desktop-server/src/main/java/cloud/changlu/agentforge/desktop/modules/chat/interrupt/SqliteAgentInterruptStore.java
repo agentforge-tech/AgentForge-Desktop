@@ -25,6 +25,8 @@ public final class SqliteAgentInterruptStore implements AgentInterruptStore {
     private static final DateTimeFormatter FORMATTER =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS");
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(SqliteAgentInterruptStore.class);
+    private final java.util.function.BiConsumer<AgentChatContext, RuntimeException> saveFailure;
     private final AgentInterruptSnapshotMapper mapper;
     private final AgentInterruptSnapshotCodec codec;
     private final DesktopAgentContextAccessor contextAccessor;
@@ -32,7 +34,9 @@ public final class SqliteAgentInterruptStore implements AgentInterruptStore {
     public SqliteAgentInterruptStore(
             AgentInterruptSnapshotMapper mapper,
             AgentInterruptSnapshotCodec codec,
-            DesktopAgentContextAccessor contextAccessor) {
+            DesktopAgentContextAccessor contextAccessor,
+            java.util.function.BiConsumer<AgentChatContext, RuntimeException> saveFailure) {
+        this.saveFailure = saveFailure;
         this.mapper = mapper;
         this.codec = codec;
         this.contextAccessor = contextAccessor;
@@ -43,10 +47,25 @@ public final class SqliteAgentInterruptStore implements AgentInterruptStore {
         if (snapshot == null) {
             throw new IllegalArgumentException("interrupt snapshot must not be null");
         }
-        DesktopExecutionContext executionContext = contextAccessor.requireForHitl(context);
-        persist(
-                snapshot.withContextAttributes(
-                        contextAccessor.toSnapshotAttributes(executionContext)));
+        try {
+            DesktopExecutionContext owner = contextAccessor.requireForHitl(context);
+            persist(snapshot.withContextAttributes(contextAccessor.toSnapshotAttributes(owner)));
+            log.info("审批已保存, memoryId={}, messageId={}, executionId={}, batchId={}, step={}",
+                    snapshot.getMemoryId(), owner.getAiMessageId(), snapshot.getSourceExecutionId(),
+                    snapshot.getBatchId(), snapshot.getStep());
+        } catch (RuntimeException failure) {
+            // 模型完成回调可能吞掉 preflight 异常，在进入框架回调边界前记录并收口。
+            log.error("审批保存失败, memoryId={}, executionId={}, batchId={}, step={}",
+                    snapshot.getMemoryId(), snapshot.getSourceExecutionId(),
+                    snapshot.getBatchId(), snapshot.getStep(), failure);
+            try {
+                saveFailure.accept(context, failure);
+            } catch (RuntimeException secondary) {
+                failure.addSuppressed(secondary);
+                log.error("审批失败收口异常, batchId={}", snapshot.getBatchId(), secondary);
+            }
+            throw failure;
+        }
     }
 
     private void persist(AgentInterruptSnapshot snapshot) {

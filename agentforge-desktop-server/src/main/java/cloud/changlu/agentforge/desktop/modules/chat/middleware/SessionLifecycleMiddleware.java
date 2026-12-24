@@ -1,5 +1,10 @@
 package cloud.changlu.agentforge.desktop.modules.chat.middleware;
 
+import cloud.changlu.agentforge.agent.component.governance.interrupt.domain.AgentInterruptSnapshot;
+import cloud.changlu.agentforge.agent.component.governance.interrupt.domain.InterruptResumeContext;
+import cloud.changlu.agentforge.desktop.modules.chat.context.DesktopAgentContextAccessor;
+import cloud.changlu.agentforge.desktop.modules.chat.context.DesktopExecutionContext;
+import cloud.changlu.agentforge.desktop.modules.chat.service.MessageEventSnapshotService;
 import cloud.changlu.agentforge.desktop.modules.model.service.ModelCallDiagnostics;
 
 import cloud.changlu.agentforge.agent.component.middleware.IStreamingIAgentMiddleware;
@@ -53,6 +58,8 @@ public class SessionLifecycleMiddleware implements IStreamingIAgentMiddleware {
 
     private final AgentSessionMapper agentSessionMapper;
     private final AgentSessionMessageMapper agentSessionMessageMapper;
+    private final DesktopAgentContextAccessor contextAccessor = new DesktopAgentContextAccessor();
+    private final MessageEventSnapshotService snapshots;
     private final ObjectMapper objectMapper;
 
     private final Map<Object, RunState> states = new ConcurrentHashMap<>();
@@ -60,9 +67,11 @@ public class SessionLifecycleMiddleware implements IStreamingIAgentMiddleware {
     public SessionLifecycleMiddleware(
             AgentSessionMapper agentSessionMapper,
             AgentSessionMessageMapper agentSessionMessageMapper,
+            MessageEventSnapshotService snapshots,
             ObjectMapper objectMapper) {
         this.agentSessionMapper = agentSessionMapper;
         this.agentSessionMessageMapper = agentSessionMessageMapper;
+        this.snapshots = snapshots;
         this.objectMapper = objectMapper;
     }
 
@@ -72,7 +81,27 @@ public class SessionLifecycleMiddleware implements IStreamingIAgentMiddleware {
         if (memoryId == null || aiMessageId == null) {
             return;
         }
-        states.putIfAbsent(memoryId, new RunState(memoryId, sessionId, sessionPk, aiMessageId));
+        states.compute(memoryId, (key, existing) ->
+                existing != null && aiMessageId.equals(existing.aiMessageId)
+                        ? existing : new RunState(key, sessionId, sessionPk, aiMessageId));
+    }
+
+    // Framework 为下一轮创建新请求。只在同一消息、同一来源执行上交接已验证的归属字段。
+    @Override
+    public void onAfterInterruptResume(InterruptResumeContext resume, AgentChatContext context) {
+        AgentInterruptSnapshot snapshot = resume.getSnapshot();
+        RunState state = states.get(context.getMemoryId());
+        if (state == null) return;
+        DesktopExecutionContext owner = contextAccessor.requireForHitl(snapshot);
+        if (!state.aiMessageId.equals(owner.getAiMessageId())
+                || !state.sessionId.equals(owner.getSessionId())
+                || !java.util.Objects.equals(state.sessionPk, owner.getSessionPk())
+                || !state.memoryId.equals(snapshot.getMemoryId())
+                || !context.getExecutionId().equals(snapshot.getSourceExecutionId())) {
+            throw new IllegalStateException("HITL_RESUME_OWNER_MISMATCH: " + snapshot.getBatchId());
+        }
+        state.resumeOwner = owner;
+        state.resumeSource = snapshot.getSourceExecutionId();
     }
 
     @Override
@@ -81,6 +110,20 @@ public class SessionLifecycleMiddleware implements IStreamingIAgentMiddleware {
         if (state == null) {
             return;
         }
+        String source = state.resumeSource;
+        if (source != null && Boolean.TRUE.equals(chatContext.getExtension("agentforge.resume"))
+                && source.equals(chatContext.getExtension("agentforge.previousExecutionId"))) {
+            contextAccessor.write(chatContext.getExtensions(), state.resumeOwner);
+            state.resumeSource = null;
+            state.resumeOwner = null;
+            log.info("审批恢复上下文已加载, memoryId={}, messageId={}, sourceExecutionId={}, executionId={}",
+                    state.memoryId, state.aiMessageId, source, chatContext.getExecutionId());
+        } else if (source != null) {
+            log.warn("跳过不匹配的审批恢复上下文, memoryId={}, messageId={}, expectedSource={}, actualSource={}",
+                    state.memoryId, state.aiMessageId, source,
+                    chatContext.getExtension("agentforge.previousExecutionId"));
+        }
+        state.executionId = chatContext.getExecutionId();
         String now = nowString();
         safeRun(
                 "mark running",
@@ -223,7 +266,7 @@ public class SessionLifecycleMiddleware implements IStreamingIAgentMiddleware {
             state.collect(event);
         }
         String now = nowString();
-        String eventsJson = toJson(state.events);
+        String eventsJson = snapshotFor(state);
         safeRun(
                 "mark waiting hitl",
                 () -> {
@@ -250,8 +293,9 @@ public class SessionLifecycleMiddleware implements IStreamingIAgentMiddleware {
         safeRun(
                 "mark resuming hitl",
                 () -> {
-                    agentSessionMessageMapper.updateStatus(
-                            state.aiMessageId, SessionMessageStatusEnum.RUNNING.getCode(), now);
+                    agentSessionMessageMapper.updateSnapshot(
+                            state.aiMessageId, SessionMessageStatusEnum.RUNNING.getCode(),
+                            snapshotFor(state), now);
                     agentSessionMapper.updateStatusBySessionId(
                             state.sessionId, SessionStatusEnum.RUNNING.getCode(), now);
                 });
@@ -278,6 +322,12 @@ public class SessionLifecycleMiddleware implements IStreamingIAgentMiddleware {
         finishState(state, SessionMessageStatusEnum.FAILED, message(error));
     }
 
+    public boolean ownsExecution(AgentChatContext context) {
+        if (context == null || context.getMemoryId() == null || context.getExecutionId() == null) return false;
+        RunState state = states.get(context.getMemoryId());
+        return state != null && context.getExecutionId().equals(state.executionId) && !state.finished.get();
+    }
+
     private void finish(
             AgentChatContext chatContext, SessionMessageStatusEnum status, String fallbackContent) {
         RunState state = state(chatContext);
@@ -299,7 +349,7 @@ public class SessionLifecycleMiddleware implements IStreamingIAgentMiddleware {
                         ? state.content.toString()
                         : (fallbackContent == null ? state.content.toString() : fallbackContent);
         long elapsed = Math.max(0L, finishedMillis - state.startedAt);
-        String eventsJson = toJson(state.events);
+        String eventsJson = snapshotFor(state);
         try {
             agentSessionMessageMapper.finish(
                     state.aiMessageId,
@@ -318,7 +368,7 @@ public class SessionLifecycleMiddleware implements IStreamingIAgentMiddleware {
                     state.aiMessageId,
                     e);
         } finally {
-            states.remove(state.memoryId);
+            states.remove(state.memoryId, state);
         }
     }
 
@@ -330,6 +380,16 @@ public class SessionLifecycleMiddleware implements IStreamingIAgentMiddleware {
         return java.time.LocalDateTime.ofInstant(
                         java.time.Instant.ofEpochMilli(millis), java.time.ZoneId.systemDefault())
                 .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+    }
+
+    private String snapshotFor(RunState state) {
+        try {
+            String json = snapshots.buildSnapshot(state.aiMessageId);
+            if (json != null) return json;
+        } catch (RuntimeException e) {
+            log.warn("读取事件快照失败，使用本轮内存记录, messageId={}", state.aiMessageId, e);
+        }
+        return toJson(state.events);
     }
 
     private String toJson(List<StreamEventResponse> events) {
@@ -403,6 +463,9 @@ public class SessionLifecycleMiddleware implements IStreamingIAgentMiddleware {
         private final String sessionId;
         private final Long sessionPk;
         private final Long aiMessageId;
+        private volatile String executionId;
+        private volatile String resumeSource;
+        private DesktopExecutionContext resumeOwner;
         private final long startedAt = System.currentTimeMillis();
         private final StringBuilder content = new StringBuilder();
         private final List<StreamEventResponse> events = new ArrayList<>();

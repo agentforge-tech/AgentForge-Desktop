@@ -72,6 +72,7 @@ import java.util.regex.Pattern;
 
 @Service
 public class AgentRuntimeService {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(AgentRuntimeService.class);
 
     private final DesktopConfigStore configStore;
     private final DesktopProperties properties;
@@ -181,28 +182,32 @@ public class AgentRuntimeService {
     }
 
     public void stream(HarnessAgent agent, AgentRequest request) {
-        agent.runStream(request).ignoreErrors().start();
+        stream(agent, request, null);
     }
 
     /** 后台任务使用的可观察启动入口，允许任务服务在 Agent 收口后清理注册表并生成快照。 */
     public void stream(HarnessAgent agent, AgentRequest request, Runnable finished) {
         TokenStream stream = agent.runStream(request)
                 .onCompleteResponse(response -> runQuietly(finished))
-                .onError(error -> runQuietly(finished))
-                .ignoreErrors();
+                .onError(error -> {
+                    log.error("任务流异常, memoryId={}, executionId={}", request.getMemoryId(), request.getExecutionId(), error);
+                    runQuietly(finished);
+                });
         stream.start();
     }
 
     public void resumeInterruptStream(HarnessAgent agent, InterruptBatchResumeCommand command) {
-        agent.resumeInterruptStream(command).ignoreErrors().start();
+        resumeInterruptStream(agent, command, null);
     }
 
     public void resumeInterruptStream(
             HarnessAgent agent, InterruptBatchResumeCommand command, Runnable finished) {
         TokenStream stream = agent.resumeInterruptStream(command)
                 .onCompleteResponse(response -> runQuietly(finished))
-                .onError(error -> runQuietly(finished))
-                .ignoreErrors();
+                .onError(error -> {
+                    log.error("审批恢复流异常, batchId={}", command.getBatchId(), error);
+                    runQuietly(finished);
+                });
         stream.start();
     }
 
@@ -481,8 +486,8 @@ public class AgentRuntimeService {
         }
         try {
             runnable.run();
-        } catch (RuntimeException ignored) {
-            // 清理动作不能反向影响 Agent 生命周期。
+        } catch (RuntimeException error) {
+            log.warn("任务结束清理失败", error);
         }
     }
 

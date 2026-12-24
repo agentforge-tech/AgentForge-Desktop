@@ -101,8 +101,13 @@ test('login completion unlocks the workbench and invalid status locks it again',
 test('stale session validation cannot re-open workbench after logout', async () => {
   let resolveStatus
   const api = { status: () => new Promise(resolve => { resolveStatus = resolve }), logout: async () => {} }
-  const instance = new Vue(component('../src/components/account/AccountPanel.vue', { '../../api/account': api }))
+  let cleared = false
+  const instance = new Vue(component('../src/components/account/AccountPanel.vue', {
+    '../../api/account': api,
+    '../../api/client': { clearAccountToken() { cleared = true } }
+  }))
   await instance.logout()
+  assert.equal(cleared, true)
   resolveStatus({ loggedIn: true, user: { username: 'alice' } })
   await Promise.resolve(); await Vue.nextTick()
   assert.equal(instance.account.loggedIn, false)

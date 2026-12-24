@@ -8,6 +8,7 @@ export function reduceInterruptEvent(message, event) {
     part = {
       type: 'interrupt_card',
       batchId,
+      eventSeq: 0,
       messageId: content.messageId || message.messageId,
       interrupts: content.interrupts || [],
       status: 'PENDING',
@@ -24,6 +25,7 @@ export function reduceInterruptEvent(message, event) {
     interrupt_cancelled: 'CANCELLED'
   }
   part.status = statusByType[event.type] || content.status || part.status
+  if (event.type === 'interrupt_requested') part.eventSeq = Number(event.eventSeq || 0)
   part.error = content.error || ''
   return part
 }

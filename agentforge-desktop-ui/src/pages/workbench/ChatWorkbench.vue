@@ -652,6 +652,7 @@ import {
   appendChatMessage,
   cancelChatAppend
 } from '../../api/chat'
+import { pendingApproval, prepareReplay, resetReplayContent } from '../../utils/chatReplayCursor'
 import { reduceInterruptEvent, reduceInterruptAnswers } from '../../utils/interruptEventReducer'
 import { reduceAppendEvent } from '../../utils/appendEventReducer'
 import {
@@ -1013,15 +1014,7 @@ export default {
       // 追赶期一律不弹阻断式确认：回放会把历史上的 interrupt_requested 重推一遍，
       // 此时 PENDING 并不代表"现在需要你处理"，弹出会让用户误判当前待办。
       if (this.catchUpActive) return null
-      for (let index = this.messages.length - 1; index >= 0; index -= 1) {
-        const message = this.messages[index]
-        if (!message || message.role !== 'assistant') continue
-        const part = (message.parts || []).find(
-          (item) => item.type === 'interrupt_card' && item.status === 'PENDING'
-        )
-        if (part) return part
-      }
-      return null
+      return pendingApproval(this.messages)
     },
     title() {
       return this.sessionTitle || (this.messages.find((item) => item.role === 'user') || {}).text || '新对话'
@@ -1374,27 +1367,22 @@ export default {
         const status = Number(lastRecord && lastRecord.status)
         const live = [1, 2, 7].includes(status)
         const waiting = status === 8 || Boolean(lastAssistant && lastAssistant.status === 'waiting')
-        this.running = waiting || Boolean(lastAssistant && (lastAssistant.parts || []).some(
-          (part) => part.type === 'interrupt_card' && part.status === 'PENDING'
-        ))
+        this.running = waiting
         if (live && lastAssistant && lastAssistant.messageId) {
           this.running = true
-          // events 列为空 → lastEventSeq 为 0 → 整段内容都要靠 SSE 回放，
-          // 这是确定性的"追赶"场景，前置判定可避免首帧按 running 渲染后闪一下。
-          if (!(lastAssistant.lastEventSeq > 0)) this.beginCatchUp(lastAssistant)
           const controller = new AbortController()
           this.controller = controller
-          this.consumeTask(lastAssistant)
+          this.consumeTask(lastAssistant, undefined, controller, true)
             .catch((error) => {
-              if (error.name !== 'AbortError' && version === this.sessionLoadVersion) {
+              if (error.name !== 'AbortError' && this.controller === controller && version === this.sessionLoadVersion) {
                 lastAssistant.status = 'error'
                 lastAssistant.error = error.message || '重连失败'
                 this.finishParts(lastAssistant)
               }
             })
             .finally(() => {
-              if (version !== this.sessionLoadVersion) return
-              if (this.controller === controller) this.controller = null
+              if (version !== this.sessionLoadVersion || this.controller !== controller) return
+              this.controller = null
               this.running = lastAssistant.status === 'waiting'
               if (!this.running) {
                 this.loadSessions()
@@ -2485,14 +2473,21 @@ export default {
         contextUsage: null
       }
     },
-    async consumeTask(answer, questionText, controller = this.controller) {
+    async consumeTask(answer, questionText, controller, replay = false, approval = null) {
       if (!answer || !answer.messageId || !controller) return
+      let rebuild = replay && prepareReplay(answer, approval)
+      if (rebuild) this.beginCatchUp(answer)
       let retryCount = 0
-      while (!controller.signal.aborted) {
+      while (!controller.signal.aborted && this.controller === controller) {
         try {
           await streamChatTask(answer.messageId, answer.lastEventSeq || 0, {
             signal: controller.signal,
             onEvent: (event, sseId) => {
+              if (controller.signal.aborted || this.controller !== controller) return
+              if (rebuild) {
+                resetReplayContent(answer)
+                rebuild = false
+              }
               const rawSeq = event && event.eventSeq != null ? event.eventSeq : sseId
               const eventSeq = Number(rawSeq)
               if (Number.isFinite(eventSeq) && eventSeq > 0) {
@@ -2502,6 +2497,7 @@ export default {
               }
               // 追赶判定必须在 handleEvent 之前：先定模式，再按该模式渲染
               this.noteCatchUpEvent(answer)
+              if (event.type === 'interrupt_requested' && !event.eventSeq) event.eventSeq = eventSeq
               this.handleEvent(answer, event, questionText)
             }
           })
@@ -2796,10 +2792,14 @@ export default {
     },
     async submitInterrupt(payload) {
       if (!payload || !payload.batchId) return
-      const answer = [...this.messages].reverse().find((message) => message.role === 'assistant')
+      const part = this.activeInterrupt
+      if (!part || part.batchId !== payload.batchId) return
+      const answer = this.messages.find(item => item.role === 'assistant' && item.parts.includes(part))
       if (!answer) return
-      const part = payload.part || (answer.parts || []).find((item) => item.type === 'interrupt_card' && item.batchId === payload.batchId)
-      if (part) part.status = 'RESUMING'
+      if (this.controller) this.controller.abort()
+      part.status = 'RESUMING'
+      answer.error = ''
+      let accepted = false
       answer.status = 'running'
       this.running = true
       const controller = new AbortController()
@@ -2809,16 +2809,20 @@ export default {
           batchId: payload.batchId,
           responses: payload.responses
         })
-        if (resumed && resumed.messageId) answer.messageId = resumed.messageId
+        if (controller.signal.aborted || this.controller !== controller) return
+        accepted = true
+        if (resumed?.messageId && String(resumed.messageId) !== String(answer.messageId)) {
+          throw new Error('审批返回的消息与当前消息不一致，请重新加载会话')
+        }
         // 恢复即转 RUNNING，立即刷新角标
         this.requestBoardRefresh()
-        await this.consumeTask(answer, undefined, controller)
+        await this.consumeTask(answer, undefined, controller, true, part)
       } catch (error) {
-        if (error.name !== 'AbortError') {
-          if (part) part.status = 'PENDING'
-          answer.status = 'error'
+        if (error.name !== 'AbortError' && this.controller === controller) {
+          if (!accepted) part.status = 'PENDING'
+          answer.status = accepted ? 'error' : 'waiting'
           answer.error = error.message || '中断恢复失败'
-          this.finishParts(answer)
+          if (accepted) this.finishParts(answer)
         }
       } finally {
         if (this.controller === controller) {
