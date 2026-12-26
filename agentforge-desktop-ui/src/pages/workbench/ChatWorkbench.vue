@@ -1491,6 +1491,9 @@ export default {
       this.pendingAppends = []
       this.deferredAppends = []
       this.running = false
+      // 停止请求在途时新建会话：不继承上一会话的"停止中"状态，
+      // 否则输入框按钮会一直显示旋转态并保持禁用。
+      this.stopping = false
       this.teardownCatchUp()
       this.resetAnchorNav()
       this.refreshModelSelection()
@@ -2909,6 +2912,7 @@ export default {
     },
     async stop() {
       if (!this.running || this.stopping) return
+      const version = this.sessionLoadVersion
       const answer = [...this.messages].reverse().find((message) => message.role === 'assistant')
       if (!answer || !answer.messageId) {
         this.$message.warning('本轮尚未提交完成，暂时无法停止')
@@ -2918,6 +2922,8 @@ export default {
       const startedAt = Date.now()
       try {
         const result = await stopChat({ messageId: answer.messageId })
+        // 停止请求在途期间用户已新建/切换会话：结果只属于旧会话，不能写回当前上下文
+        if (version !== this.sessionLoadVersion) return
         const statusName = result && result.statusName
         if (!statusName) {
           this.$message.warning('当前没有可停止的任务')
@@ -2966,12 +2972,15 @@ export default {
           this.running = false
         }
       } catch (error) {
-        this.$message.error(error.message || '停止失败')
+        if (version === this.sessionLoadVersion) this.$message.error(error.message || '停止失败')
       } finally {
         // 后端停止常常几十毫秒就返回；补足最短可见时长，保证用户能看到"停止中"旋转态。
         await keepFeedbackVisible(startedAt)
-        this.stopping = false
-        this.commitAnchors()
+        // 已切换会话时不再复位：否则会误关新上下文的停止态，锚点也不属于当前会话。
+        if (version === this.sessionLoadVersion) {
+          this.stopping = false
+          this.commitAnchors()
+        }
         // 停止后会话状态已变化，立即刷新角标
         this.requestBoardRefresh()
       }
