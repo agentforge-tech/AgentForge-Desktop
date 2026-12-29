@@ -443,18 +443,22 @@ public class AgentRuntimeService {
     /**
      * 解析 Agent 工具命令要用的 shell。
      *
-     * 桌面端会注入一个"自带能力工具 PATH"的包装脚本（~/.agentforge-desktop/tools/bin/agentforge-sh），
-     * 它保证 rg 等工具在 Agent 的 shell 里一定可被解析到。
-     * 这里做存在性与可执行校验，异常时回退 /bin/sh，避免因为配置问题让整个执行链路不可用。
+     * <p>桌面端在 macOS/Linux 会注入一个"自带能力工具 PATH"的包装脚本
+     * （~/.agentforge-desktop/tools/bin/agentforge-sh），它保证 rg 等工具在 Agent 的 shell 里
+     * 一定可被解析到；这里做存在性与可执行校验。
+     *
+     * <p>返回 {@code null} 表示"不显式指定 shell"，由核心 {@code LocalRuntimeOptions} 按宿主平台
+     * 自动选择默认 shell（Unix 用 /bin/sh，Windows 用 PowerShell/cmd），避免在 Windows 上错误回退
+     * 到不存在的 /bin/sh。
      */
     private String resolveShell() {
         String shell = properties.getShell();
         if (shell == null || shell.trim().isEmpty()) {
-            return "/bin/sh";
+            return null;
         }
         Path path = Paths.get(shell.trim());
         if (!Files.isRegularFile(path) || !Files.isExecutable(path)) {
-            return "/bin/sh";
+            return null;
         }
         return path.toString();
     }

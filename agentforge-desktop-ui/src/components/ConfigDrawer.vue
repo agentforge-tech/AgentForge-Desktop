@@ -147,7 +147,7 @@
                   @click="detectEnhancements"
                 >检测</el-button>
                 <el-button
-                  v-else-if="item.status === 'ready' && item.effective === false"
+                  v-else-if="item.status === 'ready' && item.effective === false && item.shellSupported !== false"
                   size="small"
                   type="warning"
                   :loading="repairing"
@@ -426,7 +426,7 @@ export default {
     // 能力增强：先渲染持久化快照避免闪烁，再异步检测校正（方案 §8.3）。
     statusLabel(item) {
       // 已安装但 Agent 的 shell 里找不到 → 不能显示"已支持"，否则用户会遇到"显示正常却执行失败"。
-      if (item.status === 'ready' && item.effective === false) return '待修复'
+      if (item.status === 'ready' && item.effective === false && item.shellSupported !== false) return '待修复'
       const map = {
         unknown: '未检测',
         ready: '已支持',

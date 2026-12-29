@@ -4,7 +4,7 @@ import path from 'node:path'
 import { desktopDir } from './paths.mjs'
 import { findCommand, spawnCommand } from './exec.mjs'
 
-export const frameworkVersion = '1.0.4'
+export const frameworkVersion = '1.0.5'
 
 export function findMaven() {
   const candidates = [

@@ -332,7 +332,8 @@ export function detectRg({
     // effective 表示"Agent 工具能否真的调用到"：文件存在 ≠ 后端 shell 的 PATH 里有它。
     ...(shellUsable
       ? {
-          effective: shellUsable.ok,
+          effective: shellUsable.supported === false ? undefined : shellUsable.ok,
+          shellSupported: shellUsable.supported !== false,
           effectivePath: shellUsable.path,
           effectiveVersion: shellUsable.version,
           effectiveReason: shellUsable.ok ? '' : shellUsable.reason
@@ -343,7 +344,9 @@ export function detectRg({
         ? belowRecommended
           ? `已就绪（${hit.version}，${sourceLabel}），可升级至 ${RG_RECOMMENDED_VERSION}`
           : `已就绪（${hit.version}，${sourceLabel}）`
-        : `已安装（${hit.version}），但当前服务进程的 PATH 未包含它，Agent 调用 rg 会失败；重启本地服务或点击「修复 PATH」`
+        : shellUsable.supported === false
+          ? `已安装（${hit.version}，${sourceLabel}）；当前平台暂不支持 shell 可用性探测`
+          : `已安装（${hit.version}），但当前服务进程的 PATH 未包含它，Agent 调用 rg 会失败；重启本地服务或点击「修复 PATH」`
       : belowRecommended
         ? `已就绪（${hit.version}，${sourceLabel}），可升级至 ${RG_RECOMMENDED_VERSION}`
         : `已就绪（${hit.version}，${sourceLabel}）`
