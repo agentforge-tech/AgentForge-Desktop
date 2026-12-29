@@ -17,6 +17,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   chooseDirectory(currentPath) {
     return ipcRenderer.invoke('local-agent:choose-directory', currentPath)
   },
+  exportSessionFile(payload) {
+    return ipcRenderer.invoke('local-agent:export-session-file', payload)
+  },
   chooseSkillZip(currentPath) {
     return ipcRenderer.invoke('local-agent:choose-skill-zip', currentPath)
   },

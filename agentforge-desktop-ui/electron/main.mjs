@@ -14,6 +14,7 @@ import {
   resolveTarget,
   toolPathEntries
 } from './enhancements.mjs'
+import { sanitizeExportFileName, buildUniqueExportPath } from './export-file.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const DEV_URL = process.env.ELECTRON_RENDERER_URL || ''
@@ -761,6 +762,24 @@ function registerIpc() {
       properties: ['openDirectory', 'createDirectory']
     })
     return result.canceled || !result.filePaths.length ? null : result.filePaths[0]
+  })
+  // 会话导出：渲染层只给目录、文件名和 JSON 文本，路径拼接与文件名净化统一在主进程完成，
+  // 自动适配 macOS（/）与 Windows（\）两种目录分隔符，并规避 Windows 非法文件名。
+  ipcMain.handle('local-agent:export-session-file', async (_event, payload) => {
+    const directory = String(payload?.directory || '').trim()
+    if (!directory) throw new Error('导出目录不能为空')
+    let stat = null
+    try {
+      stat = fs.statSync(directory)
+    } catch (_error) {
+      throw new Error(`导出目录不存在：${directory}`)
+    }
+    if (!stat.isDirectory()) throw new Error(`导出路径不是目录：${directory}`)
+    const fileName = sanitizeExportFileName(payload?.fileName)
+    const rawContent = payload?.content == null ? '' : String(payload.content)
+    const target = buildUniqueExportPath(directory, fileName, (candidate) => fs.existsSync(candidate))
+    fs.writeFileSync(target, rawContent.endsWith('\n') ? rawContent : `${rawContent}\n`, 'utf8')
+    return { filePath: target, fileName: path.basename(target) }
   })
   ipcMain.handle('local-agent:choose-skill-zip', async (_event, currentPath) => {
     const result = await dialog.showOpenDialog({

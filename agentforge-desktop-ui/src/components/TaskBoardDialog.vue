@@ -66,6 +66,7 @@
                   <el-dropdown-menu slot="dropdown" class="session-action-menu">
                     <el-dropdown-item command="open" icon="el-icon-folder-opened">打开文件夹</el-dropdown-item>
                     <el-dropdown-item command="rename" icon="el-icon-edit">重命名</el-dropdown-item>
+                    <el-dropdown-item command="export" icon="el-icon-download">导出会话记忆文件</el-dropdown-item>
                     <el-dropdown-item command="delete" icon="el-icon-delete" divided>删除会话</el-dropdown-item>
                   </el-dropdown-menu>
                 </el-dropdown>
@@ -125,6 +126,7 @@
                   <el-dropdown-menu slot="dropdown" class="session-action-menu">
                     <el-dropdown-item command="open" icon="el-icon-folder-opened">打开文件夹</el-dropdown-item>
                     <el-dropdown-item command="rename" icon="el-icon-edit">重命名</el-dropdown-item>
+                    <el-dropdown-item command="export" icon="el-icon-download">导出会话记忆文件</el-dropdown-item>
                     <el-dropdown-item command="delete" icon="el-icon-delete" divided>删除会话</el-dropdown-item>
                   </el-dropdown-menu>
                 </el-dropdown>
@@ -208,6 +210,7 @@
                   <el-dropdown-menu slot="dropdown" class="session-action-menu">
                     <el-dropdown-item command="open" icon="el-icon-folder-opened">打开文件夹</el-dropdown-item>
                     <el-dropdown-item command="rename" icon="el-icon-edit">重命名</el-dropdown-item>
+                    <el-dropdown-item command="export" icon="el-icon-download">导出会话记忆文件</el-dropdown-item>
                     <el-dropdown-item command="delete" icon="el-icon-delete" divided>删除会话</el-dropdown-item>
                   </el-dropdown-menu>
                 </el-dropdown>
@@ -256,7 +259,7 @@ import {
  * 不直接请求接口、不直接调 openSession —— 所有副作用留在 ChatWorkbench，
  * 便于后续移植成独立路由页。分类与排序已在父组件用 groupSessions 完成。
  *
- * 卡片右侧的「…」菜单与左栏会话列表完全一致（打开文件夹 / 重命名 / 删除会话），
+ * 卡片右侧的「…」菜单与左栏会话列表完全一致（打开文件夹 / 重命名 / 导出会话记忆文件 / 删除会话），
  * 这里只把 command 原样抛给父组件，复用 handleSessionCommand 的同一套实现。
  *
  * 三栏卡片整体就是会话入口：点击卡片任意位置（含空白区域）都会 emit('enter')，

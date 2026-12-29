@@ -70,6 +70,7 @@
                 <el-dropdown-menu slot="dropdown" class="session-action-menu">
                   <el-dropdown-item command="open" icon="el-icon-folder-opened">打开文件夹</el-dropdown-item>
                   <el-dropdown-item command="rename" icon="el-icon-edit">重命名</el-dropdown-item>
+                  <el-dropdown-item command="export" icon="el-icon-download">导出会话记忆文件</el-dropdown-item>
                   <el-dropdown-item command="delete" icon="el-icon-delete" divided>删除会话</el-dropdown-item>
                 </el-dropdown-menu>
               </el-dropdown>
@@ -97,6 +98,7 @@
                 <el-dropdown-menu slot="dropdown" class="session-action-menu">
                   <el-dropdown-item command="open" icon="el-icon-folder-opened">打开文件夹</el-dropdown-item>
                   <el-dropdown-item command="rename" icon="el-icon-edit">重命名</el-dropdown-item>
+                  <el-dropdown-item command="export" icon="el-icon-download">导出会话记忆文件</el-dropdown-item>
                   <el-dropdown-item command="delete" icon="el-icon-delete" divided>删除会话</el-dropdown-item>
                 </el-dropdown-menu>
               </el-dropdown>
@@ -192,6 +194,7 @@
                   <el-dropdown-menu slot="dropdown" class="session-action-menu">
                     <el-dropdown-item command="open" icon="el-icon-folder-opened">打开文件夹</el-dropdown-item>
                     <el-dropdown-item command="rename" icon="el-icon-edit">重命名</el-dropdown-item>
+                    <el-dropdown-item command="export" icon="el-icon-download">导出会话记忆文件</el-dropdown-item>
                     <el-dropdown-item command="delete" icon="el-icon-delete" divided>删除会话</el-dropdown-item>
                   </el-dropdown-menu>
                 </el-dropdown>
@@ -674,10 +677,15 @@ import {
   deleteSession,
   fetchSessionMessages,
   fetchSessionDetail,
+  exportSessionMemory,
   updateSessionContext,
   forkSession,
   resolveSessionTitle
 } from '../../api/session'
+import {
+  resolveSessionExportFileName,
+  normalizeExportJsonContent
+} from '../../utils/sessionExport'
 import { querySessionPreview, upsertSessionPreview } from '../../api/preview'
 import { replaySessionMessages } from '../../utils/sessionReplay'
 // 资源类型判定必须与后端 DesktopResourceService、Electron describeResource 一致，
@@ -1904,12 +1912,86 @@ export default {
      */
     async handleSessionCommand(command, item) {
       if (command === 'rename') return this.renameSession(item)
+      if (command === 'export') {
+        await this.exportSessionFile(item)
+        return false
+      }
       if (command === 'open') {
         await this.openSessionFolder(item)
         return false
       }
       if (command === 'delete') return this.removeSession(item)
       return false
+    },
+    /**
+     * 导出会话记忆文件：把该会话在 ai_agent_memory 里的记忆快照导出为 JSON 文件。
+     *
+     * 桌面端：先让用户选择目录，再由 Electron 主进程按平台拼接路径并写文件；
+     * 浏览器模式没有本地写文件能力，退化为浏览器下载（文件名保持一致）。
+     */
+    async exportSessionFile(item) {
+      if (!item || item.id == null) return false
+      let data = null
+      try {
+        data = await exportSessionMemory(item.id)
+      } catch (error) {
+        this.$message.error(error.message || '导出会话记忆失败')
+        return false
+      }
+      if (!data || data.content == null) {
+        this.$message.warning('该会话暂无可导出的会话记忆')
+        return false
+      }
+      const content = normalizeExportJsonContent(data.content)
+      const fileName = resolveSessionExportFileName(data.title || item.title, data.sessionId || item.sessionId)
+      const api = window.electronAPI
+      if (api && api.chooseDirectory && api.exportSessionFile) {
+        const EXPORT_DIR_KEY = 'agentforge.session.exportDir'
+        let lastDir = ''
+        try {
+          lastDir = localStorage.getItem(EXPORT_DIR_KEY) || ''
+        } catch (_error) {
+          lastDir = ''
+        }
+        let directory = null
+        try {
+          directory = await api.chooseDirectory(lastDir || this.workspace || '')
+        } catch (error) {
+          this.$message.error(error.message || '选择导出目录失败')
+          return false
+        }
+        if (!directory) return false
+        try {
+          localStorage.setItem(EXPORT_DIR_KEY, directory)
+        } catch (_error) {
+          // 本地存储不可用时不影响本次导出
+        }
+        try {
+          const saved = await api.exportSessionFile({ directory, fileName, content })
+          this.$message.success(`已导出到 ${saved && saved.filePath ? saved.filePath : directory}`)
+          return true
+        } catch (error) {
+          this.$message.error(error.message || '导出会话记忆文件失败')
+          return false
+        }
+      }
+      // 浏览器模式：直接触发下载
+      try {
+        const blob = new Blob([content], { type: 'application/json;charset=utf-8' })
+        const url = URL.createObjectURL(blob)
+        const link = document.createElement('a')
+        link.href = url
+        link.download = fileName
+        document.body.appendChild(link)
+        link.click()
+        document.body.removeChild(link)
+        setTimeout(() => URL.revokeObjectURL(url), 1000)
+        this.$message.success('已开始下载会话记忆文件')
+        return true
+      } catch (error) {
+        this.$message.error(error.message || '导出会话记忆文件失败')
+        return false
+      }
     },
     async openSessionFolder(item) {
       const root = String(this.workspace || '').replace(/[\\/]$/, '')

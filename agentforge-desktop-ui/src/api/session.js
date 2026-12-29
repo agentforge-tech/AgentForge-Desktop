@@ -48,6 +48,15 @@ export function fetchSessionDetail(sessionId) {
   return post(SESSION_BASE + '/detail', { sessionId })
 }
 
+/**
+ * 导出会话对应的 ai_agent_memory 记忆快照。
+ *
+ * 入参为会话数据库主键（会话列表里的 item.id）；返回的 content 是原始 JSON 文本。
+ */
+export function exportSessionMemory(sessionId) {
+  return post(SESSION_BASE + '/exportMemory', { sessionId })
+}
+
 export function updateSessionContext(sessionId, context) {
   return post(SESSION_BASE + '/updateContext', { sessionId, context })
 }
