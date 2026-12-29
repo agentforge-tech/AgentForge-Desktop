@@ -11,8 +11,10 @@ if (wine) {
 } else {
   const docker = spawnSync('docker', ['info'], { stdio: 'ignore' }).status === 0
   if (!docker) {
-    throw new Error('Windows cross packaging requires Wine or a running Docker Desktop.')
+    // NSIS 目标在 electron-builder 24 中不需要 wine/docker，无两者时仅警告继续。
+    console.warn('[AgentForge] Wine/Docker not detected; NSIS cross-build proceeds (msi targets would need wine).')
+  } else {
+    console.log('[AgentForge] Docker detected')
   }
-  console.log('[AgentForge] Docker detected')
 }
-console.log('[AgentForge] Note: this initial version recommends building win-x64 natively on Windows.')
+console.log('[AgentForge] Windows NSIS cross packaging on macOS is supported by electron-builder.')

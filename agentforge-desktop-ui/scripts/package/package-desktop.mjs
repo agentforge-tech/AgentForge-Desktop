@@ -66,26 +66,32 @@ if (target === 'win-x64' && process.platform !== 'win32') {
 run(process.execPath, [fromUi('node_modules', 'vite', 'bin', 'vite.js'), 'build'])
 
 // 4、检查打包所需运行时文件，并确认跨平台打包能力。
-const java = path.join(uiDir, 'runtime', 'jre', 'bin', process.platform === 'win32' ? 'java.exe' : 'java')
+// JRE 检查按「目标平台」而非当前宿主平台（mac 交叉打 win 包时 runtime/jre 是 win 版 java.exe）。
+const jreBinName = (target === 'win-x64') ? 'java.exe' : 'java'
+const java = path.join(uiDir, 'runtime', 'jre', 'bin', jreBinName)
 const jar = path.join(uiDir, 'runtime', 'server', 'agentforge-desktop-server.jar')
 if (!fs.existsSync(java)) throw new Error(`Embedded JRE missing: ${java}`)
 if (!fs.existsSync(jar)) throw new Error(`Embedded server jar missing: ${jar}`)
 
 if (cross && process.platform === 'darwin') {
-  console.error('[AgentForge] Windows cross packaging is not enabled in this initial version.')
-  console.error('Build on Windows x64 with: npm run package:win-x64')
-  process.exit(2)
+  // electron-builder 24 支持在 mac 上直接产出 win NSIS 安装包（nsis 目标不需 wine）。
+  console.log('[AgentForge] Windows cross packaging enabled: producing NSIS installer on macOS.')
 }
 
 // 5、传入应用名称与图标，生成目标平台的桌面安装包。
 checkMacOutput()
+// electronDist：仅同平台打包时指定本地 electron/dist；交叉打包（mac→win）必须省略，
+// 让 electron-builder 解析目标平台 Electron（本地 dist 是 mac 版会导致 electron.exe 缺失）。
 const electronDist = path.join(uiDir, 'node_modules', 'electron', 'dist')
+const electronDistArgs = (target.startsWith('mac-') || process.platform === 'win32')
+  ? [`--config.electronDist=${electronDist}`]
+  : []
 run(process.execPath, [
   path.join(uiDir, 'node_modules', 'electron-builder', 'out', 'cli', 'cli.js'),
   ...spec.electron,
   `--config.productName=${appName}`,
   `--config.${target.startsWith('mac-') ? 'mac' : 'win'}.icon=${appLogo}`,
-  `--config.electronDist=${electronDist}`
+  ...electronDistArgs
 ])
 // 6、检查目标平台的应用和运行时产物。
 console.log(`[AgentForge] package completed: ${target}`)

@@ -132,10 +132,18 @@ await fsp.copyFile(sourceBin, outputBin)
 if (target.platform !== 'win32') await fsp.chmod(outputBin, 0o755)
 
 const binSha256 = sha256File(outputBin)
-const probe = spawnSync(outputBin, ['--version'], { encoding: 'utf8' })
-const versionLine = `${probe.stdout || ''}`.trim().split(/\r?\n/)[0]
-if (probe.status !== 0) {
-  throw new Error(`prepared rg binary is not executable: ${(probe.stderr || '').trim()}`)
+// 交叉构建（mac 上准备 win-x64 二进制）无法本机执行，跳过运行探测；
+// 完整性由 sha256 校验与 manifest 记录保证。
+const crossPlatform = process.platform === 'darwin' && target.platform === 'win32'
+let versionLine = ''
+if (crossPlatform) {
+  versionLine = 'ripgrep (win-x64 cross-prepare, runtime probe skipped)'
+} else {
+  const probe = spawnSync(outputBin, ['--version'], { encoding: 'utf8' })
+  versionLine = `${probe.stdout || ''}`.trim().split(/\r?\n/)[0]
+  if (probe.status !== 0) {
+    throw new Error(`prepared rg binary is not executable: ${(probe.stderr || '').trim()}`)
+  }
 }
 
 await fsp.writeFile(
